@@ -2,15 +2,16 @@
 #
 # Runs on a push to a branch named store/…, or by hand: Actions → "Accounting Software" → Run workflow.
 # The installers are attached to the run (Artifacts): only people with access to this private repository can download
-# them. Nothing is published anywhere by this workflow.
+# them. Publishing to the store happens only from the main branch or by hand (see Publishing below).
 #
 # Repository variables (Settings → Secrets and variables → Actions → Variables); all are public values:
 #   LICENCE_PUBLIC_KEY  what https://<store>/api/pubkey.php shows (the store makes its own key on first use)
 #   UPDATE_PUBLIC_KEY   public half of the key that signs installers for in-app updates (set when updates go live)
 #   STORE_API           the order service, e.g. https://accsoft.store/api  (default)
 #
-# Publishing (only when you run the workflow by hand and tick "Publish"): after the installers are built they are sent
-# to store-installers/<tool id>/ on the hosting over FTP with TLS. A push never publishes anything.
+# Publishing: when a change reaches the main branch (or you run the workflow by hand and tick "Publish") and the tests and
+# every installer are green, the installers are sent to store-installers/<tool id>/ on the hosting over FTP with TLS.
+# Pushes to store/** branches only build and test; they never publish.
 # Repository secrets: FTP_HOST (the hosting server name), FTP_USER, FTP_PASSWORD (an FTP account that can only reach
 # the store-installers folder). See store/SETUP.md, section 4.
 name: Accounting Software
@@ -170,8 +171,10 @@ jobs:
 
   publish:
     name: Publish installers
-    needs: [installer]
-    if: ${{ !cancelled() && inputs.publish == true }}
+    needs: [test, installer]
+    # Publishes when a change reaches the main branch, or when you run the workflow by hand with Publish ticked.
+    # Only if the tests and every installer are green: one red job and nothing goes live.
+    if: ${{ !cancelled() && needs.test.result == 'success' && needs.installer.result == 'success' && (inputs.publish == true || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
