@@ -1,0 +1,16 @@
+const {chromium}=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');
+const fs=require('fs');
+(async()=>{ let h=fs.readFileSync('/home/claude/books/closing-pack.html','utf8');
+  h=h.replace('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','xlsx.full.min.js').replace('https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js','chart.umd.js');
+  fs.writeFileSync('prev.html','<!doctype html><meta charset=utf-8>'+h);
+  const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1400,height:900}}); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+  await p.goto('http://localhost:8765/prev.html'); await p.waitForTimeout(1500); await p.screenshot({path:'/tmp/claude-0/cl/p1.png'});
+  await p.evaluate(()=>{ location.hash='signup'; }); await p.fill('input[name=name]','Alice'); await p.fill('input[name=email]','a@x.test'); await p.fill('input[name=password]','alice password 1'); await p.check('input[name=terms]'); await p.click('button[type=submit]'); await p.waitForTimeout(1200);
+  await p.evaluate(async () => { await coCreate(sampleBooksState()); S.isSample = false; }); await p.waitForTimeout(2000); console.log('opened',await p.evaluate(()=>location.hash+' '+CO.role));
+  await p.evaluate(()=>{ S.books.customers.push({id:'CZ',code:'Z',name:'Zed'}); dirty(); }); await p.waitForTimeout(2000);
+  await p.evaluate(()=>location.hash='team'); await p.waitForTimeout(800); await p.fill('#tmi-e','b@x.test'); await p.click('#tm-inv button[type=submit]'); await p.waitForTimeout(600); const link=await p.inputValue('#inv-url'); await p.click('#modal >> text=Done');
+  await p.evaluate(()=>ACTS['sign-out']()); await p.waitForTimeout(800);
+  await p.goto(link); await p.waitForTimeout(1200); await p.click('text=Create an account to accept'); await p.fill('input[name=name]','Bob'); await p.fill('input[name=password]','bob password 12'); await p.check('input[name=terms]'); await p.click('button[type=submit]'); await p.waitForTimeout(1200);
+  await p.click('text=Accept invitation'); await p.waitForTimeout(2000); console.log('bob',await p.evaluate(()=>location.hash+' '+CO.role+' zed:'+S.books.customers.some(c=>c.id==='CZ')));
+  await p.reload(); await p.waitForTimeout(2000); console.log('after reload',await p.evaluate(()=>location.hash+' '+(ME&&ME.email)+' '+(CO&&CO.role)));
+  console.log(errs.join('\n')||'no errors'); await b.close(); })();

@@ -1,0 +1,12 @@
+r1 exit=0 ALL PASSED
+r2 exit=0 ALL PASSED
+i1 exit=0 ALL PASSED
+b5 exit=0 pages 114 bad 0 no errors
+f1 exit=0 ALL PASSED
+d_lic exit=1     at /home/claude/desk/d_lic.js:44:27
+d_stmt exit=1 }
+d_lock exit=0 ALL PASSED
+d_srv exit=1 }
+d_pos exit=0 ALL PASSED
+d_auth exit=1 2 FAILED
+DONE

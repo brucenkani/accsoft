@@ -1,0 +1,12 @@
+const {chromium}=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');
+(async()=>{ const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1400,height:900}}); p.on('pageerror',e=>console.log('ERR',e.message));
+ await p.goto('http://localhost:8765/prev.html#signup'); await p.waitForTimeout(1500);
+ await p.fill('input[name=name]','Bruce'); await p.fill('input[name=email]','e@x.test'); await p.fill('input[name=password]','bruce password 1'); await p.check('input[name=terms]'); await p.click('button[type=submit]'); await p.waitForTimeout(1500);
+ await p.evaluate(async()=>{ WZ={step:3,name:'Takeover Ltd',regNo:'',country:'ZA',etype:'pty',vatReg:false,vatNo:'',currencyName:'South African Rand',symbol:'R',yeMonth:12,yearEnd:'2026-12-31',start:'2026-01-01',mode:'books'}; await ACTS['wz-create'](); }); await p.waitForTimeout(1200);
+ console.log(await p.evaluate(()=>{ const g={}; const put=(acc,v)=>{ g[acc]={dr:v>0?v:0,cr:v<0?-v:0}; };
+   put(bkIfrsAcc(S,'leaseLiab'),-100000); put(bkIfrsAcc(S,'rouCost'),150000); put(bkIfrsAcc(S,'rouAD'),-60000); put('BS-1805',-500000); put(bkIfrsAcc(S,'prepay'),6000); put(bkIfrsAcc(S,'grantDef'),-48000); put('BS-BB1',600000);
+   OBF={gl:g,q:'',all:false}; const r=obWrite(true); return JSON.stringify({r,j:!!obJournal(),keys:Object.keys(g),ob:exOB()}); }));
+ await p.evaluate(()=>location.hash='loans.new'); await p.waitForTimeout(700); await p.click('.fa-kind [data-k=existing]'); await p.waitForTimeout(400);
+ await p.fill('#ix-name','Bank One term loan'); await p.fill('#ix-openBal','500000'); await p.fill('#ix-nextPay','2026-01-31'); await p.fill('#ix-instalment','11122.22'); await p.fill('#ix-rate','12');
+ console.log(await p.evaluate(()=>{ IX.rec.acc='BS-1805'; IX.live(); return JSON.stringify(IX.rec)+' | '+document.querySelector('#ex-der').textContent; }));
+ await b.close(); })();

@@ -1,0 +1,22 @@
+// Practice: Insights, sign-off, evidence steps, engagement letters, fee review. Needs the preview served on :8765 (harness/g.sh).
+const {chromium}=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');
+let bad=0; const ok=(c,m)=>{ console.log((c?'PASS ':'FAIL ')+m); if(!c) bad++; };
+(async()=>{ const b=await chromium.launch(); const p=await b.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://localhost:8765/prev.html'); await p.waitForTimeout(1500);
+const r=await p.evaluate(()=>{ const t=todayISO(); const mk=o=>Object.assign({id:pmId()},o);
+ PM={fid:'f',me:'u1',role:'owner',members:[{id:'u1',name:'Ann'},{id:'u2',name:'Bo'}],firm:{firm:{name:'Mwale & Co'}},data:pmBlank('ZM'),mail:false,version:1,pending:false};
+ const d=PM.data; d.settings.rate=200; d.settings.costRate=80; d.settings.requireReview=true;
+ const A=mk({name:'Alpha',status:'active',kind:'company',since:addDays(t,-400),services:['afs'],yeMonth:+t.slice(5,7),partner:'u1',fee:{amount:1000,every:'month'},billedFees:{},contacts:[{id:'c',name:'Mr Banda',email:'a@b.c',primary:true}],team:[],tags:[],notes:[]});
+ const B=mk({name:'Beta',status:'active',kind:'company',since:addDays(t,-400),services:[],fee:{amount:0,every:'month'},billedFees:{},contacts:[],team:[],tags:[],notes:[]});
+ d.clients.push(A,B);
+ d.jobs.push(mk({clientId:B.id,svc:'adv',title:'Advice',status:'doing',fee:0,due:addDays(t,-3),checklist:[],time:[{id:'a',uid:'u1',date:t,hrs:10,bill:false}]}));
+ d.jobs.push(mk({clientId:A.id,svc:'vat',title:'VAT',status:'review',reviewer:'u2',assignee:'u1',fee:0,checklist:[pmStepNew('Check [evidence]')],time:[{id:'b',uid:'u1',date:t,hrs:5,bill:true}]}));
+ pmNormalize(d,'ZM'); const ins=pmInsights(d,12), h=pmHealth(d,ins).map(x=>x.c.name+': '+x.msg);
+ const txt=pmLetterMerge(A,PM_LETTER,addDays(t,365));
+ return {rows:ins.rows.map(x=>[x.c.name,x.hrs,Math.round(x.earned),Math.round(x.margin)]),h,block:pmSignBlock(d.jobs[1]),step:d.jobs[1].checklist[0],letter:!txt.includes('{{')&&txt.includes('Mr Banda')&&txt.includes('Mwale'),page:pmInsightsTab().includes('Fee review')&&pmLibraryTab().includes('Engagement letters')}; });
+ok(r.rows.find(x=>x[0]==='Alpha')[2]>12000&&r.rows.find(x=>x[0]==='Beta')[3]===-800,'profit: retainer plus billable time; a loss-making client shows its loss');
+ok(r.h.includes('Beta: 1 late filing')&&r.h.includes('Beta: Work done, nothing earned')&&r.h.some(x=>/Alpha: Year-end/.test(x)),'client health flags');
+ok(/reviewer/.test(r.block),'a job with a reviewer cannot be closed before review sign-off');
+ok(r.step.need===true&&r.step.t==='Check','[evidence] marks a step as needing evidence');
+ok(r.letter&&r.page,'engagement letter fills in; Insights and Library pages draw');
+ok(errs.length===0,'no page errors '+errs.join('|')); await b.close(); process.exit(bad?1:0); })();

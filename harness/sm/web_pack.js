@@ -1,0 +1,26 @@
+const {chromium}=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');
+const fs=require('fs'); const {execSync}=require('child_process');
+let fails=0; const ok=(c,m)=>{ console.log((c?'  ok  ':'  FAIL')+' '+m); if(!c) fails++; };
+(async()=>{ const b=await chromium.launch(); const c=await b.newContext({viewport:{width:1400,height:900},acceptDownloads:true}); const p=await c.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+  await p.goto('http://localhost:8765/prev.html'); await p.waitForTimeout(1500);
+  await p.evaluate(()=>{ window.AFS_ASSETS='assets/'; });
+  // this test is about the files a paid account gets (trial_ui.js covers the free trial, which the preview always is)
+  const paid=()=>p.evaluate(()=>{ trialMark=()=>false; });
+  await p.evaluate(()=>{ location.hash='signup'; }); await p.fill('input[name=name]','Web Pack'); await p.fill('input[name=email]','wp@x.test'); await p.fill('input[name=password]','web pack password'); await p.check('input[name=terms]'); await p.click('button[type=submit]'); await p.waitForTimeout(1200);
+  await p.evaluate(async () => { await coCreate(sampleBooksState()); S.isSample = false; }); await p.waitForTimeout(2500);
+  await paid(); await p.evaluate(()=>location.hash='afs'); await p.waitForTimeout(1500);
+  console.log('MODAL',await p.evaluate(()=>(document.querySelector('#modal')||{}).textContent||'').then(t=>t.slice(0,150))); await p.evaluate(()=>{ try{ closeModal(); }catch(e){} });
+  ok(!!(await p.$('#main [data-act="report-pack"]'))&&!!(await p.$('#main [data-act="afs-pdf"]'))&&!!(await p.$('#main [data-act="afs-print"]')),'web AFS page: report pack, PDF and print, as on the desktop');
+  let [dl]=await Promise.all([p.waitForEvent('download',{timeout:120000}),p.click('#main [data-act="afs-pdf"]')]); let f='/tmp/claude-0/cl/web-afs.pdf'; await dl.saveAs(f);
+  const pages=Number(execSync(`python3 -c "import re;print(len(re.findall(rb'/Type\\s*/Page[^s]',open('${f}','rb').read())))"`).toString().trim());
+  ok(fs.readFileSync(f).slice(0,5).toString()==='%PDF-'&&pages>=8,'AFS saved as a PDF in the browser ('+pages+' pages)');
+  await p.click('#main [data-act="report-pack"]'); await p.waitForTimeout(400); await p.fill('#rp-label','Draft');
+  [dl]=await Promise.all([p.waitForEvent('download',{timeout:180000}),p.click('[data-act="rp-go"]')]); f='/tmp/claude-0/cl/web-pack.zip'; await dl.saveAs(f);
+  const names=execSync(`python3 -c "import zipfile;z=zipfile.ZipFile('${f}');print(z.testzip());print('|'.join(z.namelist()))"`).toString().trim().split('\n');
+  ok(names[0]==='None'&&/\.pdf/.test(names[1])&&/\.xlsx/.test(names[1])&&/\.docx/.test(names[1])&&/\.bizmanager/.test(names[1]),'report pack downloads as one valid zip: '+names[1]);
+  await p.evaluate(()=>location.hash='archive'); await p.waitForTimeout(800); ok(/Draft/.test(await p.textContent('#main'))&&/Web Pack/.test(await p.textContent('#main')),'Saved report packs lists the pack, who saved it and its files');
+  await p.evaluate(()=>location.hash='ma-is'); await p.waitForTimeout(800);
+  ok(!!(await p.$('#main [data-act="ma-pdf"]'))&&!!(await p.$('#main [data-act="page-pdf"]')),'management accounts: PDF of the pack and of the page, as on the desktop');
+  [dl]=await Promise.all([p.waitForEvent('download',{timeout:120000}),p.click('#main [data-act="ma-pdf"]')]); await dl.saveAs('/tmp/claude-0/cl/web-ma.pdf'); ok(fs.readFileSync('/tmp/claude-0/cl/web-ma.pdf').slice(0,5).toString()==='%PDF-','management pack PDF');
+  console.log(errs.length?'PAGE ERRORS '+errs.join('|'):'no page errors'); if(errs.length) fails++;
+  console.log(fails?fails+' FAILED':'ALL PASSED'); await b.close(); process.exit(fails?1:0); })().catch(e=>{ console.error(e); process.exit(1); });

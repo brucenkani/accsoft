@@ -1,0 +1,3 @@
+const pw=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');
+(async()=>{ const app=await pw._electron.launch({executablePath:__dirname+'/elin/electron',args:['--no-sandbox',__dirname+'/app']}); const w=await app.firstWindow(); const errs=[]; w.on('pageerror',e=>errs.push(e.message)); w.on('requestfailed',r=>errs.push('FAIL '+r.url()));
+await w.waitForTimeout(3000); console.log(await w.evaluate(()=>[typeof S, typeof bkBoot, document.title, (document.querySelector('#main')||{}).innerHTML?.slice(0,100)])); console.log(errs.join('\n')); await app.close(); })();

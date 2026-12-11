@@ -1,0 +1,5 @@
+// Lists every comparison with a country-code string in books/app.js, grouped by the other side's text.
+const ts=require(require('child_process').execSync('npm root -g').toString().trim()+'/typescript'); const fs=require('fs'); const src=fs.readFileSync('/home/claude/books/app.js','utf8');
+const sf=ts.createSourceFile('a.js',src,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS); const CC=new Set(['ZA','ZM','ZW','BW','NA','LS','SZ','KE','NG','GB','IE','OTHER']); const by={};
+const walk=n=>{ if(ts.isBinaryExpression(n)&&[ts.SyntaxKind.EqualsEqualsEqualsToken,ts.SyntaxKind.ExclamationEqualsEqualsToken,ts.SyntaxKind.EqualsEqualsToken,ts.SyntaxKind.ExclamationEqualsToken].includes(n.operatorToken.kind)){ const [a,b]=ts.isStringLiteral(n.right)?[n.left,n.right]:ts.isStringLiteral(n.left)?[n.right,n.left]:[null,null]; if(a&&CC.has(b.text)){ const k=a.getText(sf); (by[k]=by[k]||{}); by[k][b.text]=(by[k][b.text]||0)+1; } } ts.forEachChild(n,walk); }; walk(sf);
+Object.entries(by).sort((x,y)=>Object.values(y[1]).reduce((a,b)=>a+b,0)-Object.values(x[1]).reduce((a,b)=>a+b,0)).forEach(([k,v])=>console.log(k.slice(0,60)+'  '+Object.entries(v).map(([c,n])=>c+n).join(' ')));

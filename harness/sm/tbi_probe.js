@@ -1,0 +1,12 @@
+const {chromium}=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');
+(async()=>{ const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1400,height:900}}); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+ await p.goto('http://localhost:8765/prev.html#signup'); await p.waitForTimeout(1500);
+ await p.fill('input[name=name]','Bruce'); await p.fill('input[name=email]','b@x.test'); await p.fill('input[name=password]','bruce password 1'); await p.check('input[name=terms]'); await p.click('button[type=submit]'); await p.waitForTimeout(1500);
+ await p.evaluate(async()=>{ WZ={step:3,name:'Hope Foundation',regNo:'',country:'ZA',etype:'npo',vatReg:false,vatNo:'',currencyName:'South African Rand',symbol:'R',yeMonth:12,yearEnd:'2026-12-31',start:'2026-01-01',mode:'books'}; await ACTS['wz-create'](); });
+ await p.waitForTimeout(1500); await p.evaluate(()=>{ if(!location.hash||location.hash==='#landing') location.hash='dash'; }); await p.waitForTimeout(800); console.log('hash',await p.evaluate(()=>location.hash), 'guide', await p.locator('.guide').count());
+ await p.screenshot({path:'/tmp/claude-0/bill/g1.png'});
+ await p.evaluate(()=>location.hash='tbimport'); await p.waitForTimeout(700);
+ const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('#tbi-drop')]); await fc.setFiles('/tmp/claude-0/sm/Book1N.xlsx'); await p.waitForTimeout(1500);
+ console.log(JSON.stringify(await p.evaluate(()=>({cols:TBI.cols.map(c=>[c.i,c.head,c.date,c.how]),lines:TBI.lines.map(l=>[l.desc,l.acc,l.how,l.guess||'',(accByNo(l.acc)||{}).desc||'']),plan:(()=>{const P=tbiPlan(); return {roll:P.roll,block:P.blocking,sets:P.sets.map(x=>[x.s.date,x.tot,tbiRoleText(x.role)])};})()})),null,0));
+ await p.screenshot({path:'/tmp/claude-0/bill/g2.png',fullPage:true});
+ console.log('errs',errs.join('|')); await b.close(); })();

@@ -1,0 +1,86 @@
+# BEGIN BizManager
+# BizManager – bizmanager.co.za. Only the lines between BEGIN and END are replaced by website updates;
+# lines your host adds above or below are kept.
+Options -Indexes
+DirectoryIndex index.html
+
+# Always use HTTPS and the bare domain
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} !=on
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
+  # bizmanager.co.za/update: the latest Windows installer (opening it updates an installed BizManager in place)
+  RewriteRule ^update/?$ /download/BizManager-Setup.exe [L,R=302]
+  RewriteRule ^app/?$ /#download [NE,L,R=302]
+</IfModule>
+
+# File types
+AddType image/svg+xml .svg
+AddType font/woff2 .woff2
+AddType text/javascript .mjs
+AddType application/wasm .wasm
+AddType application/octet-stream .exe
+AddType application/vnd.android.package-archive .apk
+
+# The installers always download (never open in the browser) under a clean name
+<FilesMatch "\.(exe|apk)$">
+  <IfModule mod_headers.c>
+    Header set Content-Disposition "attachment"
+    Header set Cache-Control "no-cache"
+    Header set X-Content-Type-Options "nosniff"
+  </IfModule>
+</FilesMatch>
+
+# The installable-app files are always checked for a newer version
+<FilesMatch "^(sw\.js|manifest\.webmanifest|offline\.html)$">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "no-cache"
+  </IfModule>
+</FilesMatch>
+AddType application/manifest+json .webmanifest
+
+# The update manifest is always fetched fresh
+<FilesMatch "(latest|update)\.json$">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "no-cache"
+  </IfModule>
+</FilesMatch>
+
+# Compression
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript text/javascript application/json image/svg+xml
+</IfModule>
+
+# Caching: the app page is re-checked on every visit; libraries and fonts are cached
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType application/javascript "access plus 30 days"
+  ExpiresByType text/javascript "access plus 30 days"
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType image/png "access plus 30 days"
+  ExpiresByType image/svg+xml "access plus 30 days"
+</IfModule>
+
+# Security headers
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Content-Security-Policy "frame-ancestors 'self'; base-uri 'none'; object-src 'none'"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+</IfModule>
+
+# Never serve hidden files, backups or server-side files
+<FilesMatch "(^\.|\.(bak|old|orig|sql|sqlite|log|key|ini|env|sh|py|zip|tar|gz)$|~$)">
+  Require all denied
+</FilesMatch>
+# ...except the language data of the reader for scanned statements (compressed, read by the app itself)
+<Files "eng.traineddata.gz">
+  Require all granted
+</Files>
+# END BizManager

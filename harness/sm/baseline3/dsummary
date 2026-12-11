@@ -1,0 +1,12 @@
+r1 exit=0 ALL PASSED
+r2 exit=0 ALL PASSED
+i1 exit=0 ALL PASSED
+b5 exit=0 pages 118 bad 0 no errors
+f1 exit=0 ALL PASSED
+d_lic exit=0 ALL PASSED
+d_stmt exit=0 ALL PASSED
+d_lock exit=0 ALL PASSED
+d_srv exit=0 ALL PASSED
+d_pos exit=0 ALL PASSED
+d_auth exit=0 ALL PASSED
+DONE

@@ -1,0 +1,7 @@
+// node scan.js <from> <to> : top-level statements in the lines, with the countries and authorities each mentions
+const ts=require(require('child_process').execSync('npm root -g').toString().trim()+'/typescript'); const fs=require('fs'); const src=fs.readFileSync(process.env.APP||'/home/claude/books/app.js','utf8');
+const sf=ts.createSourceFile('a.js',src,ts.ScriptTarget.Latest,false,ts.ScriptKind.JS); const line=p=>sf.getLineAndCharacterOfPosition(p).line+1; const [f,t,w]=process.argv.slice(2).map(Number);
+const K=[['ZM',/'ZM'|\bZM\b|Zambia|ZRA|NAPSA|NHIMA|PACRA|TPIN/],['ZA',/'ZA'|South Africa|SARS|\bUIF\b|CIPC|IRBA|VAT201|EMP\d|IRP5|\bRand\b/],['ZW',/'ZW'|Zimbabw|ZIMRA|NSSA|zimra/],['BW',/'BW'|Botswana|BURS/],['NA',/'NA'|Namibia|NamRA/],['LS',/'LS'|Lesotho/],['SZ',/'SZ'|Eswatini/],['KE',/'KE'|Kenya|\bKRA\b/],['NG',/'NG'|Nigeria|\bFIRS\b/],['GB',/'GB'|United Kingdom|HMRC|FRS 10/],['IE',/'IE'|Ireland|Irish/],['OT',/'OTHER'/],['INTL',/isIntl|INTL/],['PF',/PayFast|payfast/]];
+sf.statements.forEach(s=>{ const a=s.getStart(sf),b=s.getEnd(); const l1=line(a),l2=line(b); if(l2<f||l1>t) return; const tx=src.slice(a,b); const tags=K.filter(([k,re])=>re.test(tx)).map(x=>x[0]).join(',');
+let nm=''; if(ts.isFunctionDeclaration(s)&&s.name) nm=s.name.text; else if(ts.isVariableStatement(s)) nm=s.declarationList.declarations.map(d=>d.name.getText(sf)).join(',').slice(0,40);
+console.log(`${l1}-${l2} ${tx.length}c {${tags}} ${nm?'['+nm+'] ':''}${nm?'':tx.replace(/\s+/g,' ').slice(0,w||60)}`); });

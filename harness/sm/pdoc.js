@@ -1,0 +1,10 @@
+const {chromium}=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');
+(async()=>{ const b=await chromium.launch(); const p=await b.newPage({viewport:{width:900,height:1200}}); await p.goto('http://localhost:8765/prev.html'); await p.waitForTimeout(1500);
+ await p.click('.lp-cta >> text=Create free account'); await p.fill('input[name=name]','Sim'); await p.fill('input[name=email]','sim3@x.test'); await p.fill('input[name=password]','simulator pass 1'); await p.check('input[name=terms]'); await p.click('button[type=submit]'); await p.waitForTimeout(1200);
+ await p.evaluate(async()=>{ await coCreate(bkNewCompanyState({name:'Harare Hardware (Pvt) Ltd',regNo:'',country:'ZW',vatReg:true,vatNo:'220012345',currencyName:'US Dollar',symbol:'US$',yeMonth:12,yearEnd:'2026-12-31',start:'2026-01-01',mode:'books'})); });
+ await p.waitForTimeout(1500);
+ await p.evaluate(async()=>{ const B=S.books; S.company.businessAddress='12 Speke Avenue\nHarare'; B.customers.push({id:'C1',code:'C001',name:'Acme (Pvt) Ltd',tin:'2000999888',vatNo:'220055566',address:'10 Samora Machel Ave\nHarare',terms:30});
+  const F=fiscalCfg(); Object.assign(F,{enabled:true,env:'sim',from:'2026-01-01',auto:false,where:'sim'}); Object.assign(F.zimra,{deviceID:'321',serialNo:'AFS-0001',activationKey:'x'}); await ACTS['fx-zim-register']();
+  const d={id:bkNewId('inv'),no:bkTakeNo('inv'),date:todayISO(),due:addDays(todayISO(),30),status:'posted',cust:'C1',lines:[{desc:'Roofing sheets 3m',acc:B.controls.sales,qty:25,price:18,tax:'S'},{desc:'Maize meal 10kg',acc:B.controls.sales,qty:10,price:6,tax:'Z'}]}; B.docs.inv.push(d); await fiscalise('inv',d.id,{quiet:true});
+  document.body.innerHTML='<style>'+pdocCss()+'</style>'+bkDocHTML('inv',docBy('inv',d.id)); });
+ await p.waitForTimeout(500); await p.screenshot({path:'/tmp/claude-0/cl/pdoc-zw.png',fullPage:true}); await b.close(); })();
