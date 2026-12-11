@@ -101,5 +101,20 @@ a reply there is emailed to the buyer. Email must work on the hosting (`mail_fro
 - Have the licence terms page checked by a lawyer.
 - Buy one tool with a Paystack test card, install it on a Windows computer and activate it.
 - Windows shows "Unknown publisher" for the installers until a code-signing certificate is bought.
-- In-app updates need an update signing key (variable `UPDATE_PUBLIC_KEY`); until then a new version is a new download.
+- In-app updates need the update signing key: section 6.
 - The Android app in the run is a staging build. A release build needs its own signing key before it is given out.
+
+## 6. Updates for installed programs (one-time setup)
+Every release gets the next version number (1.0.<build number>), so installed programs see it as newer. A program checks
+`https://accsoft.store/download/<tool>/update.json`, checks the signature, downloads the new installer and installs it
+over the old one; companies are not touched. The program stays view only until a licence key is entered, so the installer
+being downloadable does not give the software away. Without the key below, installers still publish but programs are not
+offered updates.
+
+1. On GitHub open the repository, click **Actions**, click **Make update key** (left list), **Run workflow**, **Run workflow**.
+2. When it is green, click the run. Under **Summary** copy the public key. Under **Artifacts** download **update-key** and unzip it:
+   inside is `update_private_key.txt`. Open it in Notepad and copy the single line. Do not paste it into a chat.
+3. Repository **Settings** > **Secrets and variables** > **Actions** > **New repository secret**: name `UPDATE_PRIVATE_KEY`, value the line from step 2.
+4. Same page, **Variables** tab > **New repository variable**: name `UPDATE_PUBLIC_KEY`, value the public key from step 2.
+5. Delete `update_private_key.txt` from your computer after keeping a copy somewhere safe (a lost key means installed programs can no longer be updated).
+6. Run **Accounting Software** once by hand with **Publish** ticked. From then on every release is offered to installed programs.

@@ -155,7 +155,7 @@ def installer(p, W):
     out = os.path.join(W, 'out'); os.makedirs(out, exist_ok=True); exe = os.path.join(out, p['setup'])
     run(['go', 'build', '-trimpath', '-ldflags', '-H=windowsgui -s -w', '-o', exe, './setup'], env=win)
     b = open(exe, 'rb').read()
-    wr(os.path.join(out, 'update.json'), json.dumps({'version': ver, 'file': p['setup'], 'size': len(b), 'sha256': hashlib.sha256(b).hexdigest(), 'released': int(time.time()), 'notes': 'First release.'}, indent=1))
+    wr(os.path.join(out, 'update.json'), json.dumps({'version': ver, 'file': p['setup'], 'size': len(b), 'sha256': hashlib.sha256(b).hexdigest(), 'released': int(time.time()), 'notes': os.environ.get('AS_NOTES') or 'Improvements and fixes.'}, indent=1))
     print('installer:', exe, '%.1f MB' % (len(b) / 1e6))
 
 if __name__ == '__main__':

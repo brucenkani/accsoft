@@ -136,7 +136,7 @@ PRODUCTS = [
    ['Only the tools you choose', 'One program, one ledger, one company file', 'Add more tools later without reinstalling', 'Offline, or shared on your own network or domain'], 'Businesses that want their own mix', 5, 0, 'book', [], demo=False, available=True),
 ]
 
-VERSION = '1.0.0'   # the tools' own version, shown in the app and used by updates
+VERSION = '1.0.' + (os.environ.get('AS_BUILD') or '0')   # major.minor is set here; the last number is the build number GitHub gives each release, so every release is newer than the last and installed apps offer it
 ACCENT = {'invoicing': '#1B4DB1', 'cashbook': '#0E7C66', 'registers': '#8A4B08', 'purchases': '#6B3FA0', 'stock': '#B3541E', 'pos': '#B4322A', 'manufacturing': '#37474F',
           'payroll': '#0B6E8E', 'claims': '#9A4A22', 'assets': '#4E6B1F', 'jobs': '#7A5C00', 'statements': '#0F3D33', 'consolidation': '#2F4A7A', 'management': '#8E2F5C',
           'tax': '#5B4B8A', 'audit': '#1F5F5B', 'secretarial': '#6D4C41', 'practice': '#2E5E8C', 'erp': '#12211C', 'suite': '#0F3D33'}

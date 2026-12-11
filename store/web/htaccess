@@ -17,6 +17,8 @@ ErrorDocument 404 /index.html
   Require all denied
 </FilesMatch>
 RewriteRule ^api/tools/ - [F,L]
+# installed programs ask for their own update notice and installer here (the program stays view only until a licence key is entered)
+RewriteRule ^download/([a-z0-9-]+)/(update\.json|[A-Za-z0-9._-]+\.exe)$ api/update.php?id=$1&f=$2 [L,QSA]
 
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"

@@ -1,0 +1,25 @@
+# One-time: makes the key that signs updates for installed programs.
+# Actions -> "Make update key" -> Run workflow. Then follow store/SETUP.md, section 6.
+# The private half is only in the run's "update-key" download (kept for 1 day, only people with access to this
+# private repository can open it). It is never printed in the log.
+name: Make update key
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Make the key
+        run: |
+          PUB=$(node store/tools/updatekey.js new /tmp/key)
+          echo "## Your update PUBLIC key (safe to share)" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"; echo "$PUB" >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: update-key
+          path: /tmp/key/update_private_key.txt
+          retention-days: 1

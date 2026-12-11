@@ -6,7 +6,7 @@
 #
 # Repository variables (Settings → Secrets and variables → Actions → Variables); all are public values:
 #   LICENCE_PUBLIC_KEY  what https://<store>/api/pubkey.php shows (the store makes its own key on first use)
-#   UPDATE_PUBLIC_KEY   public half of the key that signs installers for in-app updates (set when updates go live)
+#   UPDATE_PUBLIC_KEY   public half of the update key (from the "Make update key" workflow); the secret UPDATE_PRIVATE_KEY is the private half
 #   STORE_API           the order service, e.g. https://accsoft.store/api  (default)
 #
 # Publishing: when a change reaches the main branch (or you run the workflow by hand and tick "Publish") and the tests and
@@ -128,8 +128,10 @@ jobs:
           SEAL_PUBLIC_KEY: ${{ vars.SEAL_PUBLIC_KEY }}
           SEAL_PRIVATE_KEY: ${{ secrets.SEAL_PRIVATE_KEY }}
           STORE_API: ${{ vars.STORE_API }}
+          AS_BUILD: ${{ github.run_number }}
         run: |
           [ -n "$STORE_API" ] || unset STORE_API
+          export AS_NOTES="$(git log -1 --pretty=%s | cut -c1-200)"
           python3 store/build_desktop.py ${{ matrix.id }} /tmp/build --installer
       - uses: actions/upload-artifact@v4
         with:
@@ -181,6 +183,21 @@ jobs:
         with:
           pattern: installer-*
           path: /tmp/installers
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Sign the update notices
+        env:
+          UPDATE_PRIVATE_KEY: ${{ secrets.UPDATE_PRIVATE_KEY }}
+        run: |
+          # Installed programs accept an update only if its notice is signed with your update key.
+          # Without the key the notices are left out, so installed programs are simply not offered the update.
+          if [ -z "$UPDATE_PRIVATE_KEY" ]; then
+            echo "UPDATE_PRIVATE_KEY is not set: installers are published, but installed programs will not be offered updates."
+            rm -f /tmp/installers/installer-*/update.json
+          else
+            for f in /tmp/installers/installer-*/update.json; do node store/tools/updatekey.js sign "$f"; done
+          fi
       - name: Send to the hosting
         env:
           FTP_HOST: ${{ secrets.FTP_HOST }}
