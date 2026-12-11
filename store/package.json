@@ -1,0 +1,6 @@
+{
+  "name": "accsoft-build",
+  "private": true,
+  "description": "Build-time tools for the Accounting Software (not shipped).",
+  "devDependencies": { "terser": "5.36.0" }
+}

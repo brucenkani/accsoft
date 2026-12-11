@@ -1,0 +1,1 @@
+worker.min.js: one fix applied by BizManager: when language data is passed in directly ({code,data}), initialise with the language code (upstream used the data by mistake).

@@ -1,0 +1,7 @@
+node_modules/
+__pycache__/
+desk/dl/
+desk/elin/
+desk/build/
+store/live/
+*.pyc

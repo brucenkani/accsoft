@@ -1,0 +1,5 @@
+# only the service's entry points are reachable
+<FilesMatch "^(lib\.php|config\.php|config\.sample\.php|catalog\.json)$">
+  Require all denied
+</FilesMatch>
+Options -Indexes

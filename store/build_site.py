@@ -1,0 +1,555 @@
+"""Writes the Accounting Software website (static pages) from the catalogue.
+   python3 store/build_site.py <outdir> [shots-dir]
+The pages are plain HTML, CSS and one small script, so they can be hosted anywhere. Payment is Paystack; the key and the
+order service address are in config.js. Until a key is set the checkout says so and takes no money."""
+import os, sys, json, shutil, html
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import catalog
+CAT = catalog.build(); ST = CAT['store']; PR = [p for p in CAT['products'] if p['kind'] != 'suite']; SUITE = next(p for p in CAT['products'] if p['kind'] == 'suite')
+e = html.escape
+money = lambda n: ST['symbol'] + format(int(n), ',')
+PROMO = ST.get('promo')
+# What a price is compared with. A tool: its list price, during a promotion. The All-in-One: always the original (list) prices of
+# the tools and add-ons added together, so its saving is worked out from the individual prices and moves with them.
+BUNDLE = lambda p: p['id'] == 'erp'
+ref = lambda p: CAT['toolsList'] if BUNDLE(p) else p['list']
+was = lambda p: f'<s>{money(ref(p))}</s>' if ref(p) > p['price'] and (PROMO or BUNDLE(p)) else ''
+off = lambda p: '' if not was(p) else f'<em class="off">Save {money(ref(p) - p["price"])}</em>' if BUNDLE(p) else f'<em class="off">{PROMO["pct"]}% off</em>'
+FONTS = ''   # fonts are served from the site itself (web/fonts, @font-face in style.css): nothing is fetched from a font host
+LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="#0F3D33"/><path d="M9 8v16M9 12h14M9 16h14M9 20h14" stroke="#E6F1E8" stroke-width="1.6" stroke-linecap="round"/><path d="M13 8v16" stroke="#F0766B" stroke-width="1.6" stroke-linecap="round"/></svg>'
+
+# cover colour and picture for every product card
+ACC = {p['id']: p['accent'] for p in PR}
+IC = {'doc': '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>', 'bank': '<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',
+      'archive': '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/>', 'cart': '<path d="M3 4h2l2.5 11h10L20 7H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/>',
+      'box': '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>', 'cash': '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6.5 9.5v5M17.5 9.5v5"/>',
+      'gear': '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+      'person': '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>', 'receipt': '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+      'trend': '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>', 'book': '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>',
+      'building': '<path d="M4 21V5l8-2v18M12 9l8 2v10M3 21h18M7.5 8v0M7.5 12v0M7.5 16v0M16 14v0M16 17.5v0"/>', 'chart': '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+      'pct': '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>', 'check': '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
+      'users': '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 5a3.5 3.5 0 0 1 0 7M18 14.5c2.200.8 3.5 2.800 3.5 5.5"/>'}
+IC['users'] = '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 5a3.5 3.5 0 0 1 0 7M18 14.5c2.2.8 3.5 2.8 3.5 5.5"/>'
+GROUPS = [(1, 'everyday', 'Everyday'), (2, 'trading', 'Trading'), (3, 'people', 'People and assets'), (4, 'reporting', 'Reporting'), (5, 'practice', 'Practice')]
+FEATURED = ST['featured']
+SHOTS = set()   # products with a screenshot (filled in main)
+HAS_DESIGNER = False
+DESIGN = set()  # products with a designer screenshot (filled in main)
+icon = lambda k: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC.get(k, IC['doc']) + '</svg>'
+
+def page(title, desc, body, root='', script='', here=''):
+    PBAR = f'<a class="pbar" href="{root}shop.html"><b>{e(PROMO["name"])}</b> {PROMO["pct"]}% off every product.</a>' if PROMO else ''
+    nav = lambda k, href, label: f'<a href="{root}{href}"{" aria-current=\"page\"" if here == k else ""}>{label}</a>'
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{e(title)}</title>
+<meta name="claude:search" content="{e(desc)}">
+<meta name="description" content="{e(desc)}">
+{FONTS}<link rel="stylesheet" href="{root}style.css"></head>
+<body><div class="sheet">
+{PBAR}<header class="top"><div class="wrap"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a>
+<nav aria-label="Main">{nav('shop', 'shop.html', 'Shop')}{nav('features', 'features.html', 'Features')}{nav('applied', 'applied.html', '<span class="lg">Applied </span>IFRS &amp; US GAAP')}<a class="btn sm" href="{root}portal.html"{' aria-current="page"' if here == 'portal' else ''}>Portal</a></nav></div></header>
+{body}
+<footer><div class="wrap"><div class="f-brand"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a><p>Offline accounting software for a one-off payment. No subscription, and your data stays on your own computer.</p></div>
+<div><b>Store</b><a href="{root}shop.html">Shop all products</a><a href="{root}build.html">Build your own system</a><a href="{root}product/erp.html">All-in-One ERP</a><a href="{root}features.html">Features</a><a href="{root}applied.html">Applied IFRS &amp; US GAAP</a></div>
+<div><b>Buying</b><a href="{root}features.html#how">How buying works</a><a href="{root}features.html#faq">Questions</a><a href="{root}portal.html">Portal</a><a href="{root}support.html">Support</a><a href="{root}refunds.html">Refund policy</a></div>
+<div><b>Contact</b><a href="mailto:{e(ST['email'])}">{e(ST['email'])}</a><span>A store of {e(ST['owner'])}</span></div></div>
+<div class="wrap f-low"><span>Prices are once-off, in US dollars. Payments are handled by Paystack.</span><span class="f-legal"><a href="{root}terms.html">Terms of use</a><a href="{root}licence.html">Licence terms</a><a href="{root}privacy.html">Privacy policy</a><a href="{root}cookies.html">Cookie policy</a></span></div></footer>
+</div><script src="{root}config.js"></script>{script}</body></html>
+"""
+
+def _join(L): return L[0] if len(L) == 1 else ', '.join(L[:-1]) + ' or ' + L[-1]
+
+def card(p, root='', big=False):
+    """One product, as it sits on the shelf: a cover in the product's colour, then name, what it does, price and the way in."""
+    live = p['status'] == 'available'; acc = ACC.get(p['id'], '#0F3D33'); grp = next((g[1] for g in GROUPS if g[0] == p['stage']), 'everyday')
+    art = (f'<img src="{root}shots/{p["id"]}.jpg" alt="" loading="lazy" width="1400" height="900">' if p['id'] in SHOTS else '<span class="glyph">' + icon(p['icon']) + '</span>')
+    href = f'{root}product/{p["id"]}.html' if live else ''
+    addon = bool(p.get('addonOf')); hosts = [next(x['name'] for x in PR if x['id'] == h) for h in p.get('addonOf', [])]
+    label = ('Add-on' if addon else 'Everything included' if p['id'] == 'erp' else '') if live else 'Coming soon'
+    cover = (f'<span class="tag">{label}</span>' if label else '') + f'<span class="cico">{icon(p["icon"])}</span>{art}'
+    foot = (f'<a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a>' + (f'<a class="btn sm ghost" href="{root}demo/{p["id"]}/">Live demo</a>' if p.get('demo', True) else f'<a class="btn sm ghost" href="{href}">Details</a>') if live
+            else f'<span class="soon">In the works</span>')
+    works = f'<p class="works">Works inside {e(_join(hosts))}</p>' if addon else ''
+    name = f'<a href="{href}">{e(p["name"])}</a>' if live else e(p['name'])
+    return (f'<article class="pc{" live" if live else " wait"}{" shot" if p["id"] in SHOTS else ""}" data-id="{p["id"]}" data-g="{grp}" data-live="{1 if live else 0}" data-addon="{1 if p.get("addonOf") else 0}" style="--acc:{acc}">'
+            + (f'<a class="cover" href="{href}" aria-label="{e(p["name"])}">{cover}</a>' if live else f'<div class="cover">{cover}</div>')
+            + f'<div class="pc-b"><h3>{name}</h3>{works}<p>{e(p["tagline"])} {e(p["features"][0])}.</p>'
+            + f'<div class="pc-f"><div class="pc-p">{("<i>" + was(p) + off(p) + "</i>") if was(p) else ""}<b>{money(p["price"])}</b><span>once-off</span></div><div class="pc-a">{foot}</div></div></div></article>')
+
+GROUP_SUB = {'everyday': 'Invoices, banking and the records every business keeps.', 'trading': 'Buying, stock, the till and the factory floor.',
+             'people': 'Payroll, expense claims, fixed assets and job costing.', 'reporting': 'Year-end statements and month-end reporting.',
+             'practice': 'For company secretaries and accounting firms.', 'addon': 'Extra pages that switch on inside a tool you already own. Nothing more to install.'}
+SV = lambda d: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'
+I_OFF = SV('<path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 12.5a10 10 0 0 1 3.2-2.1M19 12.5a10 10 0 0 0-5.5-2.8M2 8.8a15 15 0 0 1 3.6-2.5M22 8.8a15 15 0 0 0-10.9-3.7"/><path d="M12 20h.01"/>')
+I_PC = SV('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>')
+I_PHONE = SV('<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/>')
+I_SRV = SV('<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/>')
+
+def stage():
+    """The right side of the hero: a tool in a Windows window with no internet, and the same books on a phone."""
+    inv = next(p for p in PR if p['id'] == 'invoicing')
+    view = '<img src="shots/invoicing.jpg" alt="" width="1400" height="900">' if 'invoicing' in SHOTS else '<span class="glyph">' + icon('doc') + '</span>'
+    rows = [('INV-0412', 'Harbour Supplies', '1,250.00', 'Paid'), ('INV-0413', 'Northfield Clinic', '860.00', 'Sent'), ('INV-0414', 'Atlas Builders', '4,975.50', 'Sent'), ('QUO-0098', 'Riverside Cafe', '312.00', 'Quote')]
+    return f"""<div class="stage"><div class="scene" role="img" aria-label="{e(inv['name'])} running in a Windows window with no internet connection, and the same invoices on an Android phone">
+<div class="win"><div class="win-bar"><span class="win-n">{icon('doc')}{e(inv['name'])}</span><span class="win-c"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg><svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7"/></svg><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></span></div>
+<div class="win-v">{view}</div>
+<div class="win-s"><span class="net">{I_OFF}No internet. Still working.</span><span>Saved on this PC</span></div></div>
+<div class="phone"><div class="ph"><div class="ph-top"><small>tools.yourcompany.com</small><b>Invoices</b></div>
+{''.join(f'<div class="ph-r"><span><b>{e(n)}</b><small>{e(k)}</small></span><span class="amt">{a}<small>{st}</small></span></div>' for k, n, a, st in rows)}
+<div class="ph-btn">New invoice</div></div></div>
+<span class="stamp">Works offline</span></div>
+<ul class="plat"><li>{I_OFF}<b>Offline</b><span>Runs with no internet at all</span></li><li>{I_PC}<b>Windows</b><span>Installs on Windows 10 and 11</span></li><li>{I_PHONE}<b>Mobile app</b><span>Android app for your team</span></li></ul></div>"""
+
+def index():
+    feat = [next(p for p in PR if p['id'] == k) for k in FEATURED]; low = min(p['price'] for p in PR)
+    body = f"""
+<section class="hero"><div class="wrap"><div class="hero-t">
+<h1><span>Accounting, unplugged.</span> <span>Yours, forever.</span></h1>
+<p class="lead">Offline accounting software you pay for once. No internet, no subscription, and your books stay on your own computer.</p>
+<div class="acts"><a class="btn" href="shop.html">Shop all {len(PR)} products</a><a class="btn ghost" href="features.html">See how it works</a></div>
+<ul class="trust"><li>No subscription, ever</li><li>No account to create</li><li>Instant download, from {money(low)}</li></ul></div>
+{stage()}</div></section>
+
+<section class="blk shelf"><div class="wrap"><div class="shelf-h"><div><h2>Featured tools</h2><p class="sub">Each one stands alone, and each opens the same company file.</p></div><a class="more" href="shop.html">Shop all {len(PR)} products</a></div>
+<div class="grid4" id="feat">{''.join(card(p) for p in feat)}{''.join(card(p).replace('<article class="pc', '<article hidden class="pc', 1) for p in PR if p['id'] not in FEATURED and p['status'] == 'available')}</div></div></section>"""
+    # the four shown are the ones ticked in the admin area; the build's own four show until the answer arrives, and if it never does
+    script = """<script>(function(){var C=window.STORE_CONFIG||{};if(!C.paystackKey||!window.fetch)return;fetch((C.api||'/api/')+'featured.php').then(function(r){return r.ok?r.json():null;}).then(function(j){if(!j||!j.featured||j.featured.length!==4)return;var g=document.getElementById('feat'),m={};g.querySelectorAll('.pc').forEach(function(c){m[c.dataset.id]=c;});if(!j.featured.every(function(id){return m[id];}))return;Object.keys(m).forEach(function(id){m[id].hidden=true;});j.featured.forEach(function(id){m[id].hidden=false;g.appendChild(m[id]);});}).catch(function(){});})();</script>"""
+    return page(ST['name'] + ': offline accounting software, one-off payment, no subscription', 'Accounting Software is an online store for downloadable accounting tools sold once-off. The home page has a dark green hero showing a tool running offline in a Windows window beside the Android app, and four featured product cards with covers, prices and buy buttons.', body, script=script)
+
+def shop():
+    erp = next(p for p in PR if p['id'] == 'erp'); rest = [p for p in PR if p['id'] != 'erp']
+    tools = [p for p in rest if not p.get('addonOf')]; addons = [p for p in rest if p.get('addonOf')]
+    secs = [(k, l, [p for p in tools if p['stage'] == n]) for n, k, l in GROUPS] + [('addon', 'Add-ons', addons)]
+    secs = [x for x in secs if x[2]]
+    chips = '<button type="button" class="chip on" data-f="all" aria-pressed="true">All products</button>' + ''.join(f'<button type="button" class="chip" data-f="{k}" aria-pressed="false">{e(l)}<i>{len(L)}</i></button>' for k, l, L in secs)
+    save = CAT['toolsList'] - erp['price']
+    groups = ''.join(f'<section class="grp" data-s="{k}" id="{k}"><div class="grp-h"><h2>{e(l)}</h2><p>{e(GROUP_SUB[k])}</p></div><div class="grid4">{"".join(card(p) for p in L)}</div></section>' for k, l, L in secs)
+    body = f"""
+<section class="phead slim"><div class="wrap one"><div><h1>Shop</h1><p class="lead">{len(tools) + 1} tools and {len(addons)} add-ons. Each is a one-off purchase with a Windows installer, a licence key in your name and a live demo to try first.</p></div></div></section>
+<section class="blk shelf"><div class="wrap">
+<div class="bundle"><div><span class="b-tag">Best value</span><h2>{e(erp['name'])}</h2><p>Every tool and every add-on in one program, on one ledger. Bought one by one at their original prices, the other {len(rest)} products come to {money(CAT['toolsList'])}.</p></div>
+<div class="b-buy"><div class="b-price">{was(erp)}<b>{money(erp['price'])}</b><span>once-off, you save {money(save)} ({round(100 * save / CAT['toolsList'])}%)</span></div><div class="b-acts"><a class="btn" href="checkout.html#erp">Buy the All-in-One</a><a class="btn ghost" href="demo/erp/">Live demo</a></div></div></div>
+<a class="byo" href="build.html"><span><b>Build your own system</b>Tick the tools you want and get them as one program. Save up to {max(t[1] for t in ST['suite']['tiers'])}% for combining.</span><span class="btn sm ghost">Start building</span></a>
+<div class="chips" role="group" aria-label="Show">{chips}</div>
+{groups}</div></section>"""
+    script = """<script>(function(){var cs=document.querySelectorAll('.chip'),gs=document.querySelectorAll('.grp');cs.forEach(function(c){c.addEventListener('click',function(){var f=c.dataset.f;cs.forEach(function(x){x.classList.toggle('on',x===c);x.setAttribute('aria-pressed',x===c);});gs.forEach(function(g){g.hidden=!(f==='all'||g.dataset.s===f);});});});})();</script>"""
+    return page('Shop | ' + ST['name'], 'The shop page of Accounting Software: an All-in-One bundle banner, then product cards for every downloadable accounting tool grouped under headings (everyday, trading, people and assets, reporting, practice, add-ons), each with a coloured cover, price and buy or live demo buttons.', body, script=script, here='shop')
+
+def features():
+    erp = next(p for p in PR if p['id'] == 'erp'); low = min(p['price'] for p in PR); save = CAT['toolsList'] - erp['price']
+    shot = ('<div class="win"><div class="win-bar"><span class="win-n">' + icon('doc') + 'Document designer</span></div><div class="win-v" style="aspect-ratio:auto"><img src="shots/invoicing_design.jpg" alt="The document designer: blocks and columns to drag, beside a live preview of an invoice" loading="lazy" width="1440" height="1000"></div></div>') if HAS_DESIGNER else ''
+    net = '<svg class="net-d" viewBox="0 0 220 110" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M110 46V30M110 64v14M92 55H46M128 55h46" stroke-dasharray="3 5"/><rect x="92" y="46" width="36" height="18" rx="4" fill="var(--card)"/><path d="M99 55h.01M105 55h14"/><rect x="96" y="10" width="28" height="18" rx="3" fill="var(--card)"/><rect x="16" y="46" width="28" height="18" rx="3" fill="var(--card)"/><rect x="176" y="46" width="28" height="18" rx="3" fill="var(--card)"/><rect x="101" y="80" width="18" height="26" rx="4" fill="var(--card)"/></svg>'
+    cmp_rows = [('Where your books are kept', 'On the provider\'s servers', 'In a file on your own computer or server'), ('What you pay', 'Every month, often per user', 'Once'),
+                ('If you stop paying', 'You lose access to your own records', 'Nothing changes: the tool keeps working'), ('With no internet', 'You cannot work', 'You carry on as normal'),
+                ('To open it', 'An account and a sign-in with the provider', 'No account with us at all'), ('To leave', 'An export, if the provider offers one', 'Your file, plus Excel, PDF and journal exports')]
+    body = f"""
+<section class="fhero"><div class="wrap"><h1>Built to be owned, not rented.</h1>
+<p class="lead">Every tool in the store works the same way: it runs offline on your own computer, you pay for it once, and your records never leave your hands.</p>
+<nav class="jump" aria-label="On this page"><a href="#ways">Where it runs</a><a href="#own">Your data</a><a href="#yours">Any country</a><a href="#price">Pricing</a><a href="#how">How buying works</a><a href="#faq">Questions</a></nav></div></section>
+
+<section class="blk" id="ways"><div class="wrap"><h2>One purchase, three ways to run it</h2><p class="sub">The same tool, wherever your team works. You choose, and you can change your mind.</p>
+<div class="run"><article><div class="run-v"><span class="run-i">{I_PC}</span><span class="run-c off">{I_OFF}No internet. Still working.</span></div><h3>On one computer, offline</h3><p>Install it on Windows 10 or 11 and work with no internet at all. Your company file sits in a folder you choose.</p></article>
+<article><div class="run-v">{net}<span class="run-c">tools.yourcompany.com</span></div><h3>On your own network or domain</h3><p>Switch on the built-in server and colleagues sign in from their own computers, on your office network or at an address of your own.</p></article>
+<article><div class="run-v"><span class="run-i">{I_PHONE}</span><span class="run-c">Android app</span></div><h3>On the phone</h3><p>The Android app connects to your own server, so the team can capture and look things up on the move. It talks to your server only.</p></article></div></div></section>
+
+<section class="blk dark" id="own"><div class="wrap"><h2>Your records stay yours</h2><p class="sub">Most accounting software keeps your books on somebody else's server and stops working when you stop paying. These tools do the opposite, on purpose.</p>
+<div class="cmp" role="table" aria-label="Online subscription software compared with Accounting Software"><div class="cmp-h" role="row"><span role="columnheader"></span><span role="columnheader">Online subscription software</span><span role="columnheader">{e(ST['name'])}</span></div>
+{''.join(f'<div class="cmp-r" role="row"><span role="rowheader">{e(a)}</span><span role="cell" data-l="Online subscription software">{e(b)}</span><span role="cell" data-l="{e(ST["name"])}">{e(c)}</span></div>' for a, b, c in cmp_rows)}</div>
+<ul class="own4"><li><b>One file, every tool</b>Each tool opens the same company file, so adding another later needs no retyping.</li><li><b>Backups are a file copy</b>Copy the company file to a USB drive or your own cloud folder.</li><li><b>We never see your books</b>{e(ST['name'])} knows who bought which tool. Nothing you record is sent to us.</li></ul></div></section>
+
+<section class="blk" id="yours"><div class="wrap"><h2>Made to fit where you are</h2><p class="sub">Nothing in the tools assumes a country. You shape the wording, the tax and the paperwork.</p>
+<div class="bento"><article class="b-wide"><h3>Drag-and-drop document designer</h3><p>Move the blocks and columns of your invoices, quotes and statements, rename the titles and add your own text. The preview changes as you drag.</p>{shot}</article>
+<article><span class="b-i">{icon('pct')}</span><h3>Your tax, by its own name</h3><p>Call it what your country calls it, with as many rates as you need.</p><div class="tags"><span>VAT</span><span>GST</span><span>Sales tax</span><span>IVA</span><span>TVA</span></div></article>
+<article><span class="b-i">{icon('cash')}</span><h3>Your currency</h3><p>Set the currency and how amounts are written. Nothing is fixed to one country's money.</p></article>
+<article><span class="b-i">{icon('chart')}</span><h3>Report builder</h3><p>Drag in your own columns and grouping, then save the report for next time.</p></article>
+<article><span class="b-i">{icon('doc')}</span><h3>Your own fields</h3><p>Add the fields your business needs to records and documents.</p></article>
+<article><span class="b-i">{icon('archive')}</span><h3>Your numbering and look</h3><p>Your own document numbers, logo, colour and terms.</p><div class="sw"><i style="background:#1B4DB1"></i><i style="background:#0E7C66"></i><i style="background:#B3541E"></i><i style="background:#8E2F5C"></i><i style="background:#37474F"></i></div></article></div></div></section>
+
+<section class="blk tinted" id="price"><div class="wrap"><h2>Buy one tool, or the whole system</h2><p class="sub">Every price is paid once. There are no monthly, yearly or per-user fees.</p>
+<div class="plans"><div class="plan"><h3>One tool at a time</h3><div class="price">From {money(low)}{(' <s>' + money(min(p['list'] for p in PR)) + '</s>') if PROMO else ''}</div><p>Buy only what you need today. Each tool saves the same company file, so the next one picks up where you are.</p><ul><li>Windows installer and licence key</li><li>Up to three computers and your own server</li><li>Add-ons when you want more</li></ul><a class="btn ghost" href="shop.html">Shop the tools</a></div>
+<div class="plan"><h3>Build your own system</h3><div class="price">Up to {max(t[1] for t in ST['suite']['tiers'])}% off</div><p>Tick the tools you want and get them as one program, on one set of books. The discount grows with the number you combine.</p><ul><li>One program, only your tools</li><li>{', '.join(f'{t[1]}% for {t[0]}+' for t in ST['suite']['tiers'])}</li><li>Add more later, nothing reinstalled</li></ul><a class="btn ghost" href="build.html">Start building</a></div>
+<div class="plan main"><h3>{e(erp['name'])}</h3><div class="price">{money(erp['price'])} {was(erp)}</div><p>Every tool and every add-on in one program. Bought one by one at their original prices they come to {money(CAT['toolsList'])}, so you save {money(save)}.</p><ul><li>All {len(PR) - 1} tools and add-ons included</li><li>One ledger across the whole business</li><li>Opens the files of any single tool</li></ul><a class="btn" href="product/erp.html">See the All-in-One</a></div></div></div></section>
+
+<section class="blk" id="how"><div class="wrap"><h2>How buying works</h2><p class="sub">Four steps, a few minutes.</p>
+<ol class="steps"><li><b>Try the live demo</b><span>Tools open in your browser with a sample company, before you pay anything.</span></li><li><b>Pay once with Paystack</b><span>Card or bank payment. Tell us the name the licence is for.</span></li><li><b>Download the installer</b><span>Your download link and licence key arrive by email and on the confirmation page.</span></li><li><b>Activate and keep it</b><span>Enter the key once. The tool is yours, with no renewals.</span></li></ol></div></section>
+
+<section class="blk tinted" id="faq"><div class="wrap faq"><div><h2>Questions</h2><p class="sub" style="margin-bottom:20px">Not answered here? Write to {e(ST['email'])}.</p><a class="btn ghost" href="portal.html">Open the portal</a></div><div>
+<details><summary>Is it really one payment?</summary><p>Yes. You pay once for the version you download and keep using it. There is no monthly or yearly fee.</p></details>
+<details><summary>Does it need the internet?</summary><p>Only to download it and to enter your licence key once. After that it runs with no connection.</p></details>
+<details><summary>Who is the licence for?</summary><p>The licence is in the buyer's name, for the buyer's own business or organisation, on up to three computers and its own server. It is not for resale or for sharing with other businesses. The full terms are on the <a href="licence.html">Licence page</a>.</p></details>
+<details><summary>Will it suit my country?</summary><p>The tools are not tied to any country. You set the currency, what your sales tax is called and its rates, and your document and report layouts.</p></details>
+<details><summary>IFRS or US GAAP?</summary><p>Either. You choose the basis of your books at checkout: IFRS (full IFRS or IFRS for SMEs) or US GAAP. The tool you download is set up for that basis, with its own statement layouts, measurement rules, accounting policies, notes and accountant's reports. Every tool has a live demo for each basis.</p></details>
+<details><summary>Do I get the source code?</summary><p>No. You download a Windows installer. The source code is not part of the purchase.</p></details>
+<details><summary>What if I buy one tool and later want the whole system?</summary><p>Every tool saves the same kind of company file. The All-in-One ERP opens it as it is.</p></details>
+<details><summary>What is an add-on?</summary><p>An add-on is extra pages that switch on inside a tool you already have, on the same company file. You buy it, enter its key under Licence in that tool, and it appears in the menu. There is nothing more to install. The All-in-One ERP includes every add-on.</p></details>
+<details><summary>How do I get help?</summary><p>Open the <a href="portal.html">Portal</a> with your licence key to see your products and report a problem, or use the <a href="support.html">Support page</a>. We reply by email. There is no account to create.</p></details>
+<details><summary>What do I need?</summary><p>A computer with Windows 10 or 11. To share a tool with colleagues you need one computer or server that stays on, and for access from outside the office, your own domain or subdomain.</p></details></div></div></section>
+
+<section class="fend"><div class="wrap"><h2>Pay once. Keep it for good.</h2><div class="acts"><a class="btn" href="shop.html">Shop all {len(PR)} products</a><a class="btn ghost" href="product/erp.html">See the All-in-One</a></div></div></section>"""
+    return page('Features | ' + ST['name'], 'The features page of Accounting Software: a dark green header, three illustrated ways to run a tool (offline on Windows, on your own server, on the Android app), a comparison with online subscription software, any-country tiles with the document designer, pricing, four buying steps and common questions.', body, here='features')
+
+def product(p):
+    feats = ''.join(f'<li>{e(f)}</li>' for f in p['features'])
+    addon = bool(p.get('addonOf')); hosts = [next(x['name'] for x in PR if x['id'] == h) for h in p.get('addonOf', [])]
+    demo_btn = f'<a class="btn ghost" href="../demo/{p["id"]}/">Try the live demo</a>' if p.get('demo', True) else ''
+    if p.get('demo', True) and (catalog.US_DEMOS is None or p['id'] in catalog.US_DEMOS) and any(b['id'] == 'usgaap' and b['onSale'] for b in ST['bases']): demo_btn += f'<a class="btn ghost" href="../demo/{p["id"]}/?basis=usgaap">Live demo: US GAAP</a>'
+    first_li = ('An add-on: its key switches it on inside ' + e(_join(hosts))) if addon else 'Windows installer and licence key by email'
+    addon_note = f'<p class="note" style="margin-top:18px">This is an add-on. It works inside {e(_join(hosts))}, on the same company file, so you need one of those first. The All-in-One ERP already includes it.</p>' if addon else ''
+    demo_line = f'<a href="../demo/{p["id"]}/">Open the live demo</a> to click through every screen.' if p.get('demo', True) else 'This tool has no browser demo: its practice workspace lives on your own computer.'
+    shot = (f'''<section class="blk"><div class="wrap"><div class="shot"><div class="bar"><i></i><i></i><i></i><span style="margin-left:8px">{e(p['name'])}</span></div><img src="../shots/{p['id']}.jpg" alt="The home screen of {e(p['name'])} with a sample company" width="1400" height="900" loading="lazy"></div>
+<p style="margin-top:14px;color:var(--mute);font-size:.94rem">The sample company shown is made up. {demo_line}</p></div></section>''') if p['id'] in SHOTS else ''
+    design = f'<div class="shot" style="margin-top:30px"><div class="bar"><i></i><i></i><i></i><span style="margin-left:8px">Document designer</span></div><img src="../shots/{p["id"]}_design.jpg" alt="The document designer: a list of blocks and columns to drag, beside a live preview of an invoice" width="1440" height="1000" loading="lazy"></div>' if p['id'] in DESIGN else ''
+    body = f'''
+<section class="phead"><div class="wrap"><div><div class="crumb"><a href="../shop.html">Shop</a></div><h1>{e(p['name'])}</h1><p class="lead">{e(p['blurb'])}</p>
+<p style="margin-top:14px;color:var(--mute)">For: {e(p['audience'].lower())}.</p>{addon_note}</div>
+<div class="buy" id="buy"><div class="price">{money(p['price'])} {was(p)}{off(p)}</div><div class="once">Once-off. No monthly fee.</div>
+<a class="btn" href="../checkout.html#{p['id']}">Buy {e(p['name'].split(',')[0])}</a>{demo_btn}
+<ul><li>{first_li}</li><li>Works offline on Windows 10 and 11</li><li>Share it on your own server, with the Android app</li><li>Licensed to you or your organisation only</li><li>Your data stays on your computer</li></ul></div></div></section>
+{shot}
+<section class="blk"><div class="wrap"><h2>What it does</h2><ul class="feat" style="margin-top:24px">{feats}</ul></div></section>
+<section class="blk"><div class="wrap"><h2>Made to fit where you are</h2><p class="sub">Nothing in it assumes a country.</p>
+<ul class="feat"><li>Your currency, and what your sales tax is called</li><li>As many tax rates as your country has</li><li>Drag-and-drop document designer: blocks, columns, titles, your own text</li><li>Drag-and-drop report builder with your own columns and grouping</li><li>Your own fields on records and documents</li><li>Your own numbering, logo, colour and terms</li></ul>{design}
+<p class="note" style="margin-top:28px">Opens in every other tool from {e(ST['name'])}, and in the All-in-One ERP. Start here and grow without retyping.</p></div></section>'''
+    return page(p['name'] + ' | ' + ST['name'], f"{p['name']} from Accounting Software: {p['tagline']} A once-off Windows download that works offline. The page shows what the tool does, a screenshot, a live demo link and a buy box.", body, root='../')
+
+def suite_data():
+    erp = next(p for p in PR if p['id'] == 'erp')
+    return {'name': SUITE['name'], 'min': ST['suite']['min'], 'tiers': ST['suite']['tiers'], 'erp': erp['price'], 'erpName': erp['name'],
+            'm': {p['id']: {'name': p['name'], 'price': p['price'], 'list': p['list'], 'of': p.get('addonOf', [])} for p in PR if p['id'] != 'erp' and p['status'] == 'available'}}
+
+def build():
+    rest = [p for p in PR if p['id'] != 'erp' and p['status'] == 'available']; tools = [p for p in rest if not p.get('addonOf')]; addons = [p for p in rest if p.get('addonOf')]
+    secs = [(l, [p for p in tools if p['stage'] == n]) for n, k, l in GROUPS] + [('Add-ons', addons)]
+    def row(p):
+        hosts = ', '.join(next(x['name'] for x in PR if x['id'] == h) for h in p.get('addonOf', []))
+        return (f'<label class="pick" data-id="{p["id"]}"><input type="checkbox" value="{p["id"]}"><span class="pk-i" style="--acc:{p["accent"]}">{icon(p["icon"])}</span>'
+                f'<span class="pk-t"><b>{e(p["name"])}</b><small>{e("Works inside " + hosts) if hosts else e(p["tagline"])}</small></span><span class="pk-p">{was(p)}<b>{money(p["price"])}</b></span></label>')
+    groups = ''.join(f'<h2>{e(l)}</h2><div class="picks">{"".join(row(p) for p in L)}</div>' for l, L in secs if L)
+    tiers = ', '.join(f'{t[1]}% for {t[0]} or more' for t in ST['suite']['tiers'])
+    body = f'''<section class="phead slim"><div class="wrap one"><div><h1>Build your own system</h1><p class="lead">Tick the tools you want and get them as one program, on one set of books. The more you combine, the more you save: {tiers}. Add more whenever you need them.</p></div></div></section>
+<section class="blk shelf"><div class="wrap bld"><div class="bld-l">{groups}</div>
+<aside class="buy bld-s" aria-live="polite"><h3 id="bd-title">Your system</h3><ul id="bd-list" class="bd-list"><li class="muted">Nothing ticked yet.</li></ul>
+<div class="bd-row"><span>Bought one by one</span><span id="bd-sum">{money(0)}</span></div><div class="bd-row"><span id="bd-pctl">System discount</span><span id="bd-pct">0%</span></div>
+<div class="price" id="bd-price">{money(0)}</div><div class="once" id="bd-save">Once-off. No monthly fee.</div><p class="bd-hint" id="bd-hint"></p>
+<a class="btn" id="bd-go" href="checkout.html" aria-disabled="true">Continue to checkout</a>
+<details class="bd-own"><summary>Already have a system? Add modules to it</summary><div class="field" style="margin-top:12px"><label for="bd-key">Your licence key</label><input id="bd-key" autocomplete="off" placeholder="AS-XXXXX-XXXXX-XXXXX-XXXXX"></div><button class="btn sm ghost" type="button" id="bd-load">Show my modules</button><div class="msg" id="bd-msg" role="status"></div></details></aside></div></section>'''
+    script = '<script>window.STORE_SUITE=' + json.dumps(suite_data()) + ';window.STORE_CUR=' + json.dumps({'code': ST['currency'], 'symbol': ST['symbol']}) + ';window.STORE_TERMS=' + json.dumps(LG.VERSION) + ';</script><script>' + BUILD_JS + '</script>'
+    return page('Build your own system | ' + ST['name'], 'The system builder of Accounting Software: a list of tools and add-ons to tick, grouped by kind, beside a summary that adds up the price, the discount for combining and the saving, with a button to check out.', body, script=script)
+
+def checkout():
+    data = {p['id']: {'name': p['name'], 'price': p['price'], 'list': ref(p) if was(p) else p['price']} for p in PR if p['status'] == 'available'}
+    body = f'''<div class="wrap co"><div><div class="crumb"><a href="shop.html">Shop</a></div><h1 style="font-size:clamp(2rem,4vw,3rem)" id="co-title">Checkout</h1>
+<p style="margin:14px 0 28px;color:var(--mute)">The licence is made out to the name below and sent to the email address.</p>
+<form id="co-form" novalidate><div class="field"><label for="co-name">Licensed to</label><input id="co-name" name="name" autocomplete="organization" required><small>Your name or your organisation's name. It appears in the tool and on its documents.</small></div>
+<div class="field"><label for="co-email">Email address</label><input id="co-email" name="email" type="email" autocomplete="email" required><small>The download link and licence key are sent here.</small></div>
+<fieldset class="basis"><legend>Basis of your books</legend>{''.join(f'<label class="bs{"" if b["onSale"] else " na"}"><input type="radio" name="basis" value="{b["id"]}"{" checked" if i == 0 else ""}{"" if b["onSale"] else " disabled"}><span><b>{e(b["name"])}</b><small>{e(b["hint"])}{"" if b["onSale"] else ". Not available at the moment"}</small></span></label>' for i, b in enumerate(ST['bases']))}<p>The tool you download is set up for the basis you choose: its financial statements, wording and layouts follow it. It is fixed in the licence.</p></fieldset>
+<label class="agree"><input type="checkbox" id="co-agree" required><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a>, the <a href="licence.html" target="_blank" rel="noopener">Licence terms</a> and the <a href="refunds.html" target="_blank" rel="noopener">Refund policy</a>. I ask for my download and licence key to be supplied immediately, and I understand that any legal right to withdraw from the purchase ends once supply begins. The 14-day refund for a licence that has not been activated still applies.</span></label>
+<button class="btn" id="co-pay" type="submit">Pay with Paystack</button><div class="msg" id="co-msg" role="status"></div>
+<p class="fine">Your name and email address are used to issue and deliver the licence. Card details go to Paystack and never reach us. See the <a href="privacy.html">Privacy policy</a>.</p></form></div>
+<aside class="buy"><div style="color:var(--mute);font-size:.93rem">You are buying</div><h3 id="co-prod" style="margin:6px 0 12px"></h3><ul id="co-mods" class="bd-list" hidden></ul><div class="price" id="co-price"></div><div class="once">Once-off. No monthly fee.</div>
+<ul><li>Windows installer and licence key</li><li>Licensed to the name you enter</li><li>Secure payment by Paystack</li></ul></aside></div>'''
+    script = '<script>window.STORE_PRODUCTS=' + json.dumps(data) + ';window.STORE_SUITE=' + json.dumps(suite_data()) + ';window.STORE_CUR=' + json.dumps({'code': ST['currency'], 'symbol': ST['symbol']}) + ';</script><script src="store.js"></script>'
+    return page('Checkout · ' + ST['name'], 'Checkout page of Accounting Software. The buyer enters the name the licence is for and an email address, then pays once with Paystack and receives a download link and licence key.', body, script=script)
+
+def support():
+    body = f'''<section class="blk"><div class="wrap"><h1 style="font-size:clamp(2rem,4vw,3rem)">Support</h1>
+<p style="margin:18px 0 0;max-width:62ch">Report a problem with a tool you bought. You need your licence key, from your purchase email or the Licence page of the tool. There is no account to create: we reply by email, and you follow the request with a private link.</p>
+<div class="sup"><form id="sp-new" method="post" action="api/support.php" data-api="support.php"><input type="hidden" name="do" value="new">
+<div class="field"><label for="sp-key">Licence key</label><input id="sp-key" name="key" required autocomplete="off" placeholder="AS-XXXXX-XXXXX-XXXXX-XXXXX"></div>
+<div class="field"><label for="sp-subject">What is the problem, in a few words?</label><input id="sp-subject" name="subject" required maxlength="140"></div>
+<div class="field"><label for="sp-body">What happened?</label><textarea id="sp-body" name="body" rows="8" required maxlength="6000"></textarea><small>The screen you were on, what you did, what you saw and what you expected. Do not send your company file or passwords.</small></div>
+<div class="field"><label for="sp-version">Version of the tool (optional)</label><input id="sp-version" name="version" maxlength="40"><small>Shown on the Licence page of the tool.</small></div>
+<div class="field"><label for="sp-email">Email for the reply (optional)</label><input id="sp-email" name="email" type="email" maxlength="160" autocomplete="email"><small>Leave empty to use the address the tool was bought with.</small></div>
+<div style="position:absolute;left:-9999px" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<button class="btn" type="submit">Send request</button><div class="msg" id="sp-msg" role="status"></div><p class="fine">What you send is used only to answer this request and is deleted {LG.SUPPORT_KEEP_YEARS} years after it is closed. See the <a href="privacy.html">Privacy policy</a>.</p></form>
+<aside class="buy"><h3>Check a request</h3><p style="color:var(--mute);font-size:.95rem;margin:8px 0 16px">Enter your licence key to see your requests and our replies.</p>
+<form id="sp-list" method="post" action="api/support.php" data-api="support.php"><input type="hidden" name="do" value="list"><div class="field"><label for="sp-key2">Licence key</label><input id="sp-key2" name="key2" required autocomplete="off"></div><button class="btn ghost" type="submit">Show my requests</button></form>
+<ul><li>Replies come by email, to the address on the licence</li><li>Quote nothing but your key: we can see which tool it is for</li><li>Before buying, write to {e(ST['email'])}</li></ul></aside></div></div></section>'''
+    script = """<script>(function(){var C=window.STORE_CONFIG||{};document.querySelectorAll('form[data-api]').forEach(function(f){f.action=(C.api||'/api/')+f.dataset.api;if(!C.paystackKey)f.addEventListener('submit',function(ev){ev.preventDefault();var m=document.getElementById('sp-msg');m.textContent='Support is not switched on yet: this is the staging copy of the store. Nothing was sent.';m.scrollIntoView({block:'center'});});});})();</script>"""
+    return page('Support | ' + ST['name'], 'Support page of Accounting Software: a buyer reports a problem with their licence key, with no account, and follows the request by a private link. A second form lists the requests made with a key.', body, script=script)
+
+def portal():
+    body = f'''<section class="phead slim"><div class="wrap one"><div><h1>Portal</h1><p class="lead">Customers open their products with a licence key. The store's own staff sign in with a username and password.</p></div></div></section>
+<section class="blk"><div class="wrap"><div class="doors">
+<form class="buy door" method="post" action="api/portal.php" data-api="portal.php"><input type="hidden" name="do" value="in"><h2>Customers</h2>
+<p>Enter the licence key of any product you bought. You will see all your products, keys, downloads, activated computers and support requests. There is no account or password.</p>
+<div class="field"><label for="pt-key">Licence key</label><input id="pt-key" name="key" required autocomplete="off" placeholder="AS-XXXXX-XXXXX-XXXXX-XXXXX"><small>It is in your purchase email and on the Licence page of the tool.</small></div>
+<button class="btn" type="submit">Open my products</button><div class="msg" role="status"></div><p class="fine">Signing in sets one cookie that keeps you signed in for up to 4 hours. See the <a href="cookies.html">Cookie policy</a>.</p></form>
+<form class="buy door" method="post" action="api/admin.php?p=login" data-api="admin.php?p=login"><h2>Store admin</h2>
+<p>For the people who run {e(ST['name'])}.</p>
+<div class="field"><label for="pt-user">Username</label><input id="pt-user" name="username" required autocomplete="username"></div>
+<div class="field"><label for="pt-pass">Password</label><input id="pt-pass" name="password" type="password" required autocomplete="current-password"></div>
+<button class="btn ghost" type="submit">Sign in</button><div class="msg" role="status"></div></form></div></div></section>'''
+    script = """<script>(function(){var C=window.STORE_CONFIG||{};document.querySelectorAll('form[data-api]').forEach(function(f){f.action=(C.api||'/api/')+f.dataset.api;if(!C.paystackKey)f.addEventListener('submit',function(ev){ev.preventDefault();f.querySelector('.msg').textContent='The portal is not switched on yet: this is the staging copy of the store.';});});})();</script>"""
+    return page('Portal | ' + ST['name'], 'The portal of Accounting Software: customers enter any licence key to see their products, downloads and support requests; store admins sign in with a username and password.', body, script=script, here='portal')
+
+import ifrs as IF
+import usgaap as UG
+import re
+import legal as LG
+from hard import HARD
+GAAP = {t['slug']: t for t in UG.TOPICS}
+AP = dict(name='Applied IFRS & US GAAP', dir='applied', index='applied.html')
+num = lambda n: format(int(n), ',')
+APPLIED_NOTE = 'General guidance based on IFRS Accounting Standards as issued at December 2026, the IFRS for SMEs Accounting Standard in its third edition (periods from 1 January 2027, earlier application permitted) and the FASB Accounting Standards Codification as amended to December 2026. It is not professional advice: check the standards and your own facts. US private companies may have alternatives and later effective dates not covered here. IFRS and IFRS for SMEs are trade marks of the IFRS Foundation. ' + ST['name'] + ' is not connected with the IFRS Foundation or the FASB.'
+
+def journal(j):
+    rows = ''.join(f'<tr class="{"cr" if c else "dr"}"><td>{e(a)}</td><td class="n">{num(d) if d else ""}</td><td class="n">{num(c) if c else ""}</td></tr>' for a, d, c in j['lines'])
+    return f'<table class="jr"><caption>{e(j["label"])}</caption><thead><tr><th>Account</th><th class="n">Debit</th><th class="n">Credit</th></tr></thead><tbody>{rows}</tbody></table>'
+
+def guide_topic(t):
+    g = GAAP[t['slug']]; grp = dict(IF.GROUPS)[t['group']]; F3 = ('Full IFRS', 'IFRS for SMEs', 'US GAAP')
+    js, gj = t['journals'], g['journals']
+    col = lambda h, L: f'<div><h3>{h}</h3>' + ''.join(journal(x) for x in L) + '</div>'
+    if not js and not gj: jh = '<p>No entries: this topic is about where amounts are shown, not what is posted.</p>'
+    elif js and 'both' in js and gj is js: jh = '<p class="same">The same entries under all three frameworks.</p>' + ''.join(journal(x) for x in js['both'])
+    elif js and 'both' in js: jh = '<div class="three">' + col('Full IFRS and IFRS for SMEs', js['both']) + col('US GAAP', gj['both']) + '</div>'
+    else: jh = '<div class="three">' + col(F3[0], js['full']) + col(F3[1], js['sme']) + col(F3[2], gj['both']) + '</div>'
+    calc = ''
+    if t.get('calc'):
+        c = IF.CALCS[t['calc']]
+        calc = (f'<div class="calc" data-calc="{t["calc"]}"><h3>{e(c["title"])}</h3><div class="calc-f">' + ''.join(f'<div class="field"><label for="c-{i}">{e(l)}</label><input id="c-{i}" inputmode="decimal" value="{d}"></div>' for i, l, d in c['fields'])
+                + '</div><div class="calc-o" id="c-out" aria-live="polite"></div></div>')
+    tools = ''.join(f'<a class="tl" href="../product/{p["id"]}.html"><span class="pk-i" style="--acc:{p["accent"]}">{icon(p["icon"])}</span><span><b>{e(p["name"])}</b><small>{e(p["tagline"])}</small></span></a>' for p in PR if p['id'] in t['tools'])
+    more = ''.join(f'<li><a href="{o["slug"]}.html">{e(o["short"])}</a></li>' for o in IF.TOPICS if o['group'] == t['group'] and o['slug'] != t['slug'])
+    qa = lambda L: '<ol class="qa">' + ''.join(f'<li><b>{e(q)}</b><span>{e(a)}</span></li>' for q, a in L) + '</ol>'
+    sbs = lambda heads, rows: ('<div class="sbs c%d" role="table"><div class="sbs-h" role="row"><span role="columnheader"></span>' % len(heads) + ''.join(f'<span role="columnheader">{h}</span>' for h in heads) + '</div>'
+        + ''.join('<div class="sbs-r" role="row"><span role="rowheader">' + e(r[0]) + '</span>' + ''.join(f'<span role="cell" data-l="{heads[n]}">{e(c)}</span>' for n, c in enumerate(r[1:])) + '</div>' for r in rows) + '</div>')
+    diff = lambda k: g[k] != t[k]
+    extra = UG.EXTRA.get(t['slug'])
+    hp = HARD[t['slug']]
+    fwl = lambda p: ''.join(f'<div><dt>{l}</dt><dd>{e(p[k])}</dd></div>' for k, l in (('sme', 'IFRS for SMEs'), ('us', 'US GAAP')) if p[k])
+    hard = ''.join(f'<details class="hd"{" open" if n == 0 else ""}><summary><h3>{e(p["h"])}</h3></summary><div class="hd-b"><p><b>The difficulty</b>{e(p["why"])}</p><p><b>Working it</b>{e(p["how"])}</p>'
+                   + (f'<dl>{fwl(p)}</dl>' if fwl(p) else '') + '</div></details>' for n, p in enumerate(hp))
+    body = f"""
+<section class="fhero"><div class="wrap"><div class="crumb"><a href="../{AP['index']}">{e(AP['name'])}</a> / {e(grp)}</div><h1>{e(t['title'])}</h1><p class="lead">{e(t['ask'])}</p><p class="hd-j"><a href="#hard">Skip to the {len(hp)} difficult points</a></p></div></section>
+<section class="blk"><div class="wrap it"><div class="it-m">
+<h2>The situation</h2><p>{e(t['situation'])}</p>{f'<p class="fw"><b>For the US GAAP answer</b> {e(extra)}</p>' if extra else ''}
+<h2>Side by side</h2>{sbs(F3, UG.THREE[t['slug']])}
+<h2>The decisions</h2><h3 class="fwh">Full IFRS and IFRS for SMEs</h3>{qa(t['decide'])}{('<h3 class="fwh">US GAAP</h3>' + qa(g['decide'])) if diff('decide') else '<p class="same">The same questions apply under US GAAP.</p>'}
+<h2>The numbers</h2><p class="nums">{t['numbers']}</p>{f'<p class="nums g"><b>US GAAP.</b> {g["numbers"]}</p>' if diff('numbers') else ''}{calc}
+<h2>The journals</h2>{jh}
+<h2 id="hard">Where it gets difficult</h2><p class="hd-i">The example above is the clean case. These are the {len(hp)} points where this area most often goes wrong in practice, worked under full IFRS, with the position under IFRS for SMEs and US GAAP beneath each.</p><div class="hds">{hard}</div>
+<h2>Full IFRS and IFRS for SMEs in detail</h2>{sbs(F3[:2], t['compare'])}
+<h2>US GAAP against IFRS in detail</h2>{sbs(('US GAAP', 'IFRS'), g['compare'])}
+<h2>What it does to the statements</h2><p>{e(t['effect'])}</p>{f'<p class="fw"><b>US GAAP</b> {e(g["effect"])}</p>' if diff('effect') else ''}
+<h2>What to disclose</h2><p>{e(t['disclose'])}</p>{f'<p class="fw"><b>US GAAP</b> {e(g["disclose"])}</p>' if diff('disclose') else ''}
+<p class="basis">{e(APPLIED_NOTE)}</p></div>
+<aside class="it-s"><div class="buy"><h3>The authority</h3><dl><dt>Full IFRS</dt><dd>{e(t['refs'][0])}</dd><dt>IFRS for SMEs</dt><dd>{e(t['refs'][1])}</dd><dt>US GAAP</dt><dd>{e(g['refs'][0])}</dd></dl></div>
+<div class="buy"><h3>Do it in the tools</h3>{tools}</div>{f'<div class="buy"><h3>More on {e(grp.lower())}</h3><ul class="plain">{more}</ul></div>' if more else ''}</aside></div></section>"""
+    script = '<script>' + IFRS_JS + '</script>' if calc else ''
+    return page(t['short'] + ' | ' + AP['name'] + ' | ' + ST['name'], 'An applied accounting guide from Accounting Software: ' + t['title'] + '. The situation, the decisions, worked numbers and journal entries, with full IFRS, IFRS for SMEs and US GAAP side by side.', body, root='../', script=script, here='applied')
+
+def guide_index():
+    short = lambda r: 'IAS 16' if r.startswith('IAS 16,') else ' '.join(r.replace(';', ' ').split(' ')[:2])
+    groups = ''.join(f'<section class="grp"><div class="grp-h"><h2>{e(l)}</h2></div><div class="ifg">' + ''.join(
+        f'<a class="ifc" href="{AP["dir"]}/{t["slug"]}.html"><small>{e(t["short"])}</small><b>{e(t["title"])}</b><span>{e(t["ask"])}</span><i>{e(short(t["refs"][0]))} · {e(short(GAAP[t["slug"]]["refs"][0]))}{" · calculator" if t.get("calc") else ""} · {len(HARD[t["slug"]])} hard points</i></a>' for t in IF.TOPICS if t['group'] == k) + '</div></section>' for k, l in IF.GROUPS)
+    body = f"""
+<section class="fhero"><div class="wrap"><h1>From the transaction to the journal.</h1>
+<p class="lead">Applied IFRS &amp; US GAAP is a free set of working guides. Each one starts with something that happened in a business, ends with the entries to post, and then goes where the trouble is: the judgements and exceptions that make each standard hard. Full IFRS, IFRS for SMEs and US GAAP side by side.</p>
+<ul class="trust"><li>Free, nothing to sign up for</li><li>Three frameworks on one page</li><li>{sum(len(v) for v in HARD.values())} difficult points worked through</li></ul></div></section>
+<section class="blk shelf"><div class="wrap">
+<div class="how4"><div><b>The situation</b>What happened, in business words.</div><div><b>Side by side</b>The answer under full IFRS, IFRS for SMEs and US GAAP.</div><div><b>The numbers and journals</b>Worked through, first day and after.</div><div><b>Where it gets difficult</b>The judgements, exceptions and traps, and how to work each one.</div></div>
+{groups}<p class="basis" style="margin-top:44px">{e(APPLIED_NOTE)}</p></div></section>"""
+    return page(AP['name'] + ' | ' + ST['name'], 'Applied IFRS and US GAAP on Accounting Software: free working guides that start from a business transaction and give the decisions, numbers and journal entries under full IFRS, IFRS for SMEs and US GAAP side by side.', body, here='applied')
+
+IFRS_JS = r"""(function(){
+var box=document.querySelector('.calc'); if(!box) return; var k=box.dataset.calc, out=document.getElementById('c-out');
+var v=function(i){ var x=parseFloat(String(document.getElementById('c-'+i).value).replace(/[, ]/g,'')); return isFinite(x)?x:0; };
+var f=function(n){ return (n<0?'-':'')+String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g,','); };
+var row=function(l,a){ return '<div class="rw"><span>'+l+'</span><b>'+a+'</b></div>'; };
+var cols=function(full,sme,h1,h2){ return '<div class="two"><div><h4>'+(h1||'Full IFRS')+'</h4>'+full+'</div><div><h4>'+(h2||'IFRS for SMEs')+'</h4>'+sme+'</div></div>'; };
+var same=function(h){ return '<h4>All three frameworks</h4>'+h; };
+var c3=function(a,b,c){ return '<div class="three"><div><h4>Full IFRS</h4>'+a+'</div><div><h4>IFRS for SMEs</h4>'+b+'</div><div><h4>US GAAP</h4>'+c+'</div></div>'; };
+var C={
+ lease:function(){ var p=v('pay'),n=Math.max(1,Math.min(60,Math.round(v('yrs')))),r=v('rate')/100, pv=r>0?p*(1-Math.pow(1+r,-n))/r:p*n, bal=pv, t='';
+   for(var y=1;y<=n;y++){ var i=bal*r, c=bal+i-p; t+='<tr><td>'+y+'</td><td>'+f(bal)+'</td><td>'+f(i)+'</td><td>'+f(p)+'</td><td>'+f(Math.max(0,c))+'</td></tr>'; bal=c; }
+   return c3(row('Asset and liability on day one',f(pv))+row('Year 1 interest',f(pv*r))+row('Depreciation each year',f(pv/n))+row('Year 1 expense',f(pv*r+pv/n)), row('Operating lease: expense each year',f(p))+row('Finance lease: asset and liability',f(pv))+'<p>A finance lease is recorded at this amount, or at the fair value of the asset if that is lower.</p>', row('Asset and liability on day one',f(pv))+row('Operating lease: cost each year',f(p))+row('Finance lease: year 1 expense',f(pv*r+pv/n)))
+     +'<table class="jr sch"><caption>The liability, year by year</caption><thead><tr><th>Year</th><th>Opening</th><th>Interest</th><th>Payment</th><th>Closing</th></tr></thead><tbody>'+t+'</tbody></table>'; },
+ revenue:function(){ var p=v('price'),a=v('a'),b=v('b'),n=Math.max(1,v('yrs')), s=a+b||1; return same(row('First item, revenue when delivered',f(p*a/s))+row('Second item, in total',f(p*b/s))+row('Second item, revenue each year',f(p*b/s/n))+row('Discount shared between them',f(s-p))); },
+ ecl:function(){ var t=0; for(var i=0;i<4;i++) t+=v('b'+i)*v('r'+i)/100; return c3(row('Allowance from the matrix',f(t)), row('Allowance for debts with evidence of loss',f(v('inc'))), row('Allowance from the matrix',f(t))); },
+ ppe:function(){ var a=v('c1')/Math.max(1,v('l1')), b=(v('c2')-v('rv'))/Math.max(1,v('l2')); return same(row('Shorter-lived part, each year',f(a))+row('Rest of the asset, each year',f(b))+row('Depreciation each year',f(a+b))+row('If treated as one asset',f((v('c1')+v('c2')-v('rv'))/Math.max(1,v('l2'))))); },
+ borrow:function(){ var x=v('amt')*v('rate')/100*v('mon')/12; return c3(row('Added to the cost of the asset',f(x)), row('Expensed as finance cost',f(x)), row('Added to the cost of the asset',f(x))); },
+ nrv:function(){ var n=v('sell')-v('fin')-v('sc'), w=Math.max(0,v('cost')-n); return same(row('Net realisable value',f(n))+row('Write-down',f(w))+row('Carry the stock at',f(Math.min(v('cost'),n)))); },
+ dtax:function(){ var d=v('ca')-v('tb'), x=d*v('rate')/100; return same(row('Temporary difference',f(d))+row(x>=0?'Deferred tax liability':'Deferred tax asset',f(Math.abs(x)))); },
+ leave:function(){ var l=v('days')*v('rate'); return same(row('Leave pay accrual',f(l))+row('Bonus accrual',f(v('bonus')))+row('Employee costs to accrue',f(l+v('bonus')))); },
+ sbp:function(){ var t=v('n')*v('opt')*v('fv'); return same(row('Total cost over the vesting period',f(t))+row('Expense each year',f(t/Math.max(1,v('yrs'))))); },
+ prov:function(){ return same(row('Units expected back',f(v('units')*v('pct')/100))+row('Provision',f(v('units')*v('pct')/100*v('cost')))); },
+ pv:function(){ var p=v('amt')/Math.pow(1+v('rate')/100,v('yrs')); return same(row('Present value, added to the asset',f(p))+row('Year 1 interest on the provision',f(p*v('rate')/100))+row('Extra depreciation each year',f(p/Math.max(1,v('yrs'))))); },
+ fx:function(){ var a=v('amt'), x=a*v('r1'), y=a*v('r2'), z=a*v('r3'), g=function(d){ return (d>0?'Loss ':'Gain ')+f(Math.abs(d)); }; return same(row('Recorded on the invoice date',f(x))+row('Restated at year-end',f(y))+row('Difference at year-end',g(y-x))+row('Difference on payment',g(z-y))+row('Total difference',g(z-x))); },
+ imp:function(){ var r=Math.max(v('fv')-v('cts'),v('viu')); var ifr=row('Recoverable amount (the higher)',f(r))+row('Impairment loss',f(Math.max(0,v('ca')-r))), fail=v('cf')<v('ca'); return c3(ifr, ifr, row('Step 1: cash flows against carrying amount',fail?'Fails':'Passes')+row('Impairment loss',f(fail?Math.max(0,v('ca')-v('fv')):0))); },
+ nci:function(){ var p=v('profit'), o=v('own')/100; return same(row('Profit belonging to you',f(p*o))+row('Non-controlling interest',f(p*(1-o)))+row('Unrealised profit to remove',f(v('stock')*v('margin')/100))); },
+ gw:function(){ var g=v('price')-v('net'); return c3(row('Goodwill',f(g))+row('Amortisation','None')+'<p>Tested for impairment every year.</p>', row('Goodwill',f(g))+row('Amortisation each year',f(Math.max(0,g)/Math.max(1,v('life')))), row('Goodwill',f(g))+row('Amortisation','None')+'<p>Private companies may elect to amortise over up to ten years.</p>'); },
+ assoc:function(){ var o=v('own')/100, sp=v('profit')*o, d=v('div')*o; var eq=row('Share of profit (income)',f(sp))+row('Dividend received',f(d))+row('Carrying amount at year-end',f(v('cost')+sp-d)); return c3(eq, row('Cost model: income (dividend)',f(d))+row('Cost model: carrying amount',f(v('cost')))+row('Equity method: carrying amount',f(v('cost')+sp-d)), eq); },
+ loan:function(){ var p=v('amt')/Math.pow(1+v('rate')/100,v('yrs')); return same(row('Loan receivable on day one',f(p))+row('Benefit given (expense or distribution)',f(v('amt')-p))+row('Year 1 interest income',f(p*v('rate')/100))); },
+ cash:function(){ var c=v('profit')+v('dep')-v('deb')-v('stk')+v('cred'); return same(row('Cash from operations',f(c))+row('Tied up in debtors and stock, net of creditors',f(v('deb')+v('stk')-v('cred')))); },
+ eps:function(){ var w=v('open')+v('new')*Math.min(12,v('mon'))/12; return row('Weighted average number of shares',f(w))+row('Basic earnings per share',w?(v('profit')/w).toFixed(2):'0.00'); },
+ g_lease:function(){ var p=v('pay'),n=Math.max(1,Math.min(60,Math.round(v('yrs')))),r=v('rate')/100, pv=r>0?p*(1-Math.pow(1+r,-n))/r:p*n, bal=pv, t='';
+   for(var y=1;y<=n;y++){ var i=bal*r, c=bal+i-p; t+='<tr><td>'+y+'</td><td>'+f(bal)+'</td><td>'+f(i)+'</td><td>'+f(p-i)+'</td><td>'+f(Math.max(0,c))+'</td></tr>'; bal=c; }
+   return cols(row('Asset and liability on day one',f(pv))+row('Lease cost each year',f(p))+row('Year 1 reduction of liability and asset',f(p-pv*r)), row('Asset and liability on day one',f(pv))+row('Year 1 interest',f(pv*r))+row('Depreciation each year',f(pv/n))+row('Year 1 expense',f(pv*r+pv/n)),'Operating lease','Finance lease')
+     +'<table class="jr sch"><caption>The liability, year by year</caption><thead><tr><th>Year</th><th>Opening</th><th>Interest element</th><th>Reduction</th><th>Closing</th></tr></thead><tbody>'+t+'</tbody></table>'; },
+ g_ecl:function(){ var t=0; for(var i=0;i<4;i++) t+=v('b'+i)*v('r'+i)/100; return same(row('Allowance for credit losses',f(t))); },
+ g_borrow:function(){ return same(row('Interest added to the cost of the asset',f(v('amt')*v('rate')/100*v('mon')/12))); },
+ g_grant:function(){ var a=v('amt'), l=Math.max(1,v('life')); return same(row('Income each year',f(a/l))+row('Deferred income after year 1',f(a-a/l))); },
+ g_gw:function(){ var g=v('price')-v('net'); return cols(row('Goodwill',f(g))+row('Amortisation','None')+'<p>Tested for impairment every year.</p>', row('Goodwill',f(g))+row('Amortisation each year',f(Math.max(0,g)/Math.max(1,Math.min(10,v('life'))))),'Public company','Private company alternative'); },
+ g_assoc:function(){ var o=v('own')/100, sp=v('profit')*o, d=v('div')*o; return same(row('Share of earnings (income)',f(sp))+row('Dividend received',f(d))+row('Carrying amount at year-end',f(v('cost')+sp-d))); },
+ g_imp:function(){ var fail=v('cf')<v('ca'); return same(row('Step 1: cash flows against carrying amount',fail?'Fails':'Passes')+row('Impairment loss',f(fail?Math.max(0,v('ca')-v('fv')):0))+row('New carrying amount',f(fail?Math.min(v('ca'),v('fv')):v('ca')))); },
+ grant:function(){ var a=v('amt'), l=Math.max(1,v('life')), m=row('Income each year',f(a/l))+row('Deferred income after year 1',f(a-a/l)); return c3(m, row('Income when the conditions are met',f(a))+row('Deferred income',f(0)), m); }
+};
+var draw=function(){ out.innerHTML=C[k]?C[k]():''; }; box.addEventListener('input',draw); draw();
+})();"""
+
+def licence():
+    body = f'''<section class="blk"><div class="wrap"><h1 style="font-size:clamp(2rem,4vw,3rem)">Licence terms</h1>
+<p class="note" style="margin:22px 0 30px">Draft for the owner's review. These terms should be checked by a lawyer before the store takes real payments.</p>
+<h3>What you buy</h3><p>A licence to use the tool you paid for, in the version you downloaded, for as long as you like. You pay once.</p>
+<h3>Who may use it</h3><p>The licence is made out to the buyer named at checkout. It covers the buyer's own business or organisation, including colleagues who reach the tool on the buyer's own server. It may not be resold, rented, or shared with another business.</p>
+<h3>What you receive</h3><p>A Windows installer and a licence key. The source code is not included and may not be extracted, copied or modified.</p>
+<h3>Your data</h3><p>Your records are stored on your own computer or server. {e(ST['name'])} does not receive, hold or process them. Keeping backups is your responsibility.</p>
+<h3>Tax and legal rules</h3><p>The tools let you set your own tax names, rates and layouts. You are responsible for setting them correctly for your country and for the returns you file.</p>
+<h3>Refunds</h3><p>Try the live demo before buying. A licence that has not been activated can be refunded within 14 days, and so can a tool that does not install, activate or work as described and that we cannot fix. The full rules are in the <a href="refunds.html">Refund policy</a>.</p>
+<h3>Other terms</h3><p>Buying is also covered by the <a href="terms.html">Terms of use</a>, which set out the warranty, the limit of liability and the law that applies. How personal information is handled is in the <a href="privacy.html">Privacy policy</a>.</p>
+<h3>Support</h3><p>If a tool does not work as described, report it on the <a href="support.html">Support page</a> with your licence key. We answer by email.</p>
+<h3>Who we are</h3><p>{e(ST['name'])} is a store of {e(ST['owner'])}.</p></div></section>'''
+    return page('Licence terms · ' + ST['name'], 'Licence terms of Accounting Software: a once-off licence in the buyer\'s name for the buyer\'s own organisation, installer only, with data kept on the buyer\'s own computer.', body)
+
+def legal_page(key):
+    title = dict(LG.PAGES)[key]; d = LG.BUILD[key](ST)
+    missing = [l for k, l in (('reg', 'the company registration number'), ('address', 'the registered address')) if not ST.get(k)]
+    note = '<p class="note" style="margin:22px 0 0">Draft for the owner\'s review. It should be checked by a lawyer before the store takes real payments.' + (' Still to add before launch: ' + ' and '.join(missing) + '.' if missing else '') + '</p>'
+    toc = ''.join(f'<a href="#{i}">{e(h)}</a>' for i, h, _ in d['sections'])
+    cur = lambda k: ' aria-current="page"' if k == key else ''
+    others = ''.join(f'<a href="{k}.html"{cur(k)}>{e(t)}</a>' for k, t in LG.PAGES) + '<a href="licence.html">Licence terms</a>'
+    body = f'''<section class="blk"><div class="wrap lg-w"><nav class="lg-n" aria-label="On this page"><div class="toc"><b>On this page</b>{toc}</div><div class="set">{others}</div></nav>
+<div class="lg-m"><h1 style="font-size:clamp(2rem,4vw,3rem)">{e(title)}</h1><p class="lead">{e(d['lead'])}</p><p class="upd">Last updated {LG.UPDATED}</p>{note}
+''' + ''.join(f'<h2 id="{i}">{e(h)}</h2>{b}' for i, h, b in d['sections']) + '</div></div></section>'
+    desc = {'privacy': 'what personal information the store collects when someone buys, activates or asks for support, why, for how long, who receives it and the rights of people in the EU, UK, South Africa and the United States',
+            'terms': 'the terms for using the site and buying from it: price, payment, delivery, fixes, warranty, limit of liability, consumer rights and governing law',
+            'refunds': 'when a purchase is refunded, the 14-day right of withdrawal for EU and UK consumers, faulty software, and how refunds are paid',
+            'cookies': 'the few strictly necessary cookies and browser storage the site sets, what each does and how long it lasts; there are no tracking cookies'}[key]
+    return page(title + ' | ' + ST['name'], title + ' of Accounting Software: ' + desc + '.', body)
+
+BUILD_JS = r'''(function(){
+var C=window.STORE_CONFIG||{}, SU=window.STORE_SUITE, CUR=window.STORE_CUR, $=function(s){return document.getElementById(s);};
+var fmt=function(n){ return CUR.symbol+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,','); };
+var boxes=[].slice.call(document.querySelectorAll('.pick input')), owned=[], up=null, t=null;
+function picked(){ return boxes.filter(function(b){return b.checked&&owned.indexOf(b.value)<0;}).map(function(b){return b.value;}); }
+function have(id){ return owned.indexOf(id)>=0||boxes.some(function(b){return b.value===id&&b.checked;}); }
+function price(ids){ var s=0,p=0; ids.forEach(function(m){ s+=SU.m[m].price; }); SU.tiers.forEach(function(x){ if(ids.length>=x[0]&&x[1]>p) p=x[1]; }); return {sum:s,pct:p,price:Math.min(Math.floor(s*(100-p)/100),SU.erp)}; }
+function draw(){
+  boxes.forEach(function(b){ var m=SU.m[b.value], ok=!m.of.length||m.of.some(have), mine=owned.indexOf(b.value)>=0; if(!ok&&!mine) b.checked=false; b.disabled=mine||!ok; var l=b.closest('.pick'); l.classList.toggle('off',!ok&&!mine); l.classList.toggle('on',b.checked||mine); l.classList.toggle('own',mine); });
+  var ids=picked(), all=owned.concat(ids), q=price(all), old=price(owned), lst=0; ids.forEach(function(m){ lst+=SU.m[m].list; });
+  var due=owned.length?Math.max(ids.length?1:0,q.price-old.price):q.price;
+  $('bd-title').textContent=owned.length?'Adding to your system':'Your system';
+  $('bd-list').innerHTML=(owned.length?'<li class="muted">You have '+owned.length+' module'+(owned.length===1?'':'s')+' already</li>':'')+(ids.length?ids.map(function(m){return '<li>'+SU.m[m].name.replace(/&/g,'&amp;')+'<span>'+fmt(SU.m[m].price)+'</span></li>';}).join(''):'<li class="muted">Nothing ticked yet.</li>');
+  var s=0; ids.forEach(function(m){ s+=SU.m[m].price; }); $('bd-sum').textContent=fmt(s); $('bd-pct').textContent=q.pct+'%'; $('bd-pctl').textContent='System discount ('+all.length+' module'+(all.length===1?'':'s')+')';
+  $('bd-price').textContent=fmt(due); $('bd-save').textContent=ids.length&&lst>due?'Once-off. You save '+fmt(lst-due)+' on the original prices.':'Once-off. No monthly fee.';
+  var nx=SU.tiers.filter(function(x){return x[0]>all.length;})[0], h='';
+  if(!owned.length&&ids.length<SU.min) h='Tick at least '+SU.min+' to build a system. For one tool alone, use the shop.';
+  else if(q.price>=SU.erp) h='At this size the '+SU.erpName+' gives you every tool and add-on for '+fmt(SU.erp)+'.';
+  else if(nx) h='Add '+(nx[0]-all.length)+' more for '+nx[1]+'% off.';
+  $('bd-hint').textContent=h;
+  var ok=ids.length&&(owned.length||ids.length>=SU.min), go=$('bd-go'); go.setAttribute('aria-disabled',ok?'false':'true'); go.href=ok?'checkout.html#suite:'+ids.join(','):'checkout.html';
+  if(owned.length&&ids.length){ clearTimeout(t); t=setTimeout(quote,300); } else if(!owned.length){ try{ sessionStorage.removeItem('as_up'); }catch(e){} }
+}
+function quote(){ var ids=picked(); fetch((C.api||'/api/')+'quote.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:$('bd-key').value,modules:ids})}).then(function(r){return r.json();}).then(function(j){
+    if(j.error){ $('bd-msg').textContent=j.error; return; } $('bd-price').textContent=fmt(j.price); try{ sessionStorage.setItem('as_up',JSON.stringify({pass:j.pass,mods:j.modules,price:j.price,licensee:j.licensee,email:j.email})); }catch(e){} }).catch(function(){}); }
+boxes.forEach(function(b){ b.addEventListener('change',draw); });
+$('bd-go').addEventListener('click',function(ev){ if(this.getAttribute('aria-disabled')==='true') ev.preventDefault(); });
+$('bd-load').addEventListener('click',function(){ var m=$('bd-msg');
+  if(!C.paystackKey){ m.textContent='Adding to a system is not switched on yet: this is the staging copy of the store.'; return; }
+  m.textContent='Looking up your system…';
+  fetch((C.api||'/api/')+'quote.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:$('bd-key').value,modules:[]})}).then(function(r){return r.json();}).then(function(j){
+    if(j.error){ m.textContent=j.error; return; } owned=j.owned||[]; m.textContent='Licensed to '+j.licensee+'. Your modules are ticked. Tick the ones to add.'; draw(); }).catch(function(){ m.textContent='The store could not be reached. Try again.'; }); });
+draw();
+})();'''
+
+STORE_JS = r'''/* Accounting Software checkout. Needs config.js: STORE_CONFIG = { paystackKey: 'pk_test_…', api: 'https://…/api/' }.
+   With no key the page takes no money and says so. The order service checks every payment with Paystack before it
+   issues a licence, so nothing here is trusted on its own. */
+(function(){
+var C=window.STORE_CONFIG||{}, P=window.STORE_PRODUCTS||{}, CUR=window.STORE_CUR||{code:'ZAR',symbol:'R'};
+var $=function(s){return document.getElementById(s);}, id=(location.hash||'').slice(1), SU=window.STORE_SUITE, mods=null, up=null;
+if(id.indexOf('suite:')===0&&SU){ mods=id.slice(6).split(',').filter(function(m){return SU.m[m];}); id='suite';
+  try{ up=JSON.parse(sessionStorage.getItem('as_up')||'null'); }catch(e){} if(up&&(!up.pass||up.mods.join()!==mods.join())) up=null;
+  var sum=0, lst=0, pct=0; mods.forEach(function(m){ sum+=SU.m[m].price; lst+=SU.m[m].list; }); SU.tiers.forEach(function(t){ if(mods.length>=t[0]&&t[1]>pct) pct=t[1]; });
+  var pr=up?up.price:Math.min(Math.floor(sum*(100-pct)/100),SU.erp);
+  if(up||mods.length>=SU.min) P.suite={name:up?'Modules for your '+SU.name:SU.name,price:pr,list:up?pr:lst};
+  var ul=$('co-mods'); ul.hidden=false; mods.forEach(function(m){ var li=document.createElement('li'); li.textContent=SU.m[m].name; ul.appendChild(li); }); }
+var p=P[id];
+var msg=function(t,err){ var m=$('co-msg'); m.textContent=t; m.className='msg'+(err?' err':''); };
+if(up){ $('co-name').value=up.licensee||''; $('co-name').readOnly=true; if(up.email) $('co-email').value=up.email; }
+if(!p){ $('co-prod').textContent='No tool chosen'; $('co-pay').disabled=true; msg('Choose a tool in the shop first.',true); return; }
+var fmt=function(n){ return CUR.symbol+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,','); };
+var same=!C.chargeCurrency||C.chargeCurrency===CUR.code, charge=same?p.price:Math.ceil(p.price*(+C.rate||1)), chargeCur=same?CUR.code:C.chargeCurrency;
+if(!same){ var n=document.createElement('div'); n.className='once'; n.textContent='Your card is charged '+(C.chargeSymbol||chargeCur+' ')+charge+' ('+chargeCur+'), about '+fmt(p.price)+'.'; $('co-price').parentNode.insertBefore(n,$('co-price').nextSibling.nextSibling); }
+$('co-prod').textContent=p.name; $('co-price').textContent=fmt(p.price); if(p.list>p.price){ var w=document.createElement('s'); w.textContent=fmt(p.list); $('co-price').appendChild(document.createTextNode(' ')); $('co-price').appendChild(w); } $('co-title').textContent='Buy '+p.name; document.title='Buy '+p.name;
+function setRate(cur,rate){ if(!cur||cur===CUR.code||!(rate>0)) return; chargeCur=cur; charge=Math.ceil(p.price*rate); var ns=document.querySelectorAll('.buy .once'); if(ns.length>1) ns[1].textContent='Your card is charged '+(cur===C.chargeCurrency&&C.chargeSymbol?C.chargeSymbol:cur+' ')+charge+' ('+cur+'), about '+fmt(p.price)+'.'; }
+if(C.paystackKey&&window.fetch){ fetch((C.api||'/api/')+'rates.php').then(function(r){return r.ok?r.json():null;}).then(function(j){ if(j) setRate(j.chargeCurrency,+j.rate); }).catch(function(){}); }
+if(!C.paystackKey){ msg('Payments are not switched on yet: this is the staging copy of the store. No money can be taken here.'); }
+$('co-form').addEventListener('submit',function(ev){ ev.preventDefault();
+  var name=$('co-name').value.trim(), email=$('co-email').value.trim();
+  if(name.length<2){ msg('Enter the name the licence is for.',true); $('co-name').focus(); return; }
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ msg('Enter a valid email address.',true); $('co-email').focus(); return; }
+  if(!$('co-agree').checked){ msg('Tick the box to agree to the terms before paying.',true); $('co-agree').focus(); return; }
+  if(!C.paystackKey){ msg('Payments are not switched on yet. Your details look right; nothing was charged.'); return; }
+  var btn=$('co-pay'); btn.disabled=true; msg('Opening Paystack…');
+  var s=document.createElement('script'); s.src='https://js.paystack.co/v2/inline.js';
+  s.onerror=function(){ btn.disabled=false; msg('Paystack could not be loaded. Check your connection and try again.',true); };
+  s.onload=function(){ try{ var pop=new PaystackPop(); pop.newTransaction({ key:C.paystackKey, email:email, amount:charge*100, currency:chargeCur,
+      metadata:{ product:id, licensee:name, basis:((document.querySelector('input[name=basis]:checked')||{}).value||'ifrs'), agreed:window.STORE_TERMS||'yes', modules:mods?mods.join(','):undefined, upgrade:up?up.pass:undefined, custom_fields:[{display_name:'Tool',variable_name:'tool',value:p.name},{display_name:'Licensed to',variable_name:'licensee',value:name}] },
+      onSuccess:function(t){ msg('Payment received. Preparing your download…'); location.href=(C.api||'/api/')+'order.php?reference='+encodeURIComponent(t.reference); },
+      onCancel:function(){ btn.disabled=false; msg('Payment cancelled. Nothing was charged.'); },
+      onError:function(e){ btn.disabled=false; msg('The payment did not go through: '+((e&&e.message)||'please try again')+'.',true); } }); }
+    catch(e){ btn.disabled=false; msg('Paystack could not start. Please try again.',true); } };
+  document.head.appendChild(s); });
+})();
+'''
+
+def main(out, shots=None):
+    global HAS_DESIGNER; HAS_DESIGNER = bool(shots) and os.path.exists(os.path.join(shots, 'designer.png'))
+    os.makedirs(os.path.join(out, 'product'), exist_ok=True)
+    PAGES = []; NOINDEX = ('checkout.html', 'portal.html', 'support.html')
+    def w(n, s):
+        if n.endswith('.html'):   # every page says which address is its own, how it looks when shared, and carries the icon
+            url = ST['url'] + '/' + ('' if n == 'index.html' else n); root = '../' * n.count('/')
+            t = re.search(r'<title>(.*?)</title>', s, re.S); d = re.search(r'<meta name="description" content="(.*?)"', s, re.S)
+            head = f'<link rel="canonical" href="{url}"><link rel="icon" href="{root}favicon.svg" type="image/svg+xml"><meta property="og:type" content="website"><meta property="og:site_name" content="{e(ST["name"])}"><meta property="og:url" content="{url}">' \
+                + (f'<meta property="og:title" content="{t.group(1)}">' if t else '') + (f'<meta property="og:description" content="{d.group(1)}">' if d else '') + ('<meta name="robots" content="noindex">' if n in NOINDEX else '')
+            s = s.replace('</head>', head + '</head>', 1)
+            if n not in NOINDEX: PAGES.append(url)
+        open(os.path.join(out, n), 'w', encoding='utf-8').write(s)
+    shutil.copy(os.path.join(HERE, 'web', 'style.css'), out)
+    cfg = os.path.join(HERE, 'web', 'config.js')
+    w('config.js', open(cfg, encoding='utf-8').read() if os.path.exists(cfg) else "/* Paystack public key (pk_test_… while testing), the order service address, and what Paystack charges in.\n   Prices are shown in US dollars. A Paystack account outside Nigeria and Kenya cannot charge dollars, so the charge is\n   made in chargeCurrency at rate (the same two values as in the order service's config). */\nwindow.STORE_CONFIG={ paystackKey:'', api:'/api/', chargeCurrency:'ZAR', chargeSymbol:'R', rate:18.5 };\n")
+    if shots:
+        for p in PR:
+            if os.path.exists(os.path.join(shots, p['id'] + '_dash.png')): SHOTS.add(p['id'])
+    w('store.js', STORE_JS); w('index.html', index()); w('shop.html', shop()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('support.html', support()); w('portal.html', portal()); w('build.html', build())
+    for k, _ in LG.PAGES: w(k + '.html', legal_page(k))
+    fd = os.path.join(out, 'fonts'); shutil.rmtree(fd, ignore_errors=True); shutil.copytree(os.path.join(HERE, 'web', 'fonts'), fd)
+    w(AP['index'], guide_index()); os.makedirs(os.path.join(out, AP['dir']), exist_ok=True)
+    for t in IF.TOPICS: w(AP['dir'] + '/' + t['slug'] + '.html', guide_topic(t))
+    for p in PR:
+        if p['status'] == 'available': w('product/' + p['id'] + '.html', product(p))
+    if shots and os.path.exists(os.path.join(shots, 'designer.png')):
+        from PIL import Image
+        os.makedirs(os.path.join(out, 'shots'), exist_ok=True); Image.open(os.path.join(shots, 'designer.png')).convert('RGB').save(os.path.join(out, 'shots', 'invoicing_design.jpg'), quality=82, optimize=True); DESIGN.add('invoicing')
+        w('product/invoicing.html', product(next(p for p in PR if p['id'] == 'invoicing')))
+    if shots:
+        from PIL import Image
+        os.makedirs(os.path.join(out, 'shots'), exist_ok=True)
+        for p in PR:
+            f = os.path.join(shots, p['id'] + '_dash.png')
+            if os.path.exists(f): Image.open(f).convert('RGB').save(os.path.join(out, 'shots', p['id'] + '.jpg'), quality=82, optimize=True)
+    open(os.path.join(out, 'favicon.svg'), 'w').write(LOGO.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ', 1).replace(' aria-hidden="true"', ''))
+    seen = []; [seen.append(u) for u in PAGES if u not in seen]
+    open(os.path.join(out, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc></url>\n' for u in seen) + '</urlset>\n')
+    open(os.path.join(out, 'robots.txt'), 'w').write('User-agent: *\nDisallow: /api/\nDisallow: /checkout.html\nDisallow: /portal.html\nSitemap: ' + ST['url'] + '/sitemap.xml\n')
+    shutil.copy(os.path.join(HERE, 'web', 'htaccess'), os.path.join(out, '.htaccess'))
+    print('site written to', out)
+
+if __name__ == '__main__':
+    if len(sys.argv) < 2: print(__doc__)
+    else: main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)

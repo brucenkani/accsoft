@@ -1,0 +1,90 @@
+// Batch receipts and batch supplier bills: control totals, all-or-nothing posting, oldest-first allocation, batch numbers.
+const {chromium}=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');
+const r2=x=>Math.round((+x+Number.EPSILON)*100)/100; let fails=0; const ok=(c,m)=>{ console.log((c?'  ok  ':'  FAIL')+' '+m); if(!c) fails++; };
+(async()=>{ const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1400,height:900}}); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+  await p.goto('http://localhost:8765/prev.html'); await p.waitForTimeout(1500);
+  await p.evaluate(()=>{ location.hash='signup'; }); await p.fill('input[name=name]','Bat'); await p.fill('input[name=email]','batch@x.test'); await p.fill('input[name=password]','simulator pass 1'); await p.check('input[name=terms]'); await p.click('button[type=submit]'); await p.waitForTimeout(1500);
+  await p.evaluate(async()=>{ const s=sampleState(); await coCreate(s); }); await p.waitForTimeout(1800);
+  const nav=async h=>{ await p.evaluate(h=>go(h),h); await p.waitForTimeout(450); const e=await p.evaluate(()=>(document.querySelector('#main .issue.err')||{}).textContent||''); if(e) ok(false,h+' draws: '+e); };
+  // ---- batch receipts
+  await nav('batchrcp'); ok(!!(await p.$('#bt-grid')),'the batch receipts page draws a grid');
+  const pre=await p.evaluate(()=>{ const B=S.books; const oi=bkOpenItems(S,L_(),'c').filter(i=>i.sign>0&&i.open>0.004&&!bkContactCcy(B,'c',i.contact)); const by={}; oi.forEach(i=>by[i.contact]=(by[i.contact]||0)+i.open); const ids=Object.keys(by).slice(0,2); return {ids,owe:ids.map(x=>r2(by[x])),n:docsOf('rcp').length,bal:r2(bkOpenItems(S,L_(),'c').reduce((s,i)=>s+i.open,0))}; });
+  ok(pre.ids.length===2,'the sample has two customers who owe money');
+  await p.evaluate(a=>{ const st=btState('rcp'); st.rows=[{cust:a.ids[0],amount:String(Math.min(100,a.owe[0])),ref:'T1'},{cust:a.ids[1],amount:String(a.owe[1]+50),ref:'T2'},btRow('rcp')]; st.ctlN='2'; st.ctlT='1'; rerender(); },pre);
+  await p.waitForTimeout(250);
+  await p.click('[data-act="bt-review"][data-k="rcp"]'); await p.waitForTimeout(300);
+  let r=await p.evaluate(()=>({errs:btState('rcp').errs.map(e=>e.msg),docs:docsOf('rcp').length,txt:document.querySelector('#main').textContent}));
+  ok(r.docs===pre.n&&r.errs.some(m=>/control total/.test(m))&&/Nothing has been posted/.test(r.txt),'a control total that does not agree stops the batch and nothing is posted');
+  await p.evaluate(a=>{ const st=btState('rcp'); st.ctlT=String(r2(Math.min(100,a.owe[0])+a.owe[1]+50)); st.rows[0].cust=''; rerender(); },pre); await p.waitForTimeout(200);
+  await p.click('[data-act="bt-review"][data-k="rcp"]'); await p.waitForTimeout(300);
+  r=await p.evaluate(()=>({errs:btState('rcp').errs.map(e=>e.i+':'+e.msg),docs:docsOf('rcp').length})); ok(r.docs===pre.n&&r.errs.some(m=>/^0:Choose a customer/.test(m)),'one bad row stops the whole batch (all or nothing)');
+  await p.evaluate(a=>{ btState('rcp').rows[0].cust=a.ids[0]; rerender(); },pre); await p.waitForTimeout(200);
+  await p.click('[data-act="bt-review"][data-k="rcp"]'); await p.waitForTimeout(300); ok(/left on account/.test(await p.evaluate(()=>(document.querySelector('.modal,#modal,[role=dialog]')||document.body).textContent)),'the review says how much is left on account');
+  await p.click('[data-act="bt-go"]'); await p.waitForTimeout(500);
+  r=await p.evaluate(a=>{ const d=docsOf('rcp').slice(-2); const left=r2(bkOpenItems(S,L_(),'c').reduce((s,i)=>s+i.open,0)); return {n:docsOf('rcp').length,batch:d.map(x=>x.batch),nos:d.map(x=>x.no),al:d.map(x=>r2((x.alloc||[]).reduce((s,y)=>s+y.amount,0))),amt:d.map(x=>x.amount),aud:(S.books.audit||[]).filter(x=>x.batch).length,b:(S.books.batches||[]).slice(-1)[0],left,expect:r2(a.bal-Math.min(100,a.owe[0])-a.owe[1])}; },pre);
+  ok(r.n===pre.n+2&&r.batch[0]==='RB-0001'&&r.batch[1]==='RB-0001','two receipts were posted under one batch number RB-0001');
+  ok(r.al[0]===r.amt[0]&&r.al[1]===r.owe1||r.al[1]===pre.owe[1],'the first is fully allocated and the second pays the customer off, the extra 50 left on account');
+  ok(r.b&&r.b.no==='RB-0001'&&r.b.count===2&&r.aud===2,'the batch is listed with its count and each receipt is in the audit trail');
+  ok(Math.abs(r.left-(r.expect-50))<0.01,'what customers owe fell by the full amount received (the extra 50 sits on the customer account as a credit) ['+r.left+' vs '+r.expect+']');
+  await nav('rcp'); ok(/RB-0001/.test(await p.evaluate(()=>document.querySelector('#main').textContent)),'the receipts list shows the batch number');
+  // ---- batch supplier bills
+  await nav('batchbill'); ok(!!(await p.$('#bt-grid')),'the batch bills page draws a grid');
+  const sp=await p.evaluate(()=>({s:S.books.suppliers.find(x=>!bkContactCcy(S.books,'s',x.id)).id,n:docsOf('sinv').length,exist:(docsOf('sinv').find(x=>x.status!=='void'&&x.ref)||{}).ref,existS:(docsOf('sinv').find(x=>x.status!=='void'&&x.ref)||{}).supp,vat:!!S.books.vatRegistered,start:S.books.startDate}));
+  await p.evaluate(a=>{ const st=btState('bill'); const d=todayISO()<a.start?a.start:todayISO(); st.rows=[Object.assign(btRow('bill'),{supp:a.s,no:'BB-T1',date:d,amount:'115',desc:'Test one'}),Object.assign(btRow('bill'),{supp:a.s,no:'BB-T1',date:d,amount:'50'}),Object.assign(btRow('bill'),{supp:a.existS,no:a.exist,date:d,amount:'10'})]; rerender(); },sp); await p.waitForTimeout(250);
+  await p.click('[data-act="bt-review"][data-k="bill"]'); await p.waitForTimeout(300);
+  r=await p.evaluate(()=>({m:btState('bill').errs.map(e=>e.msg),docs:docsOf('sinv').length}));
+  ok(r.docs===sp.n&&r.m.some(x=>/same supplier invoice number/.test(x))&&r.m.some(x=>/already recorded/.test(x)),'a repeated invoice number in the batch, and one already in the books, are both caught');
+  await p.evaluate(a=>{ const st=btState('bill'); st.rows=[st.rows[0],Object.assign(btRow('bill'),{supp:a.s,no:'BB-T2',date:st.rows[0].date,amount:'230',desc:'Test two'}),btRow('bill')]; st.ctlN='2'; st.ctlT='345'; rerender(); },sp); await p.waitForTimeout(250);
+  await p.click('[data-act="bt-review"][data-k="bill"]'); await p.waitForTimeout(300); await p.click('[data-act="bt-go"]'); await p.waitForTimeout(500);
+  r=await p.evaluate(()=>{ const d=docsOf('sinv').slice(-2); return {n:docsOf('sinv').length,batch:d.map(x=>x.batch),st:d.map(x=>x.status),g:d.map(x=>bkDocTotals(S.books,x).gross),ref:d.map(x=>x.ref),bal:r2(bkOpenItems(S,L_(),'s').filter(i=>i.doc&&i.doc.batch).reduce((s,i)=>s+i.open,0)),b:(S.books.batches||[]).slice(-1)[0]}; });
+  ok(r.n===sp.n+2&&r.batch.every(x=>x==='BB-0001')&&r.st.every(x=>x==='posted'),'two supplier invoices were posted under batch BB-0001');
+  ok(r.g[0]===115&&r.g[1]===230&&r.bal===345,'each bill totals what was entered (incl. VAT) and the creditor balance rose by 345');
+  ok(r.b&&r.b.total===345&&r.b.count===2,'the batch record holds the count and total');
+  await nav('sinv'); ok(/BB-0001/.test(await p.evaluate(()=>document.querySelector('#main').textContent)),'the supplier invoice list shows the batch number');
+  // ---- differences: a receipt that clears invoices for more than the cash, posted to the account chosen
+  const dx=await p.evaluate(()=>{ const B=S.books; const L=L_(); const oi=bkOpenItems(S,L,'c').filter(i=>i.sign>0&&i.open>0.004&&!bkContactCcy(B,'c',i.contact)); const by={}; oi.forEach(i=>by[i.contact]=r2((by[i.contact]||0)+i.open)); const id=Object.keys(by).find(x=>by[x]>40); const acc=(S.accounts.find(a=>/^IS-/.test(a.acc)&&/bank charge/i.test(a.desc||''))||S.accounts.find(a=>/^IS-/.test(a.acc))).acc; return {id,owe:by[id],acc,bal:r2(bkAccBalance(L,acc)),n:docsOf('rcp').length}; });
+  ok(!!dx.id,'a customer who owes more than 40 is available for the difference test');
+  await nav('batchrcp');
+  await p.evaluate(a=>{ const st=btState('rcp'); st.rows=[Object.assign(btRow('rcp'),{cust:a.id,amount:String(r2(a.owe-5)),diff:'5',dk:'bank',dacc:'',ref:'DIFF1'}),btRow('rcp'),btRow('rcp')]; st.ctlN=''; st.ctlT=''; st.errs=[]; rerender(); },dx); await p.waitForTimeout(250);
+  ok(!!(await p.$('select[data-bt="rcp|dk|0"]:not([disabled])')),'the type of difference is offered once an amount is entered');
+  await p.click('[data-act="bt-review"][data-k="rcp"]'); await p.waitForTimeout(300);
+  r=await p.evaluate(()=>({m:btState('rcp').errs.map(e=>e.msg),docs:docsOf('rcp').length})); ok(r.docs===dx.n&&r.m.some(x=>/account the difference is posted to/.test(x)),'a difference without an account is refused and nothing is posted');
+  await p.evaluate(a=>{ const st=btState('rcp'); st.rows[0].dacc=a.acc; st.rows[0].amount=String(r2(a.owe+5)); st.errs=[]; rerender(); },dx); await p.waitForTimeout(200);
+  await p.click('[data-act="bt-review"][data-k="rcp"]'); await p.waitForTimeout(300);
+  r=await p.evaluate(()=>({m:btState('rcp').errs.map(e=>e.msg),docs:docsOf('rcp').length})); ok(r.docs===dx.n&&r.m.some(x=>/can only clear invoices this customer owes/.test(x)),'a difference that would leave money on account is refused');
+  await p.evaluate(a=>{ const st=btState('rcp'); st.rows[0].amount=String(r2(a.owe-5)); st.errs=[]; rerender(); },dx); await p.waitForTimeout(200);
+  ok(/Differences cleared/.test(await p.evaluate(()=>document.querySelector('#main').textContent)),'the page shows the total of differences cleared');
+  await p.click('[data-act="bt-review"][data-k="rcp"]'); await p.waitForTimeout(300);
+  ok(/will be cleared to the accounts you chose/.test(await p.evaluate(()=>(document.querySelector('.modal,#modal,[role=dialog]')||document.body).textContent)),'the review lists the difference and where it goes');
+  await p.click('[data-act="bt-go"]'); await p.waitForTimeout(500);
+  r=await p.evaluate(a=>{ const d=docsOf('rcp').slice(-1)[0]; const L=L_(); const left=r2(bkOpenItems(S,L,'c').filter(i=>i.contact===a.id).reduce((s,i)=>s+i.open,0)); return {d,alloc:r2((d.alloc||[]).reduce((s,y)=>s+y.amount,0)),left,bal:r2(bkAccBalance(L,a.acc)),n:docsOf('rcp').length}; },dx);
+  ok(r.n===dx.n+1&&r.d.fx===5&&r.d.fxKind==='bank'&&r.d.fxAcc===dx.acc&&r.d.amount===r2(dx.owe-5),'the receipt holds the cash, the difference, its type and its account');
+  ok(r.alloc===dx.owe&&Math.abs(r.left)<0.005,'the customer\'s invoices are cleared in full and nothing is left on the customer account ['+r.left+']');
+  ok(Math.abs(r2(r.bal-dx.bal-5))<0.005,'the difference of 5 went to the chosen account (movement '+r2(r.bal-dx.bal)+')');
+  // a gain: the customer paid more than the invoices
+  const gx=await p.evaluate(()=>{ const B=S.books; const L=L_(); const oi=bkOpenItems(S,L,'c').filter(i=>i.sign>0&&i.open>0.004&&!bkContactCcy(B,'c',i.contact)); const by={}; oi.forEach(i=>by[i.contact]=r2((by[i.contact]||0)+i.open)); const id=Object.keys(by).find(x=>by[x]>20); const fxa=btDiffDef('fx'); return {id,owe:by[id],acc:fxa,bal:r2(bkAccBalance(L,fxa))}; });
+  await nav('batchrcp');
+  await p.evaluate(a=>{ const st=btState('rcp'); st.rows=[Object.assign(btRow('rcp'),{cust:a.id,amount:String(r2(a.owe+4)),diff:'-4',dk:'fx',dacc:a.acc,ref:'DIFF2'}),btRow('rcp'),btRow('rcp')]; st.errs=[]; rerender(); },gx); await p.waitForTimeout(250);
+  await p.click('[data-act="bt-review"][data-k="rcp"]'); await p.waitForTimeout(300); await p.click('[data-act="bt-go"]'); await p.waitForTimeout(500);
+  r=await p.evaluate(a=>{ const d=docsOf('rcp').slice(-1)[0]; const L=L_(); return {fx:d.fx,left:r2(bkOpenItems(S,L,'c').filter(i=>i.contact===a.id).reduce((s,i)=>s+i.open,0)),bal:r2(bkAccBalance(L,a.acc))}; },gx);
+  ok(r.fx===-4&&Math.abs(r.left)<0.005&&Math.abs(r2(r.bal-gx.bal+4))<0.005,'an exchange gain (customer paid 4 more) clears the invoice and credits the exchange account');
+  // ---- supplier payment run with a difference
+  const pr=await p.evaluate(()=>{ const B=S.books; const L=L_(); const oi=bkOpenItems(S,L,'s').filter(i=>i.open>0.004&&!i.ccy&&(i.type==='sinv'||i.type==='obs')); const by={}; oi.forEach(i=>by[i.contact]=r2((by[i.contact]||0)+i.open)); const id=Object.keys(by).find(x=>by[x]>20); const acc=(S.accounts.find(a=>/^IS-/.test(a.acc)&&/bank charge/i.test(a.desc||''))||S.accounts.find(a=>/^IS-/.test(a.acc))).acc; return {id,acc,bal:r2(bkAccBalance(L,acc)),n:docsOf('spay').length}; });
+  await nav('paysupp'); await p.evaluate(()=>{ PSR.due=addDays(todayISO(),1000); PSR.pick=null; rerender(); }); await p.waitForTimeout(300);
+  Object.assign(pr,await p.evaluate(a=>{ const it=psItems().filter(i=>i.contact===a.id); return {owe:r2(it.reduce((s,i)=>s+i.open,0)),ids:it.map(i=>i.doc.id)}; },pr));
+  ok(/Differences to clear/.test(await p.evaluate(()=>document.querySelector('#main').textContent)),'the payment run offers differences to clear');
+  await p.evaluate(a=>{ PSR.pick=new Set(psItems().filter(i=>i.contact===a.id).map(i=>i.doc.id)); PSR.diff={}; PSR.diff[a.id]={amt:'3',kind:'bank',acc:''}; rerender(); },pr); await p.waitForTimeout(250);
+  await p.click('[data-act="ps-go"]'); await p.waitForTimeout(300);
+  r=await p.evaluate(()=>({n:docsOf('spay').length})); ok(r.n===pr.n,'a difference without an account is refused in the payment run');
+  await p.evaluate(a=>{ PSR.diff[a.id].acc=a.acc; closeModal(); rerender(); },pr); await p.waitForTimeout(250);
+  await p.click('[data-act="ps-go"]'); await p.waitForTimeout(300); await p.click('[data-act="ps-go-go"]'); await p.waitForTimeout(500);
+  r=await p.evaluate(a=>{ const d=docsOf('spay').slice(-1)[0]; const L=L_(); return {d,alloc:r2((d.alloc||[]).reduce((s,y)=>s+y.amount,0)),left:r2(bkOpenItems(S,L,'s').filter(i=>a.ids.includes(i.doc.id)).reduce((s,i)=>s+i.open,0)),bal:r2(bkAccBalance(L,a.acc)),n:docsOf('spay').length}; },pr);
+  ok(r.n===pr.n+1&&r.d.amount===r2(pr.owe-3)&&r.d.fx===3&&r.d.fxAcc===pr.acc&&r.alloc===pr.owe,'the payment is the invoices less the difference, and the invoices are settled in full');
+  ok(Math.abs(r.left)<0.005,'nothing is left on the supplier account ['+r.left+']');
+  ok(Math.abs(r2(r.bal-pr.bal+3))<0.005,'the supplier difference of 3 reduced the chosen expense account (a discount or gain) ['+r2(r.bal-pr.bal)+']');
+  // the cleared form is empty again, and a posted batch is not editable (documents stay locked)
+  r=await p.evaluate(()=>({rows:btFilled('bill').length,ed:docFinal('sinv',docsOf('sinv').slice(-1)[0])})); ok(r.rows===0&&r.ed,'the batch form is cleared and the posted bills are final');
+  // phone width
+  await p.setViewportSize({width:390,height:844}); await nav('batchrcp'); r=await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2); ok(r,'batch receipts fit a 390px phone without sideways scroll');
+  ok(errs.length===0,'no page errors'+(errs.length?': '+errs[0]:''));
+  console.log(fails?fails+' FAILED':'ALL PASSED'); await b.close(); process.exit(fails?1:0); })();

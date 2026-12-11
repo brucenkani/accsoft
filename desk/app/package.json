@@ -1,0 +1,9 @@
+{
+  "name": "bizmanager",
+  "productName": "BizManager",
+  "version": "1.30.6",
+  "description": "Accounting, payroll and IFRS 18 financial statements",
+  "main": "main.js",
+  "author": "BizManager",
+  "license": "UNLICENSED"
+}

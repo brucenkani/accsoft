@@ -1,0 +1,195 @@
+"""Order service test: a stand-in for Paystack answers the verification calls, and the real PHP service is driven end
+to end: order, key, email, activation (signature checked the way the tools check it), limits, offline file, download.
+   python3 store/test/api_test.py"""
+import os, sys, json, subprocess, tempfile, time, threading, hmac, hashlib, re, base64, shutil, urllib.request, urllib.error
+from http.server import BaseHTTPRequestHandler, HTTPServer
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); API = os.path.join(ROOT, 'store', 'api')
+subprocess.run([sys.executable, os.path.join(ROOT, 'store', 'catalog.py')], check=True, stdout=subprocess.DEVNULL)
+shutil.copy(os.path.join(ROOT, 'store', 'catalog.json'), os.path.join(API, 'catalog.json'))
+T = tempfile.mkdtemp(); SECRET = 'sk_test_local'; RATE = 18.5; fails = 0
+sys.path.insert(0, os.path.join(ROOT, 'store')); import catalog as _cat
+SOON = next((p['id'] for p in _cat.build()['products'] if p['status'] != 'available'), None)   # a product that is not on sale yet, while there is one
+def ok(c, m):
+    global fails; print(('  ok   ' if c else '  FAIL ') + m); fails += 0 if c else 1
+import math
+CENTS = lambda pid: int(math.ceil(next(p['price'] for p in _cat.build()['products'] if p['id'] == pid) * RATE)) * 100   # what the service expects, from the catalogue
+_C = _cat.build(); _PR = {p['id']: p for p in _C['products']}
+def SP(ids):   # the price of a built system, worked out the way the store says it is
+    pct = max([t[1] for t in _C['store']['suite']['tiers'] if len(ids) >= t[0]] or [0]); return min(sum(_PR[i]['price'] for i in ids) * (100 - pct) // 100, _PR['erp']['price'])
+USD = lambda usd: int(math.ceil(usd * RATE)) * 100
+S3 = ['invoicing', 'cashbook', 'payroll']
+TX = {  # reference -> what "Paystack" says
+ 'ref-good1': dict(status='success', amount=CENTS('invoicing'), currency='ZAR', product='invoicing', licensee='Test Buyer Ltd'),
+ 'ref-us1': dict(status='success', amount=CENTS('statements'), currency='ZAR', product='statements', licensee='US Buyer Inc', basis='usgaap'),
+ 'ref-us-odd': dict(status='success', amount=CENTS('statements'), currency='ZAR', product='statements', licensee='Odd Basis Inc', basis='martian'),
+ 'ref-cheap': dict(status='success', amount=100, currency='ZAR', product='invoicing', licensee='Cheat'),
+ 'ref-failed': dict(status='failed', amount=CENTS('invoicing'), currency='ZAR', product='invoicing', licensee='X'),
+ 'ref-soon': dict(status='success', amount=999999, currency='ZAR', product=SOON or 'no-such-tool', licensee='X'),
+ 'ref-suite1': dict(status='success', amount=USD(SP(S3)), currency='ZAR', product='suite', licensee='Suite Buyer Ltd', modules=','.join(S3)),
+ 'ref-suite-cheap': dict(status='success', amount=USD(SP(S3)) - 100, currency='ZAR', product='suite', licensee='Cheat', modules=','.join(S3)),
+ 'ref-suite-one': dict(status='success', amount=999999, currency='ZAR', product='suite', licensee='One', modules='invoicing'),
+ 'ref-suite-orphan': dict(status='success', amount=999999, currency='ZAR', product='suite', licensee='Orphan', modules='cashbook,payroll,consolidation'),
+ 'ref-suite-badup': dict(status='success', amount=999999, currency='ZAR', product='suite', licensee='Forger', modules='stock', upgrade='abc.def'),
+ 'ref-addon1': dict(status='success', amount=999999, currency='ZAR', product='tax', licensee='Test Buyer Ltd'),
+ 'ref-hook1': dict(status='success', amount=CENTS('cashbook'), currency='ZAR', product='cashbook', licensee='Hook Buyer'),
+}
+class Mock(BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        ref = self.path.rsplit('/', 1)[-1]; t = TX.get(ref)
+        ok_auth = self.headers.get('Authorization') == 'Bearer ' + SECRET
+        if not t or not ok_auth: self.send_response(404 if ok_auth else 401); self.end_headers(); self.wfile.write(b'{"status":false}'); return
+        body = json.dumps({'status': True, 'data': {'status': t['status'], 'reference': ref, 'amount': t['amount'], 'currency': t['currency'], 'customer': {'email': 'buyer@example.com'}, 'metadata': dict({'product': t['product'], 'licensee': t['licensee'], 'agreed': '2026-12-10'}, **({'basis': t['basis']} if 'basis' in t else {}), **{k: t[k] for k in ('modules', 'upgrade') if k in t})}}).encode()
+        self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(body)
+mock = HTTPServer(('127.0.0.1', 8791), Mock); threading.Thread(target=mock.serve_forever, daemon=True).start()
+keys = subprocess.run(['php', os.path.join(API, 'tools', 'newkeys.php')], capture_output=True, text=True).stdout.split('\n'); sk, pk = keys[1], keys[4]
+os.makedirs(os.path.join(T, 'inst', 'invoicing')); open(os.path.join(T, 'inst', 'invoicing', 'Invoicing-and-Quotes-Setup.exe'), 'wb').write(b'MZ-installer')
+open(os.path.join(T, 'cfg.php'), 'w').write("<?php return ['site'=>'http://127.0.0.1:8792','api_url'=>'http://127.0.0.1:8792','email'=>'hello@accsoft.store','mail_from'=>'x@y.z','paystack_secret_key'=>'%s','paystack_api'=>'http://127.0.0.1:8791','charge_currency'=>'ZAR','rate'=>%s,'licence_secret_key'=>'%s','max_devices'=>4,'db'=>'%s/o.sqlite','installers'=>'%s/inst','admin_setup_code'=>'setup-code-for-tests-1234','mailer'=>function($to,$s,$b){ file_put_contents('%s/mail.txt', \"$to\\n$s\\n$b\\n\", FILE_APPEND); return true; }];" % (SECRET, RATE, sk, T, T, T))
+srv = subprocess.Popen(['php', '-S', '127.0.0.1:8792', '-t', API], env=dict(os.environ, STORE_CONFIG=os.path.join(T, 'cfg.php')), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
+def call(path, data=None, headers=None, form=False):
+    h = dict(headers or {}); body = None
+    if data is not None: body = (urllib.parse.urlencode(data) if form else json.dumps(data) if not isinstance(data, (bytes, str)) else data); body = body.encode() if isinstance(body, str) else body
+    if data is not None and not form: h.setdefault('Content-Type', 'application/json')
+    try: r = urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8792/' + path, data=body, headers=h)); return r.status, r.read()
+    except urllib.error.HTTPError as e: return e.code, e.read()
+import urllib.parse
+def verify(lic):   # the same check the tools make (Ed25519 over the JSON text)
+    js = "const c=require('crypto');const [p,s]=process.argv[1].split('.');const j=Buffer.from(p,'base64url');const pub=c.createPublicKey({key:Buffer.concat([Buffer.from('302a300506032b6570032100','hex'),Buffer.from(process.argv[2],'base64')]),format:'der',type:'spki'});console.log(c.verify(null,j,pub,Buffer.from(s,'base64url'))?j.toString():'BAD')"
+    out = subprocess.run(['node', '-e', js, lic, pk], capture_output=True, text=True).stdout.strip(); return None if out == 'BAD' or not out else json.loads(out)
+try:
+    st, b = call('order.php?reference=ref-good1'); page = b.decode(); print(st, page[:600]) if st != 200 else None; m = re.search(r'AS-[A-Z0-9]{5}(?:-[A-Z0-9]{5}){3}', page); key = m.group(0) if m else ''
+    ok(st == 200 and key and 'Test Buyer Ltd' in page, 'a confirmed payment shows the key, in the buyer\'s name')
+    st, b = call('order.php?reference=ref-good1'); ok(key in b.decode(), 'opening the page again gives the same key, not a second one')
+    mail = open(os.path.join(T, 'mail.txt')).read(); ok(mail.count('Licence key: ' + key) == 1 and 'download.php?key=' in mail, 'the buyer is emailed the key and the download link, once')
+    st, b = call('order.php?reference=ref-cheap'); ok(st == 400, 'a payment for less than the price gets no licence')
+    st, b = call('order.php?reference=ref-failed'); ok(st == 402, 'a failed payment gets no licence')
+    st, b = call('order.php?reference=ref-soon'); ok(st == 400, 'a tool that is not on sale yet (or does not exist) cannot be bought')
+    st, b = call('order.php?reference=nosuchref1'); ok(st == 502, 'a reference Paystack does not know gets no licence')
+    dev = lambda n: ('%032x' % n)
+    st, b = call('activate.php', {'key': key, 'device': dev(1), 'deviceName': 'PC-1', 'product': 'invoicing'}); L = verify(json.loads(b).get('licence', '.')) if st == 200 else None
+    ok(bool(L) and L['product'] == 'invoicing' and L['device'] == dev(1) and L['name'] == 'Test Buyer Ltd' and L['until'] == 0 and L['offline'] is True, 'activation returns a signed, never-expiring licence for that computer in the buyer\'s name')
+    ok(L.get('basis') == 'ifrs', 'a licence bought without choosing a basis is for IFRS')
+    for ref, want, why in (('ref-us1', 'usgaap', 'a buyer who chose US GAAP gets a licence that says so'), ('ref-us-odd', 'ifrs', 'a basis the store does not know falls back to IFRS')):
+        st, b = call('order.php?reference=' + ref); mk_ = re.search(r'AS-[A-Z0-9]{5}(?:-[A-Z0-9]{5}){3}', b.decode()); st, b = call('activate.php', {'key': mk_.group(0) if mk_ else '', 'device': dev(7), 'product': 'statements'})
+        Lu = verify(json.loads(b).get('licence', '.')) if st == 200 else {}; ok((Lu or {}).get('basis') == want, why)
+    st, b = call('activate.php', {'key': key.lower().replace('-', ' '), 'device': dev(1), 'product': 'invoicing'}); ok(st == 200, 'the key works however it is typed, and the same computer can activate again')
+    for n in (2, 3, 4): call('activate.php', {'key': key, 'device': dev(n), 'product': 'invoicing'})
+    st, b = call('activate.php', {'key': key, 'device': dev(5), 'product': 'invoicing'}); ok(st == 409 and '4 computers' in b.decode(), 'a fifth computer is refused')
+    st, b = call('activate.php', {'key': key, 'device': dev(1), 'product': 'cashbook'}); ok(st == 409, 'a key for one tool does not activate another')
+    st, b = call('activate.php', {'key': 'AS-AAAAA-AAAAA-AAAAA-AAAAA', 'device': dev(1), 'product': 'invoicing'}); ok(st == 404, 'an unknown key is refused')
+    # an add-on: its own key, no download, and it activates only inside the tools it works with
+    st, b = call('order.php?reference=ref-addon1'); pg = b.decode(); m = re.search(r'AS-[A-Z0-9]{5}(?:-[A-Z0-9]{5}){3}', pg); akey = m.group(0) if m else ''
+    ok(st == 200 and akey and 'add-on' in pg and 'Download the installer' not in pg and 'Invoicing' in pg, 'buying an add-on gives a key and says which tools it works inside, with nothing to download')
+    st, b = call('activate.php', {'key': akey, 'device': dev(1), 'product': 'invoicing'}); L = verify(json.loads(b).get('licence', '.')) if st == 200 else None
+    ok(bool(L) and L['product'] == 'tax' and L['device'] == dev(1), 'the add-on key activates inside a tool it works with')
+    st, b = call('activate.php', {'key': akey, 'device': dev(1), 'product': 'payroll'}); ok(st == 409 and 'add-on' in b.decode(), 'and is refused inside a tool it does not work with')
+    st, b = call('download.php?key=' + akey); ok(st == 400, 'an add-on has no installer to download')
+    raw = json.dumps({'event': 'charge.success', 'data': {'reference': 'ref-hook1'}})
+    st, b = call('webhook.php', raw, {'X-Paystack-Signature': 'bad'}); ok(st == 401, 'a webhook with a wrong signature is refused')
+    st, b = call('webhook.php', raw, {'X-Paystack-Signature': hmac.new(SECRET.encode(), raw.encode(), hashlib.sha512).hexdigest()}); mail = open(os.path.join(T, 'mail.txt')).read()
+    ok(st == 200 and 'Hook Buyer' in mail and 'Cashbook' in mail, 'a signed webhook creates the order and emails the key')
+    st, b = call('offline.php', {'key': key, 'code': dev(1).upper()}, form=True); f = json.loads(b) if st == 200 else {}
+    ok(f.get('type') == 'accsoft-licence' and bool(verify(f.get('licence', '.'))), 'the offline page gives a licence file for an activation code')
+    st, b = call('download.php?key=' + key); ok(st == 200 and b == b'MZ-installer', 'the installer downloads with a valid key')
+    st, b = call('download.php?key=AS-ZZZZZ-ZZZZZ-ZZZZZ-ZZZZZ'); ok(st == 404, 'and not without one')
+    st, b = call('pubkey.php'); ok(st == 200 and b.decode().strip() == pk, 'the service publishes the public half of its licence key for the builds')
+
+    # ---- build your own system ----
+    payload = lambda tok: json.loads(base64.urlsafe_b64decode(tok.split('.')[0] + '=='))
+    st, b = call('quote.php', {'modules': S3}); ok(st == 200 and json.loads(b)['price'] == SP(S3) and SP(S3) < sum(_PR[i]['price'] for i in S3), 'the store prices a system of three tools below the three bought one by one')
+    st, b = call('order.php?reference=ref-suite-cheap'); ok(st == 400, 'a system paid for at less than its price is refused')
+    st, b = call('order.php?reference=ref-suite-one'); ok(st == 400, 'a system needs at least two tools')
+    st, b = call('order.php?reference=ref-suite-orphan'); ok(st == 400, 'an add-on cannot be in a system without a tool it works inside')
+    st, b = call('order.php?reference=ref-suite1'); pg = b.decode(); m = re.search(r'AS-[A-Z0-9]{5}(?:-[A-Z0-9]{5}){3}', pg); skey = m.group(0) if m else ''
+    ok(st == 200 and skey and 'Payroll' in pg and 'Download the installer' in pg, 'a paid system gets one key and one download, and lists its modules')
+    st, b = call('activate.php', {'key': skey, 'device': dev(21), 'product': 'suite'}); L = payload(json.loads(b)['licence']) if st == 200 else {}
+    ok(L.get('product') == 'suite' and L.get('modules') == S3, 'its licence names exactly the modules that were paid for')
+    st, b = call('activate.php', {'key': skey, 'device': dev(22), 'product': 'payroll'}); ok(st == 409, 'a system key does not activate a single tool\'s program')
+    st, b = call('quote.php', {'key': skey, 'modules': ['stock']}); q = json.loads(b); ok(st == 200 and q['owned'] == S3 and q['modules'] == ['stock'] and q['price'] == SP(S3 + ['stock']) - SP(S3) and q.get('pass'), 'adding a module to a system costs the difference between the two systems')
+    st, b = call('order.php?reference=ref-suite-badup'); ok(st == 400, 'modules cannot be added with a made-up pass')
+    TX['ref-suite-up'] = dict(status='success', amount=USD(q['price']), currency='ZAR', product='suite', licensee='x', modules='stock', upgrade=q['pass'])
+    st, b = call('order.php?reference=ref-suite-up'); ok(st == 200 and 'modules are added' in b.decode() and 'Stock' in b.decode(), 'paying for the extra module adds it to the system the buyer already has')
+    st, b = call('activate.php', {'key': skey, 'device': dev(21), 'product': 'suite'}); L = payload(json.loads(b)['licence']) if st == 200 else {}
+    ok(sorted(L.get('modules', [])) == sorted(S3 + ['stock']), 'entering the key again gives a licence with the added module, on the same computer')
+    # ---- support with a licence key, no account ----
+    import http.cookiejar, struct
+    def browser():
+        jar = http.cookiejar.CookieJar(); op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+        def go(path, data=None):
+            try: r = op.open(urllib.request.Request('http://127.0.0.1:8792/' + path, data=(data if isinstance(data, str) else urllib.parse.urlencode(data)).encode() if data is not None else None)); return r.status, r.read().decode()
+            except urllib.error.HTTPError as e: return e.code, e.read().decode()
+        return go
+    mails = lambda: open(os.path.join(T, 'mail.txt')).read()
+    buyer = browser()
+    st, pg = buyer('support.php'); ok(st == 200 and 'Licence key' in pg and 'no account' in pg, 'the support page asks for a licence key, not an account')
+    st, pg = buyer('support.php', {'do': 'new', 'key': 'AS-AAAAA-AAAAA-AAAAA-AAAAA', 'subject': 'Printing', 'body': 'The invoice prints blank pages.'}); ok(st == 404, 'a request without a real licence key is refused')
+    st, pg = buyer('support.php', {'do': 'new', 'key': key, 'subject': 'Robot', 'body': 'Buy my things now please', 'website': 'http://spam'}); ok(st == 400, 'a robot filling the hidden field is refused')
+    st, pg = buyer('support.php', {'do': 'new', 'key': key, 'subject': 'Invoice prints blank', 'body': 'I open an invoice and press Print. The page is empty.', 'version': '1.0.0'})
+    m = re.search(r'support\.php\?t=([a-z0-9]{24})', mails()); tok = m.group(1) if m else ''
+    ok(st == 200 and 'Invoice prints blank' in pg and 'press Print' in pg and tok, 'a request made with the key is saved, shown back, and its private link is emailed to the buyer')
+    ok('New support request' in mails() and 'hello@accsoft.store' in mails(), 'the store is emailed about the new request')
+    st, pg = buyer('support.php', {'do': 'list', 'key2': key}); ok(st == 200 and 'Invoice prints blank' in pg, 'the key lists the requests made with it')
+    st, pg = browser()('support.php?t=' + 'a' * 24); ok(st == 404, 'a made-up request link opens nothing')
+    # ---- the customer portal: any one key opens everything bought with the same email ----
+    cust = browser()
+    st, pg = cust('portal.php'); ok('Test Buyer Ltd' not in pg and key not in pg, 'the portal shows nothing before a key is entered')
+    st, pg = cust('portal.php', {'do': 'in', 'key': 'AS-AAAAA-AAAAA-AAAAA-AAAAA'}); ok(st == 404, 'a made-up key does not open the portal')
+    st, pg = cust('portal.php', {'do': 'in', 'key': akey}); pc = re.search(r'name="csrf" value="([a-f0-9]+)"', pg)
+    ok(st == 200 and key in pg and akey in pg and 'Invoice prints blank' in pg and 'Download the installer' in pg, 'one key opens all of that buyer\'s products, keys, downloads and support requests')
+    po = re.search(r'<option value="(\d+)">Invoicing', pg)
+    st, pg = cust('portal.php', {'do': 'ticket', 'order': po.group(1) if po else '0', 'subject': 'Second problem', 'body': 'The customer statement shows the wrong month.'}); ok(st == 403, 'a portal form without the hidden token is refused')
+    st, pg = cust('portal.php', {'do': 'ticket', 'csrf': pc.group(1), 'order': po.group(1), 'subject': 'Second problem', 'body': 'The customer statement shows the wrong month.'}); ok(st == 200 and 'Second problem' in pg and 'wrong month' in pg, 'a support request can be opened from the portal without typing the key again')
+    st, pg = cust('portal.php', {'do': 'ticket', 'csrf': pc.group(1), 'order': '99999', 'subject': 'Not mine', 'body': 'Trying another order id here.'}); ok(st == 400, 'and only for the buyer\'s own products')
+    cust('portal.php', {'do': 'out', 'csrf': pc.group(1)}); st, pg = cust('portal.php'); ok(key not in pg, 'signing out closes the portal')
+    # ---- the admin area ----
+    adm = browser()
+    st, pg = adm('admin.php?p=orders'); ok(st in (200, 401) and 'No admin yet' in pg and 'Test Buyer Ltd' not in pg, 'the admin area shows nothing before an admin exists')
+    st, pg = adm('admin.php?p=setup', {'code': 'wrong', 'username': 'bruce', 'email': 'owner@example.com', 'password': 'a-long-password-1'}); ok(st == 400, 'the first owner cannot be created without the setup code')
+    st, pg = adm('admin.php?p=setup', {'code': 'setup-code-for-tests-1234', 'username': 'bruce', 'email': 'owner@example.com', 'password': 'short'}); ok(st == 400, 'a short admin password is refused')
+    st, pg = adm('admin.php?p=setup', {'code': 'setup-code-for-tests-1234', 'name': 'Owner', 'username': 'bruce', 'email': 'owner@example.com', 'password': 'a-long-password-1'}); ok(st == 200 and 'Sign in' in pg, 'the setup code creates the first owner')
+    st, pg = adm('admin.php?p=orders'); ok(st == 401 and 'Test Buyer Ltd' not in pg, 'orders are not shown to someone who is not signed in')
+    st, pg = adm('admin.php?p=login', {'username': 'bruce', 'password': 'not-the-password'}); ok('do not match' in pg and 'Overview' not in pg, 'a wrong password does not sign in')
+    st, pg = adm('admin.php?p=login', {'username': 'bruce', 'password': 'a-long-password-1'}); ok(st == 200 and 'Overview' in pg and 'Sales by product' in pg, 'the username and the right password sign the owner in to the overview')
+    csrf = re.search(r'name="csrf" value="([a-f0-9]+)"', pg).group(1)
+    st, pg = adm('admin.php?p=orders&q=' + key); oid = re.search(r'p=order&id=(\d+)">Test Buyer Ltd', pg); ok(st == 200 and key in pg and bool(oid) and pg.count('p=order&id=') == 1, 'orders can be searched and show the licence key'); oid = oid.group(1)
+    st, pg = adm('admin.php?p=order&id=' + oid, {'do': 'revoke'}); ok(st == 403, 'a form without the hidden token is refused')
+    st, pg = adm('admin.php?p=order&id=' + oid, {'do': 'revoke', 'csrf': csrf}); st2, b = call('activate.php', {'key': key, 'device': dev(1), 'product': 'invoicing'}); st3, b3 = call('download.php?key=' + key)
+    ok('Revoked' in pg and st2 == 403 and st3 == 403, 'a revoked licence can no longer be activated or downloaded')
+    st, pg = adm('admin.php?p=order&id=' + oid, {'do': 'reinstate', 'csrf': csrf}); st2, b = call('activate.php', {'key': key, 'device': dev(1), 'product': 'invoicing'}); ok(st2 == 200, 'and works again once it is made active')
+    st, pg = adm('admin.php?p=order&id=' + oid, {'do': 'unbind_all', 'csrf': csrf}); st2, b = call('activate.php', {'key': key, 'device': dev(5), 'product': 'invoicing'}); ok(st2 == 200, 'removing the computers lets the buyer activate a new one')
+    st, pg = adm('admin.php?p=issue', {'csrf': csrf, 'product': 'cashbook', 'name': 'Gift Ltd', 'email': 'gift@example.com', 'send': '1'}); mk = re.search(r'AS-[A-Z0-9]{5}(?:-[A-Z0-9]{5}){3}', pg)
+    st2, b = call('activate.php', {'key': mk.group(0) if mk else '', 'device': dev(9), 'product': 'cashbook'}); ok(bool(mk) and st2 == 200 and 'gift@example.com' in mails(), 'a licence issued by hand works and is emailed')
+    c2 = browser(); st, pg = c2('portal.php', {'do': 'in', 'key': key}); ok(key in pg and mk.group(0) not in pg and 'Gift Ltd' not in pg, 'the portal never shows a product bought with a different email address')
+    st, pg = adm('admin.php?p=tickets'); tid = re.search(r'p=ticket&id=(\d+)">S-\d+ Invoice prints blank', pg); ok('Invoice prints blank' in pg and bool(tid), 'the request waits in the support list'); tid = tid.group(1)
+    st, pg = adm('admin.php?p=ticket&id=' + tid, {'do': 'reply', 'csrf': csrf, 'body': 'Please update your printer driver and try again.'})
+    st2, pg2 = buyer('support.php?t=' + tok); ok('printer driver' in mails() and 'printer driver' in pg2 and 'We have replied' in pg2, 'the admin reply is emailed to the buyer and shows on their request page')
+    st, pg = buyer('support.php', {'do': 'reply', 't': tok, 'body': 'That fixed it, thank you.'}); st2, pg2 = adm('admin.php?p=ticket&id=' + tid); ok('That fixed it' in pg2 and 'Waiting for you' in pg2, 'the buyer can answer through the private link, and the request waits for the store again')
+    st, pg = adm('admin.php?p=settings', {'csrf': csrf, 'rate': '20', 'max_devices': '4', 'support_email': 'help@example.com'}); st2, b = call('rates.php'); ok(json.loads(b)['rate'] == 20, 'the exchange rate set in the admin area is what the checkout reads')
+    st, pg = adm('admin.php?p=admins', {'csrf': csrf, 'do': 'add', 'name': 'Helper', 'username': 'helper', 'email': 'staff@example.com', 'role': 'staff'}); rk = re.findall(r'admin\.php\?p=reset&k=([a-f0-9]{64})', mails())
+    staff = browser(); st, pg = staff('admin.php?p=reset&k=' + (rk[-1] if rk else ''), {'password': 'another-long-password'}); st, pg = staff('admin.php?p=login', {'username': 'helper', 'password': 'another-long-password'})
+    st2, pg2 = staff('admin.php?p=settings'); st3, pg3 = staff('admin.php?p=tickets'); ok('Overview' in pg and st2 == 403 and st3 == 200, 'a staff admin sets a password from the emailed link, handles support, and cannot open settings')
+    st, b = call('featured.php'); f0 = json.loads(b)['featured']; ok(f0 == _cat.build()['store']['featured'], 'the home page starts with the four featured products from the catalogue')
+    st, pg = adm('admin.php?p=products', urllib.parse.urlencode([('csrf', csrf), ('feat[]', 'payroll'), ('feat[]', 'erp'), ('feat[]', 'pos')])); ok(st == 400, 'featuring needs exactly four products ticked')
+    st, pg = adm('admin.php?p=products', urllib.parse.urlencode([('csrf', csrf), ('feat[]', 'payroll'), ('feat[]', 'erp'), ('feat[]', 'pos'), ('feat[]', 'statements')])); st2, b = call('featured.php')
+    ok(sorted(json.loads(b)['featured']) == ['erp', 'payroll', 'pos', 'statements'] and pg.count(' checked') == 4, 'the four products an admin ticks are what the home page features')
+    st, pg = adm('admin.php?p=audit'); ok('licence revoked' in pg and 'support reply sent' in pg and 'failed sign-in' in pg, 'what each admin did is recorded')
+    # authenticator code
+    st, pg = adm('admin.php?p=account'); sec = re.search(r'name="secret" value="([A-Z2-7]{32})"', pg).group(1)
+    def code(sec, off=0):
+        k = base64.b32decode(sec); h = hmac.new(k, struct.pack('>Q', int(time.time()) // 30 + off), hashlib.sha1).digest(); o = h[19] & 15; return '%06d' % ((struct.unpack('>I', h[o:o + 4])[0] & 0x7fffffff) % 1000000)
+    st, pg = adm('admin.php?p=account', {'csrf': csrf, 'do': '2fa_on', 'secret': sec, 'code': '000000' if code(sec) != '000000' else '111111'}); ok(st == 400, 'the authenticator is not switched on with a wrong code')
+    st, pg = adm('admin.php?p=account', {'csrf': csrf, 'do': '2fa_on', 'secret': sec, 'code': code(sec)}); ok('You are asked for a code' in pg, 'the authenticator is switched on with the right code')
+    adm('admin.php?p=logout', {'csrf': csrf}); st, pg = adm('admin.php?p=login', {'username': 'bruce', 'password': 'a-long-password-1'}); st2, pg2 = adm('admin.php?p=orders')
+    ok('Enter your code' in pg and 'Test Buyer Ltd' not in pg2, 'with the authenticator on, the password alone does not open the admin area')
+    c2 = re.search(r'name="csrf" value="([a-f0-9]+)"', pg).group(1); st, pg = adm('admin.php?p=login', {'csrf': c2, 'code': code(sec)}); ok('Overview' in pg, 'the password and the code together do')
+    for i in range(5): staff2 = browser(); staff2('admin.php?p=login', {'username': 'helper', 'password': 'wrong-%d' % i})
+    st, pg = browser()('admin.php?p=login', {'username': 'helper', 'password': 'another-long-password'}); ok('Too many wrong tries' in pg and 'Overview' not in pg, 'five wrong passwords lock that admin out for a while, even with the right one')
+    st, pg = adm('admin.php?p=order&id=' + oid); cs = re.search(r'name="csrf" value="([a-f0-9]+)"', pg).group(1)
+    ok('Version 2026-12-10' in pg, 'the order shows which version of the terms the buyer accepted')
+    st, pg = adm('admin.php?p=order&id=' + oid, {'do': 'erase', 'csrf': cs}); ok(st == 400, 'personal details are not erased without the confirmation tick')
+    st, pg = adm('admin.php?p=order&id=' + oid, {'do': 'erase', 'csrf': cs, 'sure': '1'}); st, pg = adm('admin.php?p=order&id=' + oid)
+    ok('Erased on request' in pg and 'Test Buyer Ltd' not in pg and 'buyer@example.com' not in pg and 'PC-1' not in pg, 'a privacy request erases the name, email, computers and requests but keeps the payment record')
+    st, pg = browser()('offline.php'); ok('terms.html' in pg and 'privacy.html' in pg, 'order service pages link to the terms and the privacy policy')
+finally:
+    srv.terminate(); mock.shutdown(); shutil.rmtree(T, ignore_errors=True)
+print('FAILED %d' % fails if fails else 'ALL PASSED'); sys.exit(1 if fails else 0)

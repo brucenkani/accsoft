@@ -1,0 +1,206 @@
+# Accounting Software: tests every tool, then builds each tool's Windows installer.
+#
+# Runs on a push to a branch named store/…, or by hand: Actions → "Accounting Software" → Run workflow.
+# The installers are attached to the run (Artifacts): only people with access to this private repository can download
+# them. Nothing is published anywhere by this workflow.
+#
+# Repository variables (Settings → Secrets and variables → Actions → Variables); all are public values:
+#   LICENCE_PUBLIC_KEY  what https://<store>/api/pubkey.php shows (the store makes its own key on first use)
+#   UPDATE_PUBLIC_KEY   public half of the key that signs installers for in-app updates (set when updates go live)
+#   STORE_API           the order service, e.g. https://accsoft.store/api  (default)
+#
+# Publishing (only when you run the workflow by hand and tick "Publish"): after the installers are built they are sent
+# to store-installers/<tool id>/ on the hosting over FTP with TLS. A push never publishes anything.
+# Repository secrets: FTP_HOST (the hosting server name), FTP_USER, FTP_PASSWORD (an FTP account that can only reach
+# the store-installers folder). See store/SETUP.md, section 4.
+name: Accounting Software
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish the installers to the live store (accsoft.store) when they are built'
+        type: boolean
+        default: false
+  push:
+    branches: ['main', 'store/**']
+    paths: ['store/**', 'books/**', 'site_static/**', 'desk/app/**', 'desk/installer/**', 'desk/tools/**', '.github/workflows/store.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ELECTRON: 44.5.1
+  AS_PACK: '1'   # ship the engine packed (store/min.js)
+
+jobs:
+  products:
+    name: Catalogue
+    runs-on: ubuntu-latest
+    outputs:
+      ids: ${{ steps.c.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        run: |
+          python3 store/catalog.py
+          echo "ids=$(python3 -c "import json;print(json.dumps([p['id'] for p in json.load(open('store/catalog.json'))['products'] if p['status']=='available' and p['kind'] in ('tool','suite')]))")" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3', extensions: 'sodium, pdo_sqlite, curl' }
+      - name: Tools
+        run: |
+          pip install --quiet pillow playwright
+          npm --prefix store install --no-audit --no-fund --silent
+          python3 -m playwright install --with-deps chromium
+          npm install -g playwright@1 >/dev/null
+          sudo apt-get install -y -qq xvfb >/dev/null
+      - name: Order service
+        run: python3 store/test/api_test.py
+      - name: Every page of every tool (live demos)
+        run: |
+          python3 store/build_tools.py web /tmp/out
+          (cd /tmp/out && python3 -m http.server 8766 >/dev/null 2>&1 &) ; sleep 2
+          mkdir -p /tmp/shots && python3 store/test/crawl.py http://localhost:8766 /tmp/shots
+          python3 store/test/wording.py http://localhost:8766
+          python3 store/test/designer_test.py http://localhost:8766 /tmp/shots
+          python3 store/test/payroll_test.py http://localhost:8766 /tmp/shots
+          python3 store/test/tax_test.py http://localhost:8766 /tmp/shots
+          python3 store/build_site.py /tmp/out /tmp/shots
+      - name: Electron for the desktop tests
+        run: |
+          mkdir -p desk/dl desk/elin
+          curl -sL -o desk/dl/el.zip https://github.com/electron/electron/releases/download/v$ELECTRON/electron-v$ELECTRON-linux-x64.zip
+          curl -sL -o desk/dl/SHASUMS256.txt https://github.com/electron/electron/releases/download/v$ELECTRON/SHASUMS256.txt
+          (cd desk/dl && grep " \*electron-v$ELECTRON-linux-x64.zip$" SHASUMS256.txt | sed "s/\*electron-v$ELECTRON-linux-x64.zip/el.zip/" | sha256sum -c -)
+          unzip -q -o desk/dl/el.zip -d desk/elin
+      - name: "Desktop: first run, activation, offline"
+        run: |
+          for id in $(python3 -c "import json;print(' '.join(p['id'] for p in json.load(open('store/catalog.json'))['products'] if p['status']=='available' and p['kind'] in ('tool','suite')))"); do
+            echo "== $id"; python3 store/test/desktop_test.py $id
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: store-site-preview, path: /tmp/out, retention-days: 14 }
+
+  installer:
+    name: Installer (${{ matrix.id }})
+    needs: [products, test]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJson(needs.products.outputs.ids) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.24', cache: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Electron for Windows and the installer's modules
+        run: |
+          pip install --quiet pillow
+          npm --prefix store install --no-audit --no-fund --silent
+          mkdir -p desk/dl /tmp/gtest
+          curl -sL -o desk/dl/ew.zip https://github.com/electron/electron/releases/download/v$ELECTRON/electron-v$ELECTRON-win32-x64.zip
+          curl -sL -o desk/dl/SHASUMS256.txt https://github.com/electron/electron/releases/download/v$ELECTRON/SHASUMS256.txt
+          (cd desk/dl && grep " \*electron-v$ELECTRON-win32-x64.zip$" SHASUMS256.txt | sed "s/\*electron-v$ELECTRON-win32-x64.zip/ew.zip/" | sha256sum -c -)
+          git clone -q --depth 1 --branch v0.3.1 https://github.com/tc-hib/winres /tmp/gtest/winres
+          git clone -q --depth 1 https://github.com/nfnt/resize /tmp/gtest/resize
+          git clone -q --depth 1 --branch v0.12.0 https://github.com/golang/image /tmp/gtest/ximage
+          git clone -q --depth 1 --branch v0.13.0 https://github.com/golang/text /tmp/gtest/xtext
+          [ -f /tmp/gtest/resize/go.mod ] || printf 'module github.com/nfnt/resize\n\ngo 1.21\n' > /tmp/gtest/resize/go.mod
+      - name: Build
+        env:
+          LICENCE_PUBLIC_KEY: ${{ vars.LICENCE_PUBLIC_KEY }}
+          UPDATE_PUBLIC_KEY: ${{ vars.UPDATE_PUBLIC_KEY }}
+          SEAL_PUBLIC_KEY: ${{ vars.SEAL_PUBLIC_KEY }}
+          SEAL_PRIVATE_KEY: ${{ secrets.SEAL_PRIVATE_KEY }}
+          STORE_API: ${{ vars.STORE_API }}
+        run: |
+          [ -n "$STORE_API" ] || unset STORE_API
+          python3 store/build_desktop.py ${{ matrix.id }} /tmp/build --installer
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.id }}
+          path: /tmp/build/out
+          retention-days: 30
+          compression-level: 0
+
+  phone:
+    name: Android app
+    needs: [test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Build the app (staging build, signed with the standard debug key)
+        working-directory: store/mobile
+        run: |
+          set -e
+          pip install --quiet pillow
+          npm install --no-audit --no-fund --legacy-peer-deps
+          npx cap add android
+          python3 icons.py
+          npx cap sync android
+          sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 23/' android/variables.gradle
+          M=android/app/src/main/AndroidManifest.xml
+          grep -q 'usesCleartextTraffic' $M || sed -i 's#<application#<application android:usesCleartextTraffic="true"#' $M
+          (cd android && ./gradlew --no-daemon -q assembleDebug)
+          cp android/app/build/outputs/apk/debug/app-debug.apk Accounting-Store.apk
+          ls -la Accounting-Store.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-app
+          path: store/mobile/Accounting-Store.apk
+          retention-days: 30
+
+  publish:
+    name: Publish installers
+    needs: [installer]
+    if: ${{ !cancelled() && inputs.publish == true }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installer-*
+          path: /tmp/installers
+      - name: Send to the hosting
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -e
+          [ -n "$FTP_HOST" ] && [ -n "$FTP_USER" ] && [ -n "$FTP_PASSWORD" ] || { echo "Add the FTP_HOST, FTP_USER and FTP_PASSWORD secrets first (store/SETUP.md, section 4)."; exit 1; }
+          sudo apt-get install -y -qq lftp >/dev/null
+          ls /tmp/installers
+          for d in /tmp/installers/installer-*; do
+            id=${d##*/installer-}
+            echo "== $id"; ls -la "$d"
+            lftp -u "$FTP_USER","$FTP_PASSWORD" "$FTP_HOST" <<EOF
+          set ftp:ssl-force true
+          set ftp:ssl-protect-data true
+          set ssl:verify-certificate true
+          set xfer:use-temp-file yes
+          set xfer:temp-file-name .partial-*
+          set net:max-retries 3
+          mkdir -p $id
+          mirror -R --verbose $d $id
+          bye
+          EOF
+          done
+          echo "Published."

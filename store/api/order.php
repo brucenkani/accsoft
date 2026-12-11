@@ -1,0 +1,25 @@
+<?php
+/* The buyer lands here after paying. The payment is checked with Paystack, then the key and download are shown. */
+require __DIR__ . '/lib.php';
+$ref = (string)($_GET['reference'] ?? ''); if (!preg_match('/^[A-Za-z0-9._=-]{6,100}$/', $ref)) fail(400, 'No payment reference.');
+throttle('order', 30, 600);
+$o = fulfil(paystack_verify($ref)); $p = product($o['product']);
+$names = fn(array $ids) => '<ul style="max-width:62ch;line-height:1.7">' . implode('', array_map(fn($id) => '<li>' . h(product($id)['name'] ?? $id) . '</li>', $ids)) . '</ul>';
+if ($o['product'] === 'suite-upgrade') {
+    echo page('Thank you. Your modules are added.', '<p>These were added to your system:</p>' . $names(order_modules($o))
+        . '<ol style="max-width:62ch;line-height:1.7"><li>Open the program.</li><li>Go to Licence.</li><li>Enter your licence key again and choose Update my modules.</li></ol><p>Nothing is reinstalled, and your company file stays as it is.</p>');
+    exit;
+}
+$key = '<div class="buy" style="max-width:560px;margin:22px 0"><div style="color:var(--mute);font-size:.93rem">Your licence key</div><div class="price" style="font-size:1.5rem;margin:6px 0 16px;user-select:all">' . h($o['lkey']) . '</div>';
+if (is_addon($o)) {
+    echo page('Thank you. ' . ($p['name'] ?? '') . ' is yours.',
+        '<p>Licensed to <b>' . h($o['name']) . '</b>. A copy of this page has been sent to ' . h($o['email']) . '.</p>' . $key . '</div>'
+        . '<p style="max-width:62ch">' . h($p['name'] ?? '') . ' is an add-on. It works inside <b>' . h(addon_hosts($o)) . '</b>, on the same company file. There is nothing more to download.</p>'
+        . '<ol style="max-width:62ch;line-height:1.7"><li>Open the tool it works with.</li><li>Go to Licence.</li><li>Enter this key under Add-ons.</li></ol>');
+    exit;
+}
+echo page('Thank you. ' . ($p['name'] ?? '') . ' is yours.',
+    '<p>Licensed to <b>' . h($o['name']) . '</b>. A copy of this page has been sent to ' . h($o['email']) . '.</p>'
+    . $key . '<a class="btn" href="' . h(download_url($o)) . '">Download the installer</a></div>' . ($o['product'] === 'suite' ? '<p>Your system holds:</p>' . $names(order_modules($o)) : '')
+    . '<ol style="max-width:62ch;line-height:1.7"><li>Run the installer on your Windows computer.</li><li>Open the tool and set up your sign-in for that computer.</li><li>Enter the licence key when asked. It activates up to ' . (int)(setting('max_devices') ?: 4) . ' computers of your own.</li></ol>'
+    . '<p>No internet on that computer? <a href="offline.php">Activate it with a licence file</a>.</p>');

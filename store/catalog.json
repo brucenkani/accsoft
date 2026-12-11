@@ -1,0 +1,2153 @@
+{
+ "store": {
+  "name": "Accounting Software",
+  "domain": "accsoft.store",
+  "url": "https://accsoft.store",
+  "currency": "USD",
+  "symbol": "$",
+  "owner": "Nkani Business Solutions (Pty) Ltd",
+  "email": "hello@accsoft.store",
+  "reg": "",
+  "address": "",
+  "featured": [
+   "invoicing",
+   "cashbook",
+   "registers",
+   "erp"
+  ],
+  "bases": [
+   {
+    "id": "ifrs",
+    "name": "IFRS",
+    "hint": "Full IFRS or IFRS for SMEs",
+    "onSale": true
+   },
+   {
+    "id": "usgaap",
+    "name": "US GAAP",
+    "hint": "United States generally accepted accounting principles",
+    "onSale": true
+   }
+  ],
+  "suite": {
+   "min": 2,
+   "tiers": [
+    [
+     2,
+     10
+    ],
+    [
+     3,
+     15
+    ],
+    [
+     5,
+     20
+    ]
+   ]
+  },
+  "promo": {
+   "pct": 30,
+   "name": "Launch offer"
+  }
+ },
+ "common": [
+  "setup",
+  "cfields",
+  "rbuild"
+ ],
+ "products": [
+  {
+   "id": "invoicing",
+   "name": "Invoicing & Quotes",
+   "tagline": "Quote, invoice and get paid.",
+   "blurb": "Professional quotes, sales orders, delivery notes, invoices and credit notes, with customer statements and a collections list that shows who to chase today.",
+   "features": [
+    "Quotes that convert to orders and invoices in one click",
+    "Delivery notes, credit notes and customer receipts",
+    "Customer statements, aged debtors and collections",
+    "Your own document layout, numbering, taxes and currency",
+    "Price list of products and services",
+    "Hand-over file for your accountant"
+   ],
+   "audience": "Any business that bills customers",
+   "stage": 1,
+   "price": 24,
+   "icon": "doc",
+   "pages": [
+    "quote",
+    "so",
+    "dn",
+    "inv",
+    "crn",
+    "rcp",
+    "batchrcp",
+    "customers",
+    "collect"
+   ],
+   "menu": [
+    {
+     "label": "Sales",
+     "cols": [
+      {
+       "h": "Documents",
+       "items": [
+        "quote",
+        "so",
+        "dn",
+        "inv",
+        "crn"
+       ]
+      },
+      {
+       "h": "Money in",
+       "items": [
+        "rcp",
+        "batchrcp",
+        "collect",
+        "banks"
+       ]
+      }
+     ]
+    },
+    {
+     "label": "Customers & items",
+     "cols": [
+      {
+       "h": "Lists",
+       "items": [
+        "customers",
+        "items"
+       ]
+      }
+     ]
+    },
+    {
+     "label": "Reports",
+     "cols": [
+      {
+       "h": "Sales reports",
+       "items": [
+        "reports.aged-debtors",
+        "reports.salescust",
+        "reports.salesitem",
+        "reports.dni",
+        "reports"
+       ]
+      }
+     ]
+    }
+   ],
+   "reports": [
+    "aged-debtors",
+    "salescust",
+    "salesitem",
+    "dni"
+   ],
+   "quick": [
+    [
+     "inv.new",
+     "New invoice"
+    ],
+    [
+     "quote.new",
+     "New quote"
+    ],
+    [
+     "rcp.new",
+     "Receive payment"
+    ]
+   ],
+   "also": [
+    "items",
+    "banks"
+   ],
+   "accent": "#1B4DB1",
+   "ops": [],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "status": "available",
+   "list": 35,
+   "appName": "Invoicing and Quotes",
+   "exe": "AS-Invoicing.exe",
+   "setup": "Invoicing-and-Quotes-Setup.exe",
+   "version": "1.0.0",
+   "kind": "tool",
+   "addons": [
+    "tax"
+   ]
+  },
+  {
+   "id": "cashbook",
+   "name": "Cashbook & Bank Reconciliation",
+   "tagline": "Know your cash, to the cent.",
+   "blurb": "Bank, card and cash accounts in one cashbook. Import statements as PDF, CSV, Excel or OFX, let the rules code them, and reconcile to the statement balance.",
+   "features": [
+    "Statement import from PDF, CSV, Excel and OFX",
+    "Rules that remember how you code each payee",
+    "Reconciliation with a signed-off report",
+    "Transfers and petty cash with vouchers",
+    "Your own categories, taxes and currency",
+    "Hand-over file for your accountant"
+   ],
+   "audience": "Businesses, treasurers and bookkeepers",
+   "stage": 1,
+   "price": 17,
+   "icon": "bank",
+   "pages": [
+    "banks",
+    "bank",
+    "trf",
+    "feed",
+    "recon",
+    "petty"
+   ],
+   "menu": [
+    {
+     "label": "Banking",
+     "cols": [
+      {
+       "h": "Accounts and money",
+       "items": [
+        "banks",
+        "bank",
+        "trf",
+        "petty"
+       ]
+      },
+      {
+       "h": "Statements",
+       "items": [
+        "feed",
+        "recon"
+       ]
+      }
+     ]
+    },
+    {
+     "label": "Categories",
+     "link": "accounts"
+    },
+    {
+     "label": "Reports",
+     "cols": [
+      {
+       "h": "Banking reports",
+       "items": [
+        "reports.cashbook",
+        "reports.bankrec",
+        "reports.cash13",
+        "reports"
+       ]
+      }
+     ]
+    }
+   ],
+   "reports": [
+    "cashbook",
+    "bankrec",
+    "cash13"
+   ],
+   "quick": [
+    [
+     "bank.new",
+     "Spend money",
+     "bank-new",
+     "out"
+    ],
+    [
+     "bank.new",
+     "Receive money",
+     "bank-new",
+     "in"
+    ],
+    [
+     "trf.new",
+     "Transfer"
+    ]
+   ],
+   "also": [
+    "accounts",
+    "stmtimport"
+   ],
+   "accent": "#0E7C66",
+   "ops": [],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "status": "available",
+   "list": 25,
+   "appName": "Cashbook and Bank Reconciliation",
+   "exe": "AS-Cashbook.exe",
+   "setup": "Cashbook-and-Bank-Reconciliation-Setup.exe",
+   "version": "1.0.0",
+   "kind": "tool",
+   "addons": [
+    "tax"
+   ]
+  },
+  {
+   "id": "registers",
+   "name": "Contracts, Insurance & Licences Register",
+   "tagline": "Nothing lapses unnoticed.",
+   "blurb": "One list of every policy, contract, lease and licence, with its renewal date and a warning before each one falls due.",
+   "features": [
+    "Insurance policies, contracts, leases and licences",
+    "Warnings before every expiry and renewal",
+    "Your own fields and categories",
+    "Shared with colleagues on your own network or domain",
+    "Excel and PDF lists"
+   ],
+   "audience": "Office managers, compliance and finance teams",
+   "stage": 1,
+   "price": 10,
+   "icon": "archive",
+   "pages": [
+    "registers"
+   ],
+   "menu": [
+    {
+     "label": "Register",
+     "link": "registers"
+    }
+   ],
+   "reports": [],
+   "quick": [
+    [
+     "registers",
+     "Open the register"
+    ]
+   ],
+   "also": [],
+   "accent": "#8A4B08",
+   "ops": [],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "status": "available",
+   "list": 15,
+   "appName": "Contracts Insurance and Licences Register",
+   "exe": "AS-Registers.exe",
+   "setup": "Contracts-Insurance-and-Licences-Register-Setup.exe",
+   "version": "1.0.0",
+   "kind": "tool",
+   "addons": []
+  },
+  {
+   "id": "purchases",
+   "name": "Purchases & Suppliers",
+   "tagline": "Control what you buy and what you owe.",
+   "blurb": "Requisitions, purchase orders, goods received, three-way invoice matching, payment runs and supplier statement reconciliation.",
+   "features": [
+    "Requisitions approved before ordering",
+    "Purchase orders and goods received notes",
+    "Three-way invoice matching and landed costs",
+    "Payment runs and supplier statement reconciliation"
+   ],
+   "audience": "Businesses with buying controls",
+   "stage": 2,
+   "price": 28,
+   "icon": "cart",
+   "pages": [
+    "po",
+    "grn",
+    "lcv",
+    "match",
+    "sinv",
+    "sret",
+    "spay",
+    "reqs",
+    "paysupp",
+    "batchbill",
+    "suprec",
+    "suppliers"
+   ],
+   "menu": [
+    {
+     "label": "Buying",
+     "cols": [
+      {
+       "h": "Order and receive",
+       "items": [
+        "reqs",
+        "po",
+        "grn",
+        "lcv"
+       ]
+      },
+      {
+       "h": "Bills",
+       "items": [
+        "sinv",
+        "batchbill",
+        "match",
+        "sret",
+        "snap"
+       ]
+      }
+     ]
+    },
+    {
+     "label": "Paying",
+     "cols": [
+      {
+       "h": "Payments",
+       "items": [
+        "spay",
+        "paysupp",
+        "suprec",
+        "banks"
+       ]
+      }
+     ]
+    },
+    {
+     "label": "Suppliers & items",
+     "cols": [
+      {
+       "h": "Lists",
+       "items": [
+        "suppliers",
+        "items"
+       ]
+      }
+     ]
+    },
+    {
+     "label": "Reports",
+     "cols": [
+      {
+       "h": "Purchases reports",
+       "items": [
+        "reports.aged-creditors",
+        "reports.purchsupp",
+        "reports.grni",
+        "reports.match",
+        "reports.lcv",
+        "reports"
+       ]
+      }
+     ]
+    }
+   ],
+   "reports": [
+    "aged-creditors",
+    "purchsupp",
+    "grni",
+    "match",
+    "lcv"
+   ],
+   "quick": [
+    [
+     "sinv.new",
+     "New supplier invoice"
+    ],
+    [
+     "po.new",
+     "New purchase order"
+    ],
+    [
+     "spay.new",
+     "Pay a supplier"
+    ]
+   ],
+   "also": [
+    "items",
+    "snap",
+    "banks"
+   ],
+   "accent": "#6B3FA0",
+   "ops": [],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "status": "available",
+   "list": 40,
+   "appName": "Purchases and Suppliers",
+   "exe": "AS-Purchases.exe",
+   "setup": "Purchases-and-Suppliers-Setup.exe",
+   "version": "1.0.0",
+   "kind": "tool",
+   "addons": [
+    "tax"
+   ]
+  },
+  {
+   "id": "stock",
+   "name": "Stock & Warehouse",
+   "tagline": "Every item, every bin, every count.",
+   "blurb": "Items, costing and pricing, stock counts, warehouses and bins, and transfers between them.",
+   "features": [
+    "Warehouses and bins",
+    "Stock counts and adjustments",
+    "Costing and pricing",
+    "Valuation and turnover reports"
+   ],
+   "audience": "Traders and distributors",
+   "stage": 2,
+   "price": 28,
+   "icon": "box",
+   "pages": [
+    "items",
+    "adj",
+    "whs",
+    "stt",
+    "costing"
+   ],
+   "menu": [
+    {
+     "label": "Stock",
+     "cols": [
+      {
+       "h": "Items and movements",
+       "items": [
+        "items",
+        "adj",
+        "stt"
+       ]
+      },
+      {
+       "h": "Where and what it costs",
+       "items": [
+        "whs",
+        "costing"
+       ]
+      }
+     ]
+    },
+    {
+     "label": "Reports",
+     "cols": [
+      {
+       "h": "Stock reports",
+       "items": [
+        "reports.stock",
+        "reports.stock-loc",
+        "reports.costing",
+        "reports.stock-turn",
+        "reports"
+       ]
+      }
+     ]
+    }
+   ],
+   "reports": [
+    "stock",
+    "stock-loc",
+    "costing",
+    "stock-turn"
+   ],
+   "quick": [
+    [
+     "items.new",
+     "New item"
+    ],
+    [
+     "adj.new",
+     "Adjust stock"
+    ],
+    [
+     "stt.new",
+     "Transfer stock"
+    ]
+   ],
+   "also": [],
+   "accent": "#B3541E",
+   "ops": [],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "status": "available",
+   "list": 40,
+   "appName": "Stock and Warehouse",
+   "exe": "AS-Stock.exe",
+   "setup": "Stock-and-Warehouse-Setup.exe",
+   "version": "1.0.0",
+   "kind": "tool",
+   "addons": []
+  },
+  {
+   "id": "pos",
+   "name": "Point of Sale",
+   "tagline": "A till that keeps selling offline.",
+   "blurb": "Tills, shifts, cash-up and till slips, with a customer display and tills that work without a connection.",
+   "features": [
+    "Fast till with barcode scanning",
+    "Shifts and cash-up",
+    "Till slips and customer display",
+    "Works without a connection"
+   ],
+   "audience": "Shops, kiosks and hospitality",
+   "stage": 2,
+   "price": 31,
+   "icon": "cash",
+   "pages": [
+    "pos",
+    "pos-shifts",
+    "pos-setup"
+   ],
+   "menu": [
+    {
+     "label": "Till",
+     "cols": [
+      {
+       "h": "Selling",
+       "items": [
+        "pos",
+        "pos-shifts",
+        "pos-setup"
+       ]
+      }
+     ]
+    },
+    {
+     "label": "Items & customers",
+     "cols": [
+      {
+       "h": "Lists",
+       "items": [
+        "items",
+        "customers",
+        "adj"
+       ]
+      },
+      {
+       "h": "Cash and card accounts",
+       "items": [
+        "banks"
+       ]
+      }
+     ]
+    },
+    {
+     "label": "Reports",
+     "cols": [
+      {
+       "h": "Sales and stock",
+       "items": [
+        "reports.salesitem",
+        "reports.salescust",
+        "reports.stock",
+        "reports"
+       ]
+      }
+     ]
+    }
+   ],
+   "reports": [
+    "salesitem",
+    "salescust",
+    "stock"
+   ],
+   "quick": [
+    [
+     "pos",
+     "Open the till"
+    ],
+    [
+     "pos-shifts",
+     "Shifts and till slips"
+    ],
+    [
+     "items.new",
+     "New item"
+    ]
+   ],
+   "also": [
+    "items",
+    "customers",
+    "adj",
+    "banks"
+   ],
+   "accent": "#B4322A",
+   "ops": [],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "status": "available",
+   "list": 45,
+   "appName": "Point of Sale",
+   "exe": "AS-Pos.exe",
+   "setup": "Point-of-Sale-Setup.exe",
+   "version": "1.0.0",
+   "kind": "tool",
+   "addons": []
+  },
+  {
+   "id": "manufacturing",
+   "name": "Manufacturing",
+   "tagline": "From bill of materials to finished goods.",
+   "blurb": "Bills of materials, work orders, shop floor, planning and capacity, quality control and production costing.",
+   "features": [
+    "Bills of materials and work centres",
+    "Work orders and shop floor",
+    "Planning, calendar and capacity",
+    "Quality control and non-conformances"
+   ],
+   "audience": "Small and mid-sized factories",
+   "stage": 2,
+   "price": 42,
+   "icon": "gear",
+   "pages": [
+    "mfg",
+    "wo",
+    "shopfloor",
+    "mplan",
+    "mcal",
+    "mi",
+    "prd",
+    "qc",
+    "ncr",
+    "bom",
+    "wcentres"
+   ],
+   "menu": [
+    {
+     "label": "Production",
+     "cols": [
+      {
+       "h": "Run the floor",
+       "items": [
+        "mfg",
+        "wo",
+        "shopfloor",
+        "mplan",
+        "mcal"
+       ]
+      },
+      {
+       "h": "Records",
+       "items": [
+        "mi",
+        "prd",
+        "qc",
+        "ncr"
+       ]
+      }
+     ]
+    },
+    {
+     "label": "Set-up",
+     "cols": [
+      {
+       "h": "What you make and where",
+       "items": [
+        "bom",
+        "wcentres",
+        "items",
+        "whs",
+        "adj"
+       ]
+      }
+     ]
+    },
+    {
+     "label": "Reports",
+     "cols": [
+      {
+       "h": "Manufacturing reports",
+       "items": [
+        "reports.mfg-cost",
+        "reports.mfg-wip",
+        "reports.mfg-var",
+        "reports.mfg-usage",
+        "reports.mfg-yield",
+        "reports.mfg-batch",
+        "reports.mfg-cop",
+        "reports.stock",
+        "reports"
+       ]
+      }
+     ]
+    }
+   ],
+   "reports": [
+    "mfg-cost",
+    "mfg-wip",
+    "mfg-var",
+    "mfg-usage",
+    "mfg-yield",
+    "mfg-batch",
+    "mfg-cop",
+    "stock",
+    "stock-kind"
+   ],
+   "quick": [
+    [
+     "wo.new",
+     "New work order"
+    ],
+    [
+     "shopfloor",
+     "Shop floor"
+    ],
+    [
+     "bom.new",
+     "New bill of materials"
+    ]
+   ],
+   "also": [
+    "items",
+    "whs",
+    "adj"
+   ],
+   "accent": "#37474F",
+   "ops": [
+    "mfg",
+    "trade"
+   ],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "status": "available",
+   "list": 60,
+   "appName": "Manufacturing",
+   "exe": "AS-Manufacturing.exe",
+   "setup": "Manufacturing-Setup.exe",
+   "version": "1.0.0",
+   "kind": "tool",
+   "addons": []
+  },
+  {
+   "id": "payroll",
+   "name": "Payroll & Leave",
+   "tagline": "Pay people right, in any country.",
+   "blurb": "Employees, pay runs, payslips and leave, with a rule builder for your own taxes, contributions and deductions.",
+   "features": [
+    "Pay runs and payslips",
+    "Your own tax bands and deductions",
+    "Leave, staff loans and gratuity",
+    "Bank payment file and emailed payslips"
+   ],
+   "audience": "Any employer",
+   "stage": 3,
+   "price": 42,
+   "icon": "person",
+   "pages": [
+    "employees",
+    "payrun",
+    "leave",
+    "staffloans",
+    "gratuity",
+    "emp501",
+    "payset"
+   ],
+   "menu": [
+    {
+     "label": "People",
+     "cols": [
+      {
+       "h": "Employees",
+       "items": [
+        "employees",
+        "leave",
+        "staffloans",
+        "gratuity"
+       ]
+      }
+     ]
+    },
+    {
+     "label": "Pay",
+     "cols": [
+      {
+       "h": "Pay runs",
+       "items": [
+        "payrun",
+        "payset",
+        "banks"
+       ]
+      }
+     ]
+    },
+    {
+     "label": "Reports",
+     "cols": [
+      {
+       "h": "Payroll reports",
+       "items": [
+        "reports.payreg",
+        "reports.paydept",
+        "reports"
+       ]
+      }
+     ]
+    }
+   ],
+   "reports": [
+    "payreg",
+    "paydept"
+   ],
+   "quick": [
+    [
+     "payrun",
+     "New pay run",
+     "pr-new"
+    ],
+    [
+     "employees.new",
+     "New employee"
+    ]
+   ],
+   "also": [
+    "banks"
+   ],
+   "accent": "#0B6E8E",
+   "ops": [],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "status": "available",
+   "list": 60,
+   "appName": "Payroll and Leave",
+   "exe": "AS-Payroll.exe",
+   "setup": "Payroll-and-Leave-Setup.exe",
+   "version": "1.0.0",
+   "kind": "tool",
+   "addons": []
+  },
+  {
+   "id": "claims",
+   "name": "Expense Claims & Approvals",
+   "tagline": "Claims in, approvals out.",
+   "blurb": "Staff submit expenses with a photo of the receipt; managers approve; finance repays.",
+   "features": [
+    "Receipt photos read automatically",
+    "Approval steps you design",
+    "Works on the phone",
+    "Repayment list for finance"
+   ],
+   "audience": "Teams of any size",
+   "stage": 3,
+   "price": 14,
+   "icon": "receipt",
+   "pages": [
+    "claims",
+    "approvals",
+    "snap",
+    "flows"
+   ],
+   "menu": [
+    {
+     "label": "Claims",
+     "cols": [
+      {
+       "h": "Expenses",
+       "items": [
+        "claims",
+        "snap"
+       ]
+      },
+      {
+       "h": "Approving",
+       "items": [
+        "approvals",
+        "flows"
+       ]
+      }
+     ]
+    },
+    {
+     "label": "People & accounts",
+     "cols": [
+      {
+       "h": "Lists",
+       "items": [
+        "employees",
+        "banks",
+        "accounts"
+       ]
+      }
+     ]
+    }
+   ],
+   "reports": [],
+   "quick": [
+    [
+     "claims",
+     "Expense claims"
+    ],
+    [
+     "snap",
+     "Receipts inbox"
+    ]
+   ],
+   "also": [
+    "employees",
+    "banks",
+    "accounts"
+   ],
+   "accent": "#9A4A22",
+   "ops": [],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "status": "available",
+   "list": 20,
+   "appName": "Expense Claims and Approvals",
+   "exe": "AS-Claims.exe",
+   "setup": "Expense-Claims-and-Approvals-Setup.exe",
+   "version": "1.0.0",
+   "kind": "tool",
+   "addons": []
+  },
+  {
+   "id": "assets",
+   "name": "Asset Register",
+   "tagline": "Every asset, depreciated and verified.",
+   "blurb": "Fixed assets with depreciation, revaluation and disposals, physical verification, leases and loan facilities.",
+   "features": [
+    "Depreciation by any method",
+    "Additions, disposals and revaluations",
+    "Physical verification counts",
+    "Leases, loans and covenants"
+   ],
+   "audience": "Finance teams, schools and non-profits",
+   "stage": 3,
+   "price": 24,
+   "icon": "box",
+   "pages": [
+    "fa",
+    "faverify",
+    "leases",
+    "lessor",
+    "loans",
+    "facilities",
+    "imptest"
+   ],
+   "menu": [
+    {
+     "label": "Assets",
+     "cols": [
+      {
+       "h": "Register",
+       "items": [
+        "fa",
+        "faverify",
+        "imptest"
+       ]
+      },
+      {
+       "h": "Period end",
+       "items": [
+        "ifrs"
+       ]
+      }
+     ]
+    },
+    {
+     "label": "Leases & loans",
+     "cols": [
+      {
+       "h": "Leases",
+       "items": [
+        "leases",
+        "lessor"
+       ]
+      },
+      {
+       "h": "Borrowing",
+       "items": [
+        "loans",
+        "facilities"
+       ]
+      }
+     ]
+    },
+    {
+     "label": "Categories",
+     "link": "accounts"
+    }
+   ],
+   "reports": [],
+   "quick": [
+    [
+     "fa.new",
+     "New asset"
+    ],
+    [
+     "leases.new",
+     "New lease"
+    ],
+    [
+     "ifrs",
+     "Run depreciation"
+    ]
+   ],
+   "also": [
+    "ifrs",
+    "accounts"
+   ],
+   "accent": "#4E6B1F",
+   "ops": [],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "status": "available",
+   "list": 35,
+   "appName": "Asset Register",
+   "exe": "AS-Assets.exe",
+   "setup": "Asset-Register-Setup.exe",
+   "version": "1.0.0",
+   "kind": "tool",
+   "addons": []
+  },
+  {
+   "id": "jobs",
+   "name": "Job Costing",
+   "tagline": "Know which jobs make money.",
+   "blurb": "Costs and billing per job, unbilled work and job profitability.",
+   "features": [
+    "Costs and revenue per job",
+    "Unbilled work",
+    "Job profitability"
+   ],
+   "audience": "Contractors and service firms",
+   "stage": 3,
+   "price": 17,
+   "icon": "trend",
+   "pages": [
+    "jobs"
+   ],
+   "menu": [
+    {
+     "label": "Jobs",
+     "link": "jobs"
+    },
+    {
+     "label": "Costs & billing",
+     "cols": [
+      {
+       "h": "What the job earns",
+       "items": [
+        "quote",
+        "inv",
+        "crn",
+        "customers"
+       ]
+      },
+      {
+       "h": "What the job costs",
+       "items": [
+        "sinv",
+        "bank",
+        "suppliers",
+        "items"
+       ]
+      }
+     ]
+    },
+    {
+     "label": "Reports",
+     "cols": [
+      {
+       "h": "Job reports",
+       "items": [
+        "reports.job-prof",
+        "reports.job-unbilled",
+        "reports"
+       ]
+      }
+     ]
+    }
+   ],
+   "reports": [
+    "job-prof",
+    "job-unbilled"
+   ],
+   "quick": [
+    [
+     "jobs",
+     "Jobs"
+    ],
+    [
+     "inv.new",
+     "New invoice"
+    ],
+    [
+     "sinv.new",
+     "New supplier invoice"
+    ]
+   ],
+   "also": [
+    "quote",
+    "inv",
+    "crn",
+    "customers",
+    "sinv",
+    "bank",
+    "suppliers",
+    "items",
+    "banks"
+   ],
+   "accent": "#7A5C00",
+   "ops": [],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "status": "available",
+   "list": 25,
+   "appName": "Job Costing",
+   "exe": "AS-Jobs.exe",
+   "setup": "Job-Costing-Setup.exe",
+   "version": "1.0.0",
+   "kind": "tool",
+   "addons": []
+  },
+  {
+   "id": "statements",
+   "name": "Financial Statements Builder",
+   "tagline": "Trial balance in, financial statements out.",
+   "blurb": "Import a trial balance, map it once, and produce complete financial statements with notes and policies, in a framework you can edit line by line.",
+   "features": [
+    "Trial balance import and mapping",
+    "IFRS 18, IFRS for SMEs and US GAAP statements",
+    "Editable framework, notes and policies",
+    "PDF, Word and Excel"
+   ],
+   "audience": "Accountants and finance managers",
+   "stage": 4,
+   "price": 52,
+   "icon": "book",
+   "pages": [
+    "home",
+    "tb",
+    "coa",
+    "supp",
+    "relparties",
+    "narr",
+    "afs",
+    "xbrl",
+    "yearend"
+   ],
+   "menu": [
+    {
+     "label": "Prepare",
+     "cols": [
+      {
+       "h": "Figures",
+       "items": [
+        "home",
+        "tb",
+        "coa"
+       ]
+      },
+      {
+       "h": "Notes and wording",
+       "items": [
+        "supp",
+        "relparties",
+        "narr"
+       ]
+      }
+     ]
+    },
+    {
+     "label": "Statements",
+     "cols": [
+      {
+       "h": "Produce",
+       "items": [
+        "afs",
+        "archive",
+        "yearend"
+       ]
+      }
+     ]
+    }
+   ],
+   "reports": [],
+   "quick": [
+    [
+     "tb",
+     "Trial balance"
+    ],
+    [
+     "coa",
+     "Mapping"
+    ],
+    [
+     "afs",
+     "Financial statements"
+    ]
+   ],
+   "also": [
+    "tbimport",
+    "tbj",
+    "archive",
+    "accounts",
+    "jnl"
+   ],
+   "accent": "#0F3D33",
+   "ops": [],
+   "mode": "report",
+   "addonOf": [],
+   "demo": true,
+   "status": "available",
+   "list": 75,
+   "appName": "Financial Statements Builder",
+   "exe": "AS-Statements.exe",
+   "setup": "Financial-Statements-Builder-Setup.exe",
+   "version": "1.0.0",
+   "kind": "tool",
+   "addons": [
+    "consolidation",
+    "audit"
+   ]
+  },
+  {
+   "id": "consolidation",
+   "name": "Group Consolidation",
+   "tagline": "One set of statements for the group.",
+   "blurb": "Subsidiaries, intra-group eliminations, goodwill, non-controlling interests and translation.",
+   "features": [
+    "Subsidiaries and associates",
+    "Intra-group eliminations",
+    "Goodwill and non-controlling interests",
+    "Foreign currency translation"
+   ],
+   "audience": "Groups and their accountants",
+   "stage": 4,
+   "price": 28,
+   "icon": "building",
+   "pages": [
+    "group",
+    "assocs"
+   ],
+   "menu": [
+    {
+     "label": "Group",
+     "cols": [
+      {
+       "h": "Who is in the group",
+       "items": [
+        "group",
+        "assocs"
+       ]
+      }
+     ]
+    }
+   ],
+   "reports": [],
+   "quick": [
+    [
+     "group",
+     "Group consolidation"
+    ]
+   ],
+   "also": [],
+   "accent": "#2F4A7A",
+   "ops": [],
+   "mode": "",
+   "addonOf": [
+    "statements"
+   ],
+   "demo": true,
+   "status": "available",
+   "list": 40,
+   "appName": "Group Consolidation",
+   "exe": "AS-Consolidation.exe",
+   "setup": "Group-Consolidation-Setup.exe",
+   "version": "1.0.0",
+   "kind": "addon",
+   "addons": []
+  },
+  {
+   "id": "management",
+   "name": "Management Accounts & Planning",
+   "tagline": "Month-end reporting people read.",
+   "blurb": "Management accounts, budgets and forecasts, what-if and break-even, and a drag-and-drop report designer.",
+   "features": [
+    "Monthly management packs",
+    "Budgets, versions and forecasts",
+    "What-if and break-even",
+    "Report designer"
+   ],
+   "audience": "Finance managers and accountants",
+   "stage": 4,
+   "price": 31,
+   "icon": "chart",
+   "pages": [
+    "ma-dash",
+    "ma-is",
+    "ma-div",
+    "ma-bs",
+    "ma-cf",
+    "ma-month",
+    "ma-budget",
+    "ma-bv",
+    "ma-data",
+    "ma-check",
+    "whatif"
+   ],
+   "menu": [
+    {
+     "label": "Reports",
+     "cols": [
+      {
+       "h": "Management accounts",
+       "items": [
+        "ma-dash",
+        "ma-is",
+        "ma-bs",
+        "ma-cf",
+        "ma-month",
+        "ma-div"
+       ]
+      }
+     ]
+    },
+    {
+     "label": "Plan",
+     "cols": [
+      {
+       "h": "Budgets and scenarios",
+       "items": [
+        "ma-budget",
+        "ma-bv",
+        "whatif"
+       ]
+      }
+     ]
+    },
+    {
+     "label": "Data",
+     "cols": [
+      {
+       "h": "Figures behind the reports",
+       "items": [
+        "ma-data",
+        "ma-check",
+        "coa"
+       ]
+      }
+     ]
+    }
+   ],
+   "reports": [],
+   "quick": [
+    [
+     "ma-data",
+     "Load monthly data"
+    ],
+    [
+     "ma-dash",
+     "Dashboard"
+    ],
+    [
+     "ma-budget",
+     "Budgets"
+    ]
+   ],
+   "also": [
+    "coa",
+    "tb",
+    "tbimport",
+    "archive"
+   ],
+   "accent": "#8E2F5C",
+   "ops": [],
+   "mode": "report",
+   "addonOf": [],
+   "demo": true,
+   "status": "available",
+   "list": 45,
+   "appName": "Management Accounts and Planning",
+   "exe": "AS-Management.exe",
+   "setup": "Management-Accounts-and-Planning-Setup.exe",
+   "version": "1.0.0",
+   "kind": "tool",
+   "addons": []
+  },
+  {
+   "id": "tax",
+   "name": "Tax Workbench",
+   "tagline": "Your returns, your layout.",
+   "blurb": "Indirect tax returns, income tax computation, withholding tax and deferred tax, with return layouts you define for your authority.",
+   "features": [
+    "Return layouts you design",
+    "Income and deferred tax computation",
+    "Withholding tax",
+    "Reconciliations to the ledger"
+   ],
+   "audience": "Accountants and tax practitioners",
+   "stage": 4,
+   "price": 28,
+   "icon": "pct",
+   "pages": [
+    "vat",
+    "taxc",
+    "wht",
+    "dts",
+    "tax"
+   ],
+   "menu": [
+    {
+     "label": "Tax",
+     "cols": [
+      {
+       "h": "Sales tax",
+       "items": [
+        "vat",
+        "reports.vatdetail",
+        "reports.taxrecon"
+       ]
+      },
+      {
+       "h": "Income tax",
+       "items": [
+        "taxc",
+        "tax",
+        "dts",
+        "wht"
+       ]
+      },
+      {
+       "h": "Adjustments",
+       "items": [
+        "jnl",
+        "accounts",
+        "reports.tb"
+       ]
+      }
+     ]
+    }
+   ],
+   "reports": [
+    "vatdetail",
+    "taxrecon",
+    "tb"
+   ],
+   "quick": [
+    [
+     "vat",
+     "Tax returns"
+    ],
+    [
+     "taxc",
+     "Income tax computation"
+    ]
+   ],
+   "also": [
+    "jnl",
+    "accounts"
+   ],
+   "accent": "#5B4B8A",
+   "ops": [],
+   "mode": "",
+   "addonOf": [
+    "invoicing",
+    "purchases",
+    "cashbook"
+   ],
+   "demo": true,
+   "status": "available",
+   "list": 40,
+   "appName": "Tax Workbench",
+   "exe": "AS-Tax.exe",
+   "setup": "Tax-Workbench-Setup.exe",
+   "version": "1.0.0",
+   "kind": "addon",
+   "addons": []
+  },
+  {
+   "id": "audit",
+   "name": "Review & Audit File",
+   "tagline": "The file that builds itself.",
+   "blurb": "Automatic analytical procedures, working papers, materiality, lead schedules and the assurance report.",
+   "features": [
+    "Automatic analytical review",
+    "Working papers and sign-offs",
+    "Materiality and risk",
+    "Assurance report on your letterhead"
+   ],
+   "audience": "Reviewers and auditors",
+   "stage": 5,
+   "price": 35,
+   "icon": "check",
+   "pages": [
+    "areview",
+    "wp",
+    "assure"
+   ],
+   "menu": [
+    {
+     "label": "Review & audit",
+     "cols": [
+      {
+       "h": "The engagement",
+       "items": [
+        "areview",
+        "wp",
+        "assure"
+       ]
+      }
+     ]
+    }
+   ],
+   "reports": [],
+   "quick": [
+    [
+     "areview",
+     "Analytical review"
+    ],
+    [
+     "wp",
+     "Engagement file"
+    ]
+   ],
+   "also": [],
+   "accent": "#1F5F5B",
+   "ops": [],
+   "mode": "",
+   "addonOf": [
+    "statements"
+   ],
+   "demo": true,
+   "status": "available",
+   "list": 50,
+   "appName": "Review and Audit File",
+   "exe": "AS-Audit.exe",
+   "setup": "Review-and-Audit-File-Setup.exe",
+   "version": "1.0.0",
+   "kind": "addon",
+   "addons": []
+  },
+  {
+   "id": "secretarial",
+   "name": "Company Secretarial",
+   "tagline": "Registers and resolutions in order.",
+   "blurb": "Statutory registers, resolutions, share certificates and filing reminders.",
+   "features": [
+    "Statutory registers",
+    "Resolutions and minutes",
+    "Share certificates",
+    "Filing reminders"
+   ],
+   "audience": "Firms and company secretaries",
+   "stage": 5,
+   "price": 21,
+   "icon": "building",
+   "pages": [
+    "cosec"
+   ],
+   "menu": [
+    {
+     "label": "Company records",
+     "link": "cosec"
+    }
+   ],
+   "reports": [],
+   "quick": [
+    [
+     "cosec",
+     "Company records"
+    ]
+   ],
+   "also": [],
+   "accent": "#6D4C41",
+   "ops": [],
+   "mode": "report",
+   "addonOf": [],
+   "demo": true,
+   "status": "available",
+   "list": 30,
+   "appName": "Company Secretarial",
+   "exe": "AS-Secretarial.exe",
+   "setup": "Company-Secretarial-Setup.exe",
+   "version": "1.0.0",
+   "kind": "tool",
+   "addons": []
+  },
+  {
+   "id": "practice",
+   "name": "Practice Manager",
+   "tagline": "Every client, task and deadline.",
+   "blurb": "Clients, tasks and deadlines for an accounting practice, with requests to clients.",
+   "features": [
+    "Client list and engagements",
+    "Tasks and deadlines",
+    "Requests to clients",
+    "Team workload"
+   ],
+   "audience": "Accounting and bookkeeping firms",
+   "stage": 5,
+   "price": 21,
+   "icon": "users",
+   "pages": [
+    "practice",
+    "tasks",
+    "pclient"
+   ],
+   "menu": [
+    {
+     "label": "Fees",
+     "cols": [
+      {
+       "h": "Billing your clients",
+       "items": [
+        "quote",
+        "inv",
+        "crn",
+        "rcp"
+       ]
+      },
+      {
+       "h": "Lists",
+       "items": [
+        "customers",
+        "items",
+        "banks"
+       ]
+      }
+     ]
+    },
+    {
+     "label": "Tasks",
+     "link": "tasks"
+    },
+    {
+     "label": "Reports",
+     "cols": [
+      {
+       "h": "Fee reports",
+       "items": [
+        "reports.aged-debtors",
+        "reports.salescust",
+        "reports"
+       ]
+      }
+     ]
+    }
+   ],
+   "reports": [
+    "aged-debtors",
+    "salescust"
+   ],
+   "quick": [
+    [
+     "inv.new",
+     "New invoice"
+    ],
+    [
+     "tasks",
+     "Tasks"
+    ]
+   ],
+   "also": [
+    "quote",
+    "inv",
+    "crn",
+    "rcp",
+    "customers",
+    "items",
+    "banks"
+   ],
+   "accent": "#2E5E8C",
+   "ops": [],
+   "mode": "",
+   "addonOf": [],
+   "demo": false,
+   "status": "available",
+   "list": 30,
+   "appName": "Practice Manager",
+   "exe": "AS-Practice.exe",
+   "setup": "Practice-Manager-Setup.exe",
+   "version": "1.0.0",
+   "kind": "tool",
+   "addons": []
+  },
+  {
+   "id": "erp",
+   "name": "All-in-One ERP",
+   "tagline": "Everything, on one ledger.",
+   "blurb": "Every tool in the store working together on one set of books: sales, purchases, banking, stock, manufacturing, payroll, assets, tax, financial statements and more.",
+   "features": [
+    "Every tool in the store",
+    "One ledger, one company file",
+    "Opens files from any single tool",
+    "Offline, or shared on your own network or domain"
+   ],
+   "audience": "Businesses that want it all",
+   "stage": 5,
+   "price": 345,
+   "icon": "book",
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "accent": "#12211C",
+   "ops": [],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "status": "available",
+   "list": 495,
+   "appName": "All-in-One ERP",
+   "exe": "AS-Erp.exe",
+   "setup": "All-in-One-ERP-Setup.exe",
+   "version": "1.0.0",
+   "kind": "tool",
+   "addons": []
+  },
+  {
+   "id": "suite",
+   "name": "Accounting Software Suite",
+   "tagline": "Your own system, from the tools you choose.",
+   "blurb": "Pick the tools and add-ons you want and get them as one program on one set of books. Add more whenever you need them.",
+   "features": [
+    "Only the tools you choose",
+    "One program, one ledger, one company file",
+    "Add more tools later without reinstalling",
+    "Offline, or shared on your own network or domain"
+   ],
+   "audience": "Businesses that want their own mix",
+   "stage": 5,
+   "price": 0,
+   "icon": "book",
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "accent": "#0F3D33",
+   "ops": [],
+   "mode": "",
+   "addonOf": [],
+   "demo": false,
+   "status": "available",
+   "list": 0,
+   "appName": "Accounting Software Suite",
+   "exe": "AS-Suite.exe",
+   "setup": "Accounting-Software-Suite-Setup.exe",
+   "version": "1.0.0",
+   "kind": "suite",
+   "addons": [
+    "invoicing",
+    "cashbook",
+    "registers",
+    "purchases",
+    "stock",
+    "pos",
+    "manufacturing",
+    "payroll",
+    "claims",
+    "assets",
+    "jobs",
+    "statements",
+    "consolidation",
+    "management",
+    "tax",
+    "audit",
+    "secretarial",
+    "practice"
+   ]
+  }
+ ],
+ "owners": {
+  "quote": [
+   "Invoicing & Quotes"
+  ],
+  "so": [
+   "Invoicing & Quotes"
+  ],
+  "dn": [
+   "Invoicing & Quotes"
+  ],
+  "inv": [
+   "Invoicing & Quotes"
+  ],
+  "crn": [
+   "Invoicing & Quotes"
+  ],
+  "rcp": [
+   "Invoicing & Quotes"
+  ],
+  "batchrcp": [
+   "Invoicing & Quotes"
+  ],
+  "customers": [
+   "Invoicing & Quotes"
+  ],
+  "collect": [
+   "Invoicing & Quotes"
+  ],
+  "banks": [
+   "Cashbook & Bank Reconciliation"
+  ],
+  "bank": [
+   "Cashbook & Bank Reconciliation"
+  ],
+  "trf": [
+   "Cashbook & Bank Reconciliation"
+  ],
+  "feed": [
+   "Cashbook & Bank Reconciliation"
+  ],
+  "recon": [
+   "Cashbook & Bank Reconciliation"
+  ],
+  "petty": [
+   "Cashbook & Bank Reconciliation"
+  ],
+  "registers": [
+   "Contracts, Insurance & Licences Register"
+  ],
+  "po": [
+   "Purchases & Suppliers"
+  ],
+  "grn": [
+   "Purchases & Suppliers"
+  ],
+  "lcv": [
+   "Purchases & Suppliers"
+  ],
+  "match": [
+   "Purchases & Suppliers"
+  ],
+  "sinv": [
+   "Purchases & Suppliers"
+  ],
+  "sret": [
+   "Purchases & Suppliers"
+  ],
+  "spay": [
+   "Purchases & Suppliers"
+  ],
+  "reqs": [
+   "Purchases & Suppliers"
+  ],
+  "paysupp": [
+   "Purchases & Suppliers"
+  ],
+  "batchbill": [
+   "Purchases & Suppliers"
+  ],
+  "suprec": [
+   "Purchases & Suppliers"
+  ],
+  "suppliers": [
+   "Purchases & Suppliers"
+  ],
+  "items": [
+   "Stock & Warehouse"
+  ],
+  "adj": [
+   "Stock & Warehouse"
+  ],
+  "whs": [
+   "Stock & Warehouse"
+  ],
+  "stt": [
+   "Stock & Warehouse"
+  ],
+  "costing": [
+   "Stock & Warehouse"
+  ],
+  "pos": [
+   "Point of Sale"
+  ],
+  "pos-shifts": [
+   "Point of Sale"
+  ],
+  "pos-setup": [
+   "Point of Sale"
+  ],
+  "mfg": [
+   "Manufacturing"
+  ],
+  "wo": [
+   "Manufacturing"
+  ],
+  "shopfloor": [
+   "Manufacturing"
+  ],
+  "mplan": [
+   "Manufacturing"
+  ],
+  "mcal": [
+   "Manufacturing"
+  ],
+  "mi": [
+   "Manufacturing"
+  ],
+  "prd": [
+   "Manufacturing"
+  ],
+  "qc": [
+   "Manufacturing"
+  ],
+  "ncr": [
+   "Manufacturing"
+  ],
+  "bom": [
+   "Manufacturing"
+  ],
+  "wcentres": [
+   "Manufacturing"
+  ],
+  "employees": [
+   "Payroll & Leave"
+  ],
+  "payrun": [
+   "Payroll & Leave"
+  ],
+  "leave": [
+   "Payroll & Leave"
+  ],
+  "staffloans": [
+   "Payroll & Leave"
+  ],
+  "gratuity": [
+   "Payroll & Leave"
+  ],
+  "emp501": [
+   "Payroll & Leave"
+  ],
+  "payset": [
+   "Payroll & Leave"
+  ],
+  "claims": [
+   "Expense Claims & Approvals"
+  ],
+  "approvals": [
+   "Expense Claims & Approvals"
+  ],
+  "snap": [
+   "Expense Claims & Approvals"
+  ],
+  "flows": [
+   "Expense Claims & Approvals"
+  ],
+  "fa": [
+   "Asset Register"
+  ],
+  "faverify": [
+   "Asset Register"
+  ],
+  "leases": [
+   "Asset Register"
+  ],
+  "lessor": [
+   "Asset Register"
+  ],
+  "loans": [
+   "Asset Register"
+  ],
+  "facilities": [
+   "Asset Register"
+  ],
+  "imptest": [
+   "Asset Register"
+  ],
+  "jobs": [
+   "Job Costing"
+  ],
+  "home": [
+   "Financial Statements Builder"
+  ],
+  "tb": [
+   "Financial Statements Builder"
+  ],
+  "coa": [
+   "Financial Statements Builder"
+  ],
+  "supp": [
+   "Financial Statements Builder"
+  ],
+  "relparties": [
+   "Financial Statements Builder"
+  ],
+  "narr": [
+   "Financial Statements Builder"
+  ],
+  "afs": [
+   "Financial Statements Builder"
+  ],
+  "xbrl": [
+   "Financial Statements Builder"
+  ],
+  "yearend": [
+   "Financial Statements Builder"
+  ],
+  "group": [
+   "Group Consolidation"
+  ],
+  "assocs": [
+   "Group Consolidation"
+  ],
+  "ma-dash": [
+   "Management Accounts & Planning"
+  ],
+  "ma-is": [
+   "Management Accounts & Planning"
+  ],
+  "ma-div": [
+   "Management Accounts & Planning"
+  ],
+  "ma-bs": [
+   "Management Accounts & Planning"
+  ],
+  "ma-cf": [
+   "Management Accounts & Planning"
+  ],
+  "ma-month": [
+   "Management Accounts & Planning"
+  ],
+  "ma-budget": [
+   "Management Accounts & Planning"
+  ],
+  "ma-bv": [
+   "Management Accounts & Planning"
+  ],
+  "ma-data": [
+   "Management Accounts & Planning"
+  ],
+  "ma-check": [
+   "Management Accounts & Planning"
+  ],
+  "whatif": [
+   "Management Accounts & Planning"
+  ],
+  "vat": [
+   "Tax Workbench"
+  ],
+  "taxc": [
+   "Tax Workbench"
+  ],
+  "wht": [
+   "Tax Workbench"
+  ],
+  "dts": [
+   "Tax Workbench"
+  ],
+  "tax": [
+   "Tax Workbench"
+  ],
+  "areview": [
+   "Review & Audit File"
+  ],
+  "wp": [
+   "Review & Audit File"
+  ],
+  "assure": [
+   "Review & Audit File"
+  ],
+  "cosec": [
+   "Company Secretarial"
+  ],
+  "practice": [
+   "Practice Manager"
+  ],
+  "tasks": [
+   "Practice Manager"
+  ],
+  "pclient": [
+   "Practice Manager"
+  ]
+ },
+ "toolsTotal": 493,
+ "toolsList": 710
+}

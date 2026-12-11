@@ -1,0 +1,18 @@
+{
+  "appId": "store.accounting.app",
+  "appName": "Accounting Software",
+  "webDir": "www",
+  "server": {
+    "cleartext": true,
+    "allowNavigation": ["*"]
+  },
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#FBFCFA",
+    "webContentsDebuggingEnabled": false,
+    "appendUserAgent": "AccSoftApp/1.0"
+  },
+  "plugins": {
+    "StatusBar": { "style": "DARK", "backgroundColor": "#0F3D33", "overlaysWebView": false }
+  }
+}

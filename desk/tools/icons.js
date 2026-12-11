@@ -1,0 +1,5 @@
+const { chromium } = require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');
+const svg=`<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><rect x="16" y="16" width="480" height="480" rx="104" fill="#173B7A"/><g fill="#EAF6F0"><rect x="104" y="120" width="304" height="36" rx="10"/><rect x="172" y="196" width="236" height="36" rx="10"/><rect x="232" y="272" width="176" height="36" rx="10"/></g><g fill="#FFFFFF"><rect x="104" y="346" width="304" height="20" rx="6"/><rect x="104" y="384" width="304" height="20" rx="6"/></g></svg>`;
+(async()=>{ const b=await chromium.launch(); const p=await b.newPage();
+for(const s of [16,20,24,32,40,48,64,128,256]){ await p.setViewportSize({width:s,height:s}); await p.setContent(`<html><body style="margin:0;background:transparent">${svg.replace('width="512" height="512"',`width="${s}" height="${s}"`)}</body></html>`); await p.screenshot({path:`icons/${s}.png`,omitBackground:true,clip:{x:0,y:0,width:s,height:s}}); }
+await b.close(); })();

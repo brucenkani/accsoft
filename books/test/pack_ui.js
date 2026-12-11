@@ -1,0 +1,12 @@
+// The browser packs a company's data for the server, and says so plainly when a host's security page answers instead of the server.
+const {chromium}=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');
+let fails=0; const ok=(c,m)=>{ console.log((c?'  ok  ':'  FAIL')+' '+m); if(!c) fails++; };
+(async()=>{ const b=await chromium.launch(); const p=await b.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+  await p.goto('http://localhost:8765/prev.html'); await p.waitForTimeout(1500);
+  let r=await p.evaluate(async()=>{ const s=sampleState(); const body={baseVersion:7,data:s}; const off=await apiPack(body); API_PACK=true; const on=await apiPack(body); const bin=Uint8Array.from(atob(on.dataZ||''),c=>c.charCodeAt(0)); const ds=new DecompressionStream('gzip'); const w=ds.writable.getWriter(); w.write(bin); w.close(); const txt=await new Response(ds.readable).text(); const small=await apiPack({email:'a@b.c'}); const arr=await apiPack({data:[1,2]}); API_PACK=false;
+    return {offSame:off===body,keys:Object.keys(on).sort().join(','),same:txt===JSON.stringify(s),plain:JSON.stringify(s).length,packed:on.dataZ.length,names:/classes|accounts/.test(JSON.stringify(on).slice(0,2000)),small:JSON.stringify(small),arr:JSON.stringify(arr),orig:!!body.data}; });
+  ok(r.offSame,'nothing is packed until the server says it can unpack'); ok(r.keys==='baseVersion,dataZ'&&r.same&&r.orig,'a company\'s data is packed into one value and unpacks to exactly the same data'); ok(r.packed<r.plain&&!r.names,'the packed request is smaller ('+r.plain+' → '+r.packed+' characters) and carries no field names');
+  ok(r.small==='{"email":"a@b.c"}','requests that carry no company data are sent as they are');
+  r=await p.evaluate(async()=>{ const keepA=window.AFS_API, keepP=window.AFS_PREVIEW; window.AFS_API='http://localhost:8765/'; try{ await api('GET','prev.html'); return {threw:false}; }catch(e){ return {threw:true,msg:e.message,wall:!!(e.data&&e.data.wall),status:e.status}; } finally{ window.AFS_API=keepA; window.AFS_PREVIEW=keepP; } });
+  ok(r.threw&&r.wall&&/security check/.test(r.msg),'when a web page answers instead of the server, the user is told why: "'+r.msg+'"');
+  console.log(errs.length?'PAGE ERRORS: '+errs.join(' | '):'no page errors'); if(errs.length) fails++; console.log(fails?fails+' FAILED':'ALL PASSED'); await b.close(); process.exit(fails?1:0); })();

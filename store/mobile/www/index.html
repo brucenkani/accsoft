@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Accounting Software</title>
+<style>
+:root{--paper:#FBFCFA;--tint:#E6F1E8;--ink:#12211C;--green:#0F3D33;--rule:#C9DCCD;--mute:#51655E;--red:#C2382E}
+@media (prefers-color-scheme:dark){:root{--paper:#0E1714;--tint:#15251F;--ink:#E7F0EA;--green:#9AD6B5;--rule:#274237;--mute:#9DB3A9;--red:#F0766B}}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+main{padding:28px 22px;max-width:520px;margin:0 auto;width:100%}
+h1{font-size:1.7rem;line-height:1.15;margin:18px 0 8px;letter-spacing:-.02em}p{margin:0 0 16px;color:var(--mute)}
+label{display:block;font-weight:600;margin-bottom:6px}
+input{width:100%;padding:14px;border:1.5px solid var(--rule);border-radius:10px;font:inherit;background:var(--paper);color:var(--ink)}
+button{font:600 1rem system-ui,sans-serif;border-radius:10px;padding:14px 18px;border:1.5px solid var(--green);background:var(--green);color:var(--paper);width:100%;margin-top:12px}
+button.ghost{background:transparent;color:var(--green)}
+ul{list-style:none;margin:22px 0 0;padding:0;border-top:1px solid var(--rule)}li{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--rule)}
+li button{margin:0;border:0;background:none;color:var(--ink);text-align:left;font-weight:500;padding:14px 0;flex:1;word-break:break-all}li button.x{flex:none;width:44px;color:var(--mute);text-align:center}
+.msg{min-height:1.5em;margin-top:12px;color:var(--mute)}.msg.err{color:var(--red)}
+.logo{width:52px;height:52px}
+:focus-visible{outline:3px solid #2456A6;outline-offset:2px}
+</style></head><body><main>
+<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="#0F3D33"/><path d="M9 8v16M9 12h14M9 16h14M9 20h14" stroke="#E6F1E8" stroke-width="1.6" stroke-linecap="round"/><path d="M13 8v16" stroke="#F0766B" stroke-width="1.6" stroke-linecap="round"/></svg>
+<h1>Connect to your server</h1>
+<p>Type the address your office uses for its Accounting Software tool. The person who runs the tool's server can give it to you. This app talks to that server only.</p>
+<form id="f" novalidate><label for="a">Server address</label><input id="a" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="tools.yourcompany.com or 192.168.1.20:8780">
+<button type="submit">Connect</button></form>
+<div class="msg" id="m" role="status"></div>
+<ul id="l" aria-label="Servers used before"></ul>
+</main>
+<script>
+(function(){
+var KEY='as.servers', LAST='as.last', $=function(i){return document.getElementById(i);};
+var get=function(){ try{ return JSON.parse(localStorage.getItem(KEY)||'[]'); }catch(e){ return []; } };
+var put=function(a){ try{ localStorage.setItem(KEY,JSON.stringify(a.slice(0,8))); }catch(e){} };
+var msg=function(t,err){ $('m').textContent=t; $('m').className='msg'+(err?' err':''); };
+function clean(v){ v=String(v||'').trim().replace(/\/+$/,''); if(!v) return ''; if(!/^https?:\/\//i.test(v)){ var local=/^(\d{1,3}\.){3}\d{1,3}(:\d+)?$/.test(v)||/^[a-z0-9-]+(:\d+)?$/i.test(v)||/\.local(:\d+)?$/i.test(v); v=(local?'http://':'https://')+v; } try{ var u=new URL(v); return u.origin; }catch(e){ return ''; } }
+function draw(){ var a=get(); $('l').innerHTML=''; a.forEach(function(s){ var li=document.createElement('li'), b=document.createElement('button'), x=document.createElement('button'); b.type='button'; b.textContent=s; b.onclick=function(){ go(s); };
+  x.type='button'; x.className='x'; x.textContent='×'; x.setAttribute('aria-label','Forget '+s); x.onclick=function(){ put(get().filter(function(y){return y!==s;})); try{ if(localStorage.getItem(LAST)===s) localStorage.removeItem(LAST); }catch(e){} draw(); }; li.appendChild(b); li.appendChild(x); $('l').appendChild(li); }); }
+function go(s){ msg('Connecting to '+s+'…');
+  var t=setTimeout(function(){ msg('No answer from '+s+'. Check the address, and that this phone is on the same network or the server is reachable from the internet.',true); },9000);
+  fetch(s+'/api/health',{mode:'no-cors',cache:'no-store'}).then(function(){ clearTimeout(t); var a=get().filter(function(y){return y!==s;}); a.unshift(s); put(a); try{ localStorage.setItem(LAST,s); }catch(e){} location.href=s+'/'; })
+   .catch(function(){ clearTimeout(t); msg('Could not reach '+s+'. Check the address, and that this phone is on the same network or the server is reachable from the internet.',true); }); }
+$('f').addEventListener('submit',function(e){ e.preventDefault(); var s=clean($('a').value); if(!s){ msg('Enter the server address, for example tools.yourcompany.com.',true); $('a').focus(); return; } go(s); });
+draw();
+var last=null; try{ last=localStorage.getItem(LAST); }catch(e){}
+if(last&&!/[?&]choose/.test(location.search)){ msg('Opening '+last+' in a moment…'); var b=document.createElement('button'); b.type='button'; b.className='ghost'; b.textContent='Choose another server'; var tm=setTimeout(function(){ go(last); },2500); b.onclick=function(){ clearTimeout(tm); msg(''); b.remove(); }; $('m').after(b); }
+})();
+</script></body></html>
