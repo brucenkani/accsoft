@@ -105,7 +105,7 @@ def index():
     feat = [next(p for p in PR if p['id'] == k) for k in FEATURED]; low = min(p['price'] for p in PR)
     body = f"""
 <section class="hero"><div class="wrap"><div class="hero-t">
-<h1><span>Accounting, unplugged.</span> <span>Yours, forever.</span></h1>
+<h1><span>Offline Accounting Software.</span> <span>Yours, forever.</span></h1>
 <p class="lead">Offline accounting software you pay for once. No internet, no subscription, and your books stay on your own computer.</p>
 <div class="acts"><a class="btn" href="shop.html">Shop all {len(PR)} products</a><a class="btn ghost" href="features.html">See how it works</a></div>
 <ul class="trust"><li>No subscription, ever</li><li>No account to create</li><li>Instant download, from {money(low)}</li></ul></div>
