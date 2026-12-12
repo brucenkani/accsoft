@@ -110,7 +110,13 @@ def syscard(p, root=''):
     shown = chips[:6]; more = len(chips) - len(shown)
     chip_h = ''.join(f'<li>{e(c)}</li>' for c in shown) + (f'<li class="more">+{more} more</li>' if more > 0 else '')
     CK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
-    feats = ''.join(f'<li>{CK}<span>{e(f)}</span></li>' for f in p['features'][:6])
+    FEAT4 = {'trading': ['Sell by invoice or at the till, online or offline', 'Buy and pay suppliers; stock by warehouse and bin', 'Cashbook, bank reconciliation and payroll', 'Tax returns, financial statements and budgets'],
+             'production': ['Bills of materials, work orders and quality control', 'Raw materials, finished goods and production costing', 'Quotes, invoices, purchases and suppliers', 'Payroll, tax returns and financial statements'],
+             'projects': ['Quote, win and cost every job', 'Materials, suppliers and stock for site and store', 'Invoices, receipts and unbilled work', 'Payroll, tax, statements and management accounts'],
+             'services': ['Quotes, invoices and collections', 'Cost and bill projects and engagements', 'Payroll, leave and expense claims', 'Tax, financial statements and management accounts'],
+             'practices': ['Clients, engagements, tasks and deadlines', 'Fee quotes, invoices and collections', 'Trial balance to financial statements, with notes', 'Group consolidation, tax workbench and audit files'],
+             'erp': ['Every system and tool, on one ledger', 'One company file for the whole business', 'Opens files from any single tool', 'Offline, or shared on your own network or domain']}
+    feats = ''.join(f'<li>{CK}<span>{e(f)}</span></li>' for f in FEAT4.get(p['id'], p['features'][:4]))
     foot = f'<a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a><a class="btn sm ghost" href="{root}checkout.html#{p["id"]}:rent">Rent</a>'
     return (f'<article class="pc sc live" data-id="{p["id"]}" style="--acc:{acc}">'
             f'<div class="pc-b"><span class="for">{e(FOR(p))}</span><h3><a href="{href}">{e(p["name"])}</a></h3><p>{e(p["tagline"])}</p>'
