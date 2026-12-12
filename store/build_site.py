@@ -109,12 +109,12 @@ def syscard(p, root=''):
     chips = [SHORT.get(i, i) for i in p.get('includes', [])] if not erp else ['Every system', 'Every report', 'Every tool', 'One ledger']
     shown = chips[:6]; more = len(chips) - len(shown)
     chip_h = ''.join(f'<li>{e(c)}</li>' for c in shown) + (f'<li class="more">+{more} more</li>' if more > 0 else '')
-    kind = 'Own it or rent it'
-    art = f'<span class="wshot"><img src="{root}shots/{p["id"]}.jpg" alt="The home screen of {e(p["name"])}" loading="lazy" width="1550" height="919"></span>' if p['id'] in SHOTS else mini(acc, '')
+    CK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+    feats = ''.join(f'<li>{CK}<span>{e(f)}</span></li>' for f in p['features'][:6])
     foot = f'<a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a><a class="btn sm ghost" href="{root}checkout.html#{p["id"]}:rent">Rent</a>'
-    return (f'<article class="pc sc live" data-id="{p["id"]}" style="--acc:{acc}"><a class="cover" href="{href}" aria-label="{e(p["name"])}"><span class="kind">{icon("chart")}{kind}</span>{art}</a>'
+    return (f'<article class="pc sc live" data-id="{p["id"]}" style="--acc:{acc}">'
             f'<div class="pc-b"><span class="for">{e(FOR(p))}</span><h3><a href="{href}">{e(p["name"])}</a></h3><p>{e(p["tagline"])}</p>'
-            f'<ul class="chips2">{chip_h}</ul>'
+            f'<ul class="sc-feat">{feats}</ul>'
             f'<div class="pc-f"><div class="pc-p">{("<i>" + was(p) + off(p) + "</i>") if was(p) else ""}<b>{money(p["price"])}</b><span>to own, pay once</span></div><div class="pc-a">{foot}</div></div>'
             f'<p class="rentl">Or rent for <s>{rent_was()}</s> <b>{rent_now()}</b> a month <a href="{root}demo/{p["id"]}/">Live demo</a></p></div></article>')
 
