@@ -394,3 +394,8 @@ ul.plain{list-style:none;padding:0;margin:0;border:0;font-size:.94rem}.buy ul.pl
 .price small,.plan .price small{font:400 .9rem var(--text);letter-spacing:0;color:var(--mute)}
 .buy .rent-b{margin:18px 0 6px;padding-top:16px;border-top:1px dashed var(--rule)}.buy .rent-b .price{font-size:1.55rem}.buy .rent-b .price s{font-size:.7em;margin:0 4px 0 0}
 .pc.sc .rentl{margin:12px 0 0;font-size:.86rem;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 6px;align-items:baseline}.pc.sc .rentl b{color:var(--acc);font:600 1rem var(--mono)}.pc.sc .rentl a{margin-left:auto;font-weight:600;color:var(--acc)}
+
+.pc.sc .wshot{display:block;width:100%;max-width:340px;height:176px;overflow:hidden;border-radius:10px 10px 0 0;background:#fff;box-shadow:0 12px 24px -8px rgba(15,40,30,.4),0 0 0 1px rgba(15,40,30,.12);transition:transform .25s ease}
+.pc.sc .wshot img{display:block;width:100%;height:100%;object-fit:cover;object-position:top left}
+.pc.sc.live:hover .wshot{transform:translateY(-4px)}
+.pc.sc .wshot img,.pc.sc.live:hover .wshot img{position:static;left:auto;top:auto;width:100%;height:100%;border-radius:0;box-shadow:none;transform:none}

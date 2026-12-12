@@ -110,8 +110,9 @@ def syscard(p, root=''):
     shown = chips[:6]; more = len(chips) - len(shown)
     chip_h = ''.join(f'<li>{e(c)}</li>' for c in shown) + (f'<li class="more">+{more} more</li>' if more > 0 else '')
     kind = 'Own it or rent it'
+    art = f'<span class="wshot"><img src="{root}shots/{p["id"]}.jpg" alt="The home screen of {e(p["name"])}" loading="lazy" width="1550" height="919"></span>' if p['id'] in SHOTS else mini(acc, '')
     foot = f'<a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a><a class="btn sm ghost" href="{root}checkout.html#{p["id"]}:rent">Rent</a>'
-    return (f'<article class="pc sc live" data-id="{p["id"]}" style="--acc:{acc}"><a class="cover" href="{href}" aria-label="{e(p["name"])}"><span class="kind">{icon("chart")}{kind}</span>{mini(acc, "")}</a>'
+    return (f'<article class="pc sc live" data-id="{p["id"]}" style="--acc:{acc}"><a class="cover" href="{href}" aria-label="{e(p["name"])}"><span class="kind">{icon("chart")}{kind}</span>{art}</a>'
             f'<div class="pc-b"><span class="for">{e(FOR(p))}</span><h3><a href="{href}">{e(p["name"])}</a></h3><p>{e(p["tagline"])}</p>'
             f'<ul class="chips2">{chip_h}</ul>'
             f'<div class="pc-f"><div class="pc-p">{("<i>" + was(p) + off(p) + "</i>") if was(p) else ""}<b>{money(p["price"])}</b><span>to own, pay once</span></div><div class="pc-a">{foot}</div></div>'
@@ -128,7 +129,7 @@ I_SRV = SV('<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" w
 
 def stage():
     """The right side of the hero: a real screenshot of a complete system (Trading) running offline in a Windows window, and the same books on a phone."""
-    view = '<img src="shots/trading.jpg" alt="" width="1400" height="830">' if 'trading' in SHOTS else '<span class="glyph">' + icon('chart') + '</span>'
+    view = '<img src="shots/hero.jpg" alt="" width="1550" height="919">' if 'hero' in SHOTS else '<span class="glyph">' + icon('chart') + '</span>'
     ph = [('Sales', '248,310'), ('Stock value', '96,540'), ('Owed to you', '61,480'), ('Cash at bank', '187,925')]
     ph_h = ''.join(f'<div class="ph-r"><span><b>{k}</b><small>This month</small></span><span class="amt">{v}</span></div>' for k, v in ph)
     return f"""<div class="stage"><div class="scene" role="img" aria-label="Trading and Retail, a complete accounting system with sales, purchases, banking, inventory, payroll and reports, running in a Windows window with no internet connection, and the same figures on an Android phone">
@@ -587,6 +588,7 @@ def main(out, shots=None):
     if shots:
         for p in PR:
             if os.path.exists(os.path.join(shots, p['id'] + '_dash.png')): SHOTS.add(p['id'])
+        if os.path.exists(os.path.join(shots, 'hero_dash.png')): SHOTS.add('hero')
     w('store.js', STORE_JS); w('index.html', index()); w('shop.html', shop()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('support.html', support()); w('portal.html', portal())
     for k, _ in LG.PAGES: w(k + '.html', legal_page(k))
     fd = os.path.join(out, 'fonts'); shutil.rmtree(fd, ignore_errors=True); shutil.copytree(os.path.join(HERE, 'web', 'fonts'), fd)
@@ -604,6 +606,7 @@ def main(out, shots=None):
         for p in PR:
             f = os.path.join(shots, p['id'] + '_dash.png')
             if os.path.exists(f): Image.open(f).convert('RGB').save(os.path.join(out, 'shots', p['id'] + '.jpg'), quality=82, optimize=True)
+        if os.path.exists(os.path.join(shots, 'hero_dash.png')): Image.open(os.path.join(shots, 'hero_dash.png')).convert('RGB').save(os.path.join(out, 'shots', 'hero.jpg'), quality=82, optimize=True)
     open(os.path.join(out, 'favicon.svg'), 'w').write(LOGO.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ', 1).replace(' aria-hidden="true"', ''))
     seen = []; [seen.append(u) for u in PAGES if u not in seen]
     open(os.path.join(out, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc></url>\n' for u in seen) + '</urlset>\n')
