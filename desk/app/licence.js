@@ -89,7 +89,7 @@ module.exports = function ({ settings, saveSettings, cloudFetch, getToken, getWi
     if (L.product !== ED.id && L.product !== 'erp') return Object.assign(r, { ok: false, state: 'product', reason: 'This licence is for ' + (L.planName || 'another tool') + ', not for ' + ED.name + '.' });
     if (L.device !== deviceId()) return Object.assign(r, { ok: false, state: 'device', reason: 'This licence was activated on another computer. Enter your licence key again to activate this one.' });
     if (!sealOk()) return Object.assign(r, { ok: false, state: 'changed', reason: 'This copy of the program has been changed, so companies open view only. Install it again from your download link: your companies are not touched.' });
-    return Object.assign(r, { ok: true, state: 'active', daysLeft: null, checkDays: null, addons: ED.id === 'suite' ? modulesOf(L) : addonsOn(s), tok: s.licence, atok: s.addons || {}, dev: deviceId() });
+    return Object.assign(r, { ok: true, state: 'active', daysLeft: null, checkDays: null, addons: (ED.id === 'suite' || ED.system) ? modulesOf(L) : addonsOn(s), tok: s.licence, atok: s.addons || {}, dev: deviceId() });
   }
   /* the Suite: the modules are listed in the licence itself (an All-in-One licence has them all) */
   function modulesOf(L) { const all = ED.addons || []; return L.product === 'erp' ? all.slice() : (Array.isArray(L.modules) ? L.modules : []).filter(id => all.includes(id)); }

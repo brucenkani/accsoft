@@ -19,10 +19,12 @@ def edition(p, **extra):
     e['common'] = CAT['common']; e['owners'] = CAT['owners']; e['priceText'] = money(p['price'])
     e['store'] = {k: CAT['store'][k] for k in ('name', 'url', 'domain')}
     e['addonDefs'] = [{k: a[k] for k in ('id', 'name', 'pages', 'menu', 'reports', 'also', 'quick')} for a in CAT['products'] if p['id'] in a.get('addonOf', []) and a['status'] == 'available']
-    if p['id'] == 'suite':   # every tool and add-on is a module the licence can switch on
+    if p['id'] == 'suite' or p.get('includes'):   # the tools it holds are modules the licence switches on (a system: its own fixed list)
         e['suite'] = True
-        e['addonDefs'] = [{k: a[k] for k in ('id', 'name', 'pages', 'menu', 'reports', 'also', 'quick')} for a in CAT['products'] if a['id'] not in ('erp', 'suite') and a['status'] == 'available']
-        e['ops'] = sorted({o for a in CAT['products'] for o in (a.get('ops') or [])}) or p['ops']
+        mods = [a for a in CAT['products'] if a['status'] == 'available' and ((a['id'] in p['includes']) if p.get('includes') else (a['id'] not in ('erp', 'suite') and not a.get('includes')))]
+        e['addonDefs'] = [{k: a[k] for k in ('id', 'name', 'pages', 'menu', 'reports', 'also', 'quick')} for a in mods]
+        e['ops'] = sorted({o for a in mods for o in (a.get('ops') or [])}) or p['ops']
+        if p.get('includes'): e['system'] = True
     e.update(extra); return e
 
 def pack(js):
@@ -70,13 +72,13 @@ def web(out):
     fontcss = fonts.group(1).replace('url("fonts/', 'url("../_lib/fonts/') if fonts else ''
     done = []
     for p in CAT['products']:
-        if p['status'] != 'available' or not p.get('demo', True) or p['id'] == 'suite': continue
+        if p['status'] != 'available' or not p.get('demo', True) or p['id'] == 'suite' or p['id'] not in CAT['sold']: continue
         d = os.path.join(out, 'demo', p['id']); os.makedirs(d, exist_ok=True)
         if p.get('addonOf'):   # an add-on is shown inside the first tool it works with
             host = next(x for x in CAT['products'] if x['id'] == p['addonOf'][0])
             js = 'window.AFS_PREVIEW=true;window.AFS_ASSETS="../_lib/";\n' + engine(host, demo=True, addonsOn=[p['id']], demoName=host['name'] + ' with ' + p['name'], price=p['price'], priceText=money(p['price']), back='../../product/' + p['id'] + '.html', buy='../../product/' + p['id'] + '.html#buy')
         else:
-            js = 'window.AFS_PREVIEW=true;window.AFS_ASSETS="../_lib/";\n' + engine(p, demo=True, back='../../product/' + p['id'] + '.html', buy='../../product/' + p['id'] + '.html#buy')
+            js = 'window.AFS_PREVIEW=true;window.AFS_ASSETS="../_lib/";\n' + engine(p, demo=True, **({'addonsOn': p['includes']} if p.get('includes') else {}), back='../../product/' + p['id'] + '.html', buy='../../product/' + p['id'] + '.html#buy')
         open(os.path.join(d, 'app.js'), 'w', encoding='utf-8').write(js)
         open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(
             '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'

@@ -13,9 +13,9 @@ STORE = {'name': 'Accounting Software', 'domain': 'accsoft.store', 'url': 'https
 # pages every tool carries (set-up and customisation)
 COMMON = ['setup', 'cfields', 'rbuild']
 
-def P(id, name, tagline, blurb, features, audience, stage, price, icon, pages, menu=None, reports=None, quick=None, also=None, accent='#1B4DB1', ops=None, mode='', addon_of=None, demo=True, available=False):
+def P(id, name, tagline, blurb, features, audience, stage, price, icon, pages, menu=None, reports=None, quick=None, also=None, accent='#1B4DB1', ops=None, mode='', addon_of=None, demo=True, available=False, includes=None):
     return dict(id=id, name=name, tagline=tagline, blurb=blurb, features=features, audience=audience, stage=stage, price=price, icon=icon,
-                pages=pages, menu=menu or [], reports=reports or [], quick=quick or [], also=also or [], accent=accent, ops=ops or [], mode=mode, addonOf=addon_of or [], demo=demo, status='available' if (menu or available) else 'coming')
+                pages=pages, menu=menu or [], reports=reports or [], quick=quick or [], also=also or [], accent=accent, ops=ops or [], mode=mode, addonOf=addon_of or [], demo=demo, includes=includes or [], status='available' if (menu or available) else 'coming')
 
 PRODUCTS = [
  P('invoicing', 'Invoicing & Quotes', 'Quote, invoice and get paid.',
@@ -139,14 +139,46 @@ PRODUCTS = [
 VERSION = '1.0.' + (os.environ.get('AS_BUILD') or '0')   # major.minor is set here; the last number is the build number GitHub gives each release, so every release is newer than the last and installed apps offer it
 ACCENT = {'invoicing': '#1B4DB1', 'cashbook': '#0E7C66', 'registers': '#8A4B08', 'purchases': '#6B3FA0', 'stock': '#B3541E', 'pos': '#B4322A', 'manufacturing': '#37474F',
           'payroll': '#0B6E8E', 'claims': '#9A4A22', 'assets': '#4E6B1F', 'jobs': '#7A5C00', 'statements': '#0F3D33', 'consolidation': '#2F4A7A', 'management': '#8E2F5C',
-          'tax': '#5B4B8A', 'audit': '#1F5F5B', 'secretarial': '#6D4C41', 'practice': '#2E5E8C', 'erp': '#12211C', 'suite': '#0F3D33'}
+          'tax': '#5B4B8A', 'audit': '#1F5F5B', 'secretarial': '#6D4C41', 'practice': '#2E5E8C', 'erp': '#12211C', 'suite': '#0F3D33', 'trading': '#0F3D33', 'production': '#0F3D33', 'projects': '#0F3D33', 'services': '#0F3D33', 'practices': '#0F3D33'}
+# ---- The business systems: what is sold. A system is the set of tools a kind of business really uses, delivered as one program on one
+# set of books. The tools above are its building blocks and are not sold one by one. A system's price is the bundle price of its tools:
+# 30% less than the same tools bought separately, then the launch offer on top.
+SYSTEMS = [
+ P('trading', 'Trading & Retail', 'The whole system for a shop, wholesaler or distributor.',
+   'Quotes and invoices, purchases and suppliers, stock in every warehouse, a till that works offline, cash and bank, payroll and expense claims, assets, tax and financial statements, all on one set of books.',
+   ['Sell by invoice or at the till, online or offline', 'Buy, receive and pay suppliers; stock by warehouse and bin', 'Cashbook, bank reconciliation, payroll and expense claims', 'Fixed assets, tax returns and financial statements', 'Management accounts, budgets and forecasts', 'Opens in one program, one company file'],
+   'Shops, wholesalers, distributors and importers', 5, 0, 'cash', [], available=True,
+   includes=['invoicing', 'purchases', 'stock', 'pos', 'cashbook', 'payroll', 'claims', 'assets', 'tax', 'statements', 'management']),
+ P('production', 'Manufacturing', 'The whole system for a business that makes things.',
+   'Bills of materials, work orders and the shop floor, with the stock, purchasing, sales, payroll, cash, assets, tax and financial statements around them, costed on one set of books.',
+   ['Bills of materials, work orders, planning and quality control', 'Raw materials, finished goods and production costing', 'Quotes, invoices, purchases and suppliers', 'Cashbook, payroll, expense claims and fixed assets', 'Tax returns and financial statements', 'Management accounts, budgets and forecasts'],
+   'Factories, workshops, food producers and fabricators', 5, 0, 'gear', [], available=True,
+   includes=['invoicing', 'purchases', 'stock', 'manufacturing', 'cashbook', 'payroll', 'claims', 'assets', 'tax', 'statements', 'management']),
+ P('projects', 'Contractors & Projects', 'The whole system for a business that is paid job by job.',
+   'Quotes and job costing, purchases and materials, subcontractors and payroll, retentions-style billing, and the cash, assets, tax and financial statements behind them.',
+   ['Quote, win and cost every job', 'Materials, suppliers and stock for site and store', 'Invoices, customer receipts and unbilled work', 'Payroll, expense claims and cashbook', 'Contracts, insurance and licence register', 'Tax, fixed assets, statements and management accounts'],
+   'Builders, engineers, installers, mining and field-services contractors', 5, 0, 'trend', [], available=True,
+   includes=['invoicing', 'purchases', 'jobs', 'stock', 'cashbook', 'payroll', 'claims', 'assets', 'registers', 'tax', 'statements', 'management']),
+ P('services', 'Services & Professional Firms', 'The whole system for a business that sells time and expertise.',
+   'Invoicing and quotes, job and project costing, purchases, payroll, expense claims, cash and bank, and the contracts register, with tax, financial statements and management accounts.',
+   ['Quotes, invoices and collections', 'Cost and bill projects and engagements', 'Payroll, leave and expense claims', 'Cashbook and bank reconciliation', 'Contracts, insurance and licence register', 'Tax, financial statements and management accounts'],
+   'Consultants, agencies, clinics, schools, law and engineering firms', 5, 0, 'person', [], available=True,
+   includes=['invoicing', 'purchases', 'jobs', 'cashbook', 'payroll', 'claims', 'assets', 'registers', 'tax', 'statements', 'management']),
+ P('practices', 'Accounting & Audit Practices', 'The whole system for a firm that keeps other people\'s books.',
+   'Your clients, tasks and deadlines, your own fees and cash, and the tools you prepare client work with: financial statements, group consolidation, review and audit files, tax, company secretarial and management accounts.',
+   ['Clients, engagements, tasks and deadlines', 'Fee quotes, invoices and collections', 'Trial balance to financial statements, with notes and policies', 'Group consolidation, review and audit files', 'Tax workbench and company secretarial', 'Management accounts, budgets and forecasts'],
+   'Accounting, bookkeeping, audit and tax practices', 5, 0, 'users', [], available=True,
+   includes=['practice', 'invoicing', 'cashbook', 'payroll', 'claims', 'statements', 'consolidation', 'audit', 'tax', 'secretarial', 'registers', 'management']),
+]
+SOLD_ORDER = ['trading', 'production', 'projects', 'services', 'practices', 'erp']   # the shop shelf, in this order
+
 PRICES = {'statements': 75, 'payroll': 60, 'manufacturing': 60, 'audit': 50, 'pos': 45, 'management': 45, 'purchases': 40, 'stock': 40, 'consolidation': 40, 'tax': 40,
-          'invoicing': 35, 'assets': 35, 'secretarial': 30, 'practice': 30, 'cashbook': 25, 'jobs': 25, 'claims': 20, 'registers': 15, 'erp': 495, 'suite': 0}
+          'invoicing': 35, 'assets': 35, 'secretarial': 30, 'practice': 30, 'cashbook': 25, 'jobs': 25, 'claims': 20, 'registers': 15, 'erp': 495, 'suite': 0, 'trading': 0, 'production': 0, 'projects': 0, 'services': 0, 'practices': 0}
 def safe(name): return name.replace('&', 'and').replace(',', '').strip()
 
 # The promotion. 'pct' is the discount on every list price in PRICES; set it to 0 to end the promotion. Nothing else changes.
 PROMO = {'pct': 30, 'name': 'Launch offer'}
-FEATURED = ['invoicing', 'cashbook', 'registers', 'erp']   # the four on the home page until an admin ticks others (admin area, Products)
+FEATURED = ['trading', 'services', 'projects', 'erp']   # the four on the home page until an admin ticks others (admin area, Products)
 # Build your own system: the discount on the chosen modules grows with how many there are. [at least this many, percent off]
 # The basis of the books a buyer chooses at checkout. 'ifrs' covers full IFRS and IFRS for SMEs; 'usgaap' is built in
 # books/edition.js ("US GAAP as the basis of the books"). US_GAAP_ON_SALE takes it off the checkout if ever needed:
@@ -159,6 +191,7 @@ SUITE = {'min': 2, 'tiers': [[2, 10], [3, 15], [5, 20]]}
 BUNDLE_SAVING = 0.30    # the All-in-One always costs this much less than the tools bought one by one, at today's prices
 
 def build():
+    if not any(x['id']=='trading' for x in PRODUCTS): PRODUCTS.extend(SYSTEMS)
     pct = max(0, min(90, PROMO.get('pct') or 0))
     for p in PRODUCTS:
         p['list'] = PRICES[p['id']]; p['accent'] = ACCENT[p['id']]
@@ -167,8 +200,14 @@ def build():
         p['exe'] = 'AS-' + p['id'].capitalize() + '.exe'
         p['setup'] = safe(p['name']).replace(' ', '-') + '-Setup.exe'
         p['version'] = VERSION
-        p['kind'] = 'suite' if p['id'] == 'suite' else 'addon' if p['addonOf'] else 'tool'
-    tools = sum(p['price'] for p in PRODUCTS if p['id'] not in ('erp', 'suite')); tools_list = sum(p['list'] for p in PRODUCTS if p['id'] not in ('erp', 'suite'))
+        p['kind'] = 'suite' if p['id'] == 'suite' else 'system' if p.get('includes') else 'addon' if p['addonOf'] else 'tool'
+    by = {p['id']: p for p in PRODUCTS}
+    for p in PRODUCTS:   # a system costs 30% less than the tools it holds, bought one by one
+        if p.get('includes'):
+            p['list'] = int(sum(by[i]['list'] for i in p['includes']) * (1 - BUNDLE_SAVING)); p['price'] = max(15, int(sum(by[i]['price'] for i in p['includes']) * (1 - BUNDLE_SAVING)))
+            p['pages'] = []; p['modules'] = list(p['includes'])
+    TOOLS = [p for p in PRODUCTS if not p.get('includes') and p['id'] not in ('erp', 'suite')]
+    tools = sum(p['price'] for p in TOOLS); tools_list = sum(p['list'] for p in TOOLS)
     erp = next(p for p in PRODUCTS if p['id'] == 'erp')
     erp['price'] = min(erp['list'], int(tools * (1 - BUNDLE_SAVING)))   # follows the tools: whatever they cost today, the All-in-One is 30% less
     assert erp['list'] <= (1 - BUNDLE_SAVING) * tools_list + 0.01 and erp['price'] <= (1 - BUNDLE_SAVING) * tools + 0.01, 'the All-in-One must save 30% on the tools'
@@ -180,8 +219,12 @@ def build():
         for pg in p['pages']: owners.setdefault(pg, []).append(p['name'])
     for p in PRODUCTS: p['addons'] = [a['id'] for a in PRODUCTS if p['id'] in a['addonOf'] and a['status'] == 'available']
     # the Suite can hold every tool and add-on; which ones a buyer has is in their licence
-    next(p for p in PRODUCTS if p['id'] == 'suite')['addons'] = [a['id'] for a in PRODUCTS if a['id'] not in ('erp', 'suite') and a['status'] == 'available']
-    return {'store': STORE, 'common': COMMON, 'products': PRODUCTS, 'owners': owners, 'toolsTotal': tools, 'toolsList': tools_list}
+    next(p for p in PRODUCTS if p['id'] == 'suite')['addons'] = [a['id'] for a in TOOLS if a['status'] == 'available']
+    for p in PRODUCTS:
+        if p.get('includes'): p['addons'] = list(p['includes'])
+    for p in PRODUCTS:   # tools are building blocks now, not products on the shelf
+        p['sold'] = p['id'] in SOLD_ORDER
+    return {'store': STORE, 'common': COMMON, 'products': PRODUCTS, 'owners': owners, 'sold': SOLD_ORDER, 'toolsTotal': tools, 'toolsList': tools_list}
 
 if __name__ == '__main__':
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'catalog.json')

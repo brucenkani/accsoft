@@ -8,7 +8,9 @@ import catalog
 pid = sys.argv[1] if len(sys.argv) > 1 else 'invoicing'; shots = sys.argv[2] if len(sys.argv) > 2 else ''
 P = next(p for p in catalog.build()['products'] if p['id'] == pid); T = tempfile.mkdtemp()
 if P.get('addonOf'): sys.exit(pid + ' is an add-on: test the tool it works inside')
-ADDON = '' if pid == 'suite' else (P.get('addons') or [''])[0]; AD = next((p for p in catalog.build()['products'] if p['id'] == ADDON), None)
+SYS = bool(P.get('includes')); _by = {x['id']: x for x in catalog.build()['products']}
+_has = ','.join(_by[i]['pages'][0] for i in P.get('includes', [])[:3]); _not = ','.join(_by[t]['pages'][0] for t in ('manufacturing', 'pos', 'practice', 'audit') if t not in P.get('includes', []))
+ADDON = '' if (pid == 'suite' or SYS) else (P.get('addons') or [''])[0]; AD = next((p for p in catalog.build()['products'] if p['id'] == ADDON), None)
 json.dump(catalog.build(), open(os.path.join(API, 'catalog.json'), 'w'))
 class Mock(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -29,7 +31,7 @@ try:
     akey = ''
     if ADDON: akey = re.search(r'AS-[A-Z0-9]{5}(?:-[A-Z0-9]{5}){3}', urllib.request.urlopen('http://127.0.0.1:8794/order.php?reference=addon-test-1').read().decode()).group(0)
     home = os.path.join(T, 'home'); os.makedirs(home)
-    rc = subprocess.run(['xvfb-run', '-a', 'node', os.path.join(ROOT, 'store', 'test', 'desktop_test.js'), os.path.join(W, 'app'), home, key, P['name']], env=dict(os.environ, AFS_STORE_API='http://127.0.0.1:8794', SHOTS=shots, TOOL_ID=pid, MENU_MIN='3' if pid == 'suite' else '8', SUITE_HAS='inv,cashbook,payroll' if pid == 'suite' else '', SUITE_NOT='wo,shopfloor,fa,pos' if pid == 'suite' else '', HAS_PRACTICE='1' if pid in ('practice', 'erp') else '0', ADDON_KEY=akey, ADDON_NAME=(AD or {}).get('name', ''), ADDON_MENU='|'.join(g['label'] for g in (AD or {}).get('menu', [])), TOOL_MENU='' if pid in ('erp', 'suite') else '|'.join(['Home'] + [g['label'] for g in P['menu']] + ['Customise']), TAX_PAGE={'invoicing': 'inv.new', 'cashbook': 'bank.new', 'purchases': 'sinv.new', 'jobs': 'inv.new'}.get(pid, '')), timeout=420).returncode
+    rc = subprocess.run(['xvfb-run', '-a', 'node', os.path.join(ROOT, 'store', 'test', 'desktop_test.js'), os.path.join(W, 'app'), home, key, P['name']], env=dict(os.environ, AFS_STORE_API='http://127.0.0.1:8794', SHOTS=shots, TOOL_ID=pid, MENU_MIN='3' if (pid == 'suite' or SYS) else '8', SUITE_HAS=_has if SYS else 'inv,cashbook,payroll' if pid == 'suite' else '', SUITE_NOT=_not if SYS else 'wo,shopfloor,fa,pos' if pid == 'suite' else '', HAS_PRACTICE='1' if pid in ('practice', 'erp') else '0', ADDON_KEY=akey, ADDON_NAME=(AD or {}).get('name', ''), ADDON_MENU='|'.join(g['label'] for g in (AD or {}).get('menu', [])), TOOL_MENU='' if pid in ('erp', 'suite') else '|'.join(['Home'] + [g['label'] for g in P['menu']] + ['Customise']), TAX_PAGE={'invoicing': 'inv.new', 'cashbook': 'bank.new', 'purchases': 'sinv.new', 'jobs': 'inv.new'}.get(pid, '')), timeout=420).returncode
 finally:
     srv.terminate(); mock.shutdown(); shutil.rmtree(T, ignore_errors=True)
 sys.exit(rc)

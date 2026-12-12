@@ -5,7 +5,7 @@ order service address are in config.js. Until a key is set the checkout says so 
 import os, sys, json, shutil, html
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import catalog
-CAT = catalog.build(); ST = CAT['store']; PR = [p for p in CAT['products'] if p['kind'] != 'suite']; SUITE = next(p for p in CAT['products'] if p['kind'] == 'suite')
+CAT = catalog.build(); ST = CAT['store']; ALL = [p for p in CAT['products'] if p['kind'] != 'suite']; PR = [next(x for x in ALL if x['id'] == i) for i in CAT['sold']]; SUITE = next(p for p in CAT['products'] if p['kind'] == 'suite')
 e = html.escape
 money = lambda n: ST['symbol'] + format(int(n), ',')
 PROMO = ST.get('promo')
@@ -19,7 +19,7 @@ FONTS = ''   # fonts are served from the site itself (web/fonts, @font-face in s
 LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="#0F3D33"/><path d="M9 8v16M9 12h14M9 16h14M9 20h14" stroke="#E6F1E8" stroke-width="1.6" stroke-linecap="round"/><path d="M13 8v16" stroke="#F0766B" stroke-width="1.6" stroke-linecap="round"/></svg>'
 
 # cover colour and picture for every product card
-ACC = {p['id']: p['accent'] for p in PR}
+ACC = {p['id']: p['accent'] for p in ALL}
 IC = {'doc': '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>', 'bank': '<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',
       'archive': '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/>', 'cart': '<path d="M3 4h2l2.5 11h10L20 7H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/>',
       'box': '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>', 'cash': '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6.5 9.5v5M17.5 9.5v5"/>',
@@ -51,7 +51,7 @@ def page(title, desc, body, root='', script='', here=''):
 <nav aria-label="Main">{nav('shop', 'shop.html', 'Shop')}{nav('features', 'features.html', 'Features')}{nav('applied', 'applied.html', '<span class="lg">Applied </span>IFRS &amp; US GAAP')}<a class="btn sm" href="{root}portal.html"{' aria-current="page"' if here == 'portal' else ''}>Portal</a></nav></div></header>
 {body}
 <footer><div class="wrap"><div class="f-brand"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a><p>Offline accounting software for a one-off payment. No subscription, and your data stays on your own computer.</p></div>
-<div><b>Store</b><a href="{root}shop.html">Shop all products</a><a href="{root}build.html">Build your own system</a><a href="{root}product/erp.html">All-in-One ERP</a><a href="{root}features.html">Features</a><a href="{root}applied.html">Applied IFRS &amp; US GAAP</a></div>
+<div><b>Store</b><a href="{root}shop.html">Shop all products</a><a href="{root}product/erp.html">All-in-One ERP</a><a href="{root}features.html">Features</a><a href="{root}applied.html">Applied IFRS &amp; US GAAP</a></div>
 <div><b>Buying</b><a href="{root}features.html#how">How buying works</a><a href="{root}features.html#faq">Questions</a><a href="{root}portal.html">Portal</a><a href="{root}support.html">Support</a><a href="{root}refunds.html">Refund policy</a></div>
 <div><b>Contact</b><a href="mailto:{e(ST['email'])}">{e(ST['email'])}</a><span>A store of {e(ST['owner'])}</span></div></div>
 <div class="wrap f-low"><span>Prices are once-off, in US dollars. Payments are handled by Paystack.</span><span class="f-legal"><a href="{root}terms.html">Terms of use</a><a href="{root}licence.html">Licence terms</a><a href="{root}privacy.html">Privacy policy</a><a href="{root}cookies.html">Cookie policy</a></span></div></footer>
@@ -65,7 +65,7 @@ def card(p, root='', big=False):
     live = p['status'] == 'available'; acc = ACC.get(p['id'], '#0F3D33'); grp = next((g[1] for g in GROUPS if g[0] == p['stage']), 'everyday')
     art = (f'<img src="{root}shots/{p["id"]}.jpg" alt="" loading="lazy" width="1400" height="900">' if p['id'] in SHOTS else '<span class="glyph">' + icon(p['icon']) + '</span>')
     href = f'{root}product/{p["id"]}.html' if live else ''
-    addon = bool(p.get('addonOf')); hosts = [next(x['name'] for x in PR if x['id'] == h) for h in p.get('addonOf', [])]
+    addon = bool(p.get('addonOf')); hosts = [next(x['name'] for x in ALL if x['id'] == h) for h in p.get('addonOf', [])]
     label = ('Add-on' if addon else 'Everything included' if p['id'] == 'erp' else '') if live else 'Coming soon'
     cover = (f'<span class="tag">{label}</span>' if label else '') + f'<span class="cico">{icon(p["icon"])}</span>{art}'
     foot = (f'<a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a>' + (f'<a class="btn sm ghost" href="{root}demo/{p["id"]}/">Live demo</a>' if p.get('demo', True) else f'<a class="btn sm ghost" href="{href}">Details</a>') if live
@@ -88,7 +88,7 @@ I_SRV = SV('<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" w
 
 def stage():
     """The right side of the hero: a tool in a Windows window with no internet, and the same books on a phone."""
-    inv = next(p for p in PR if p['id'] == 'invoicing')
+    inv = next(p for p in ALL if p['id'] == 'invoicing')
     view = '<img src="shots/invoicing.jpg" alt="" width="1400" height="900">' if 'invoicing' in SHOTS else '<span class="glyph">' + icon('doc') + '</span>'
     rows = [('INV-0412', 'Harbour Supplies', '1,250.00', 'Paid'), ('INV-0413', 'Northfield Clinic', '860.00', 'Sent'), ('INV-0414', 'Atlas Builders', '4,975.50', 'Sent'), ('QUO-0098', 'Riverside Cafe', '312.00', 'Quote')]
     return f"""<div class="stage"><div class="scene" role="img" aria-label="{e(inv['name'])} running in a Windows window with no internet connection, and the same invoices on an Android phone">
@@ -107,34 +107,28 @@ def index():
 <section class="hero"><div class="wrap"><div class="hero-t">
 <h1><span>Offline Accounting Software.</span> <span>Yours, forever.</span></h1>
 <p class="lead">Offline accounting software you pay for once. No internet, no subscription, and your books stay on your own computer.</p>
-<div class="acts"><a class="btn" href="shop.html">Shop all {len(PR)} products</a><a class="btn ghost" href="features.html">See how it works</a></div>
+<div class="acts"><a class="btn" href="shop.html">See all {len(PR)} systems</a><a class="btn ghost" href="features.html">See how it works</a></div>
 <ul class="trust"><li>No subscription, ever</li><li>No account to create</li><li>Instant download, from {money(low)}</li></ul></div>
 {stage()}</div></section>
 
-<section class="blk shelf"><div class="wrap"><div class="shelf-h"><div><h2>Featured tools</h2><p class="sub">Each one stands alone, and each opens the same company file.</p></div><a class="more" href="shop.html">Shop all {len(PR)} products</a></div>
+<section class="blk shelf"><div class="wrap"><div class="shelf-h"><div><h2>A complete system for your kind of business</h2><p class="sub">Each one has the menus, screens and reports your business really uses, in one program on one set of books.</p></div><a class="more" href="shop.html">See all {len(PR)} systems</a></div>
 <div class="grid4" id="feat">{''.join(card(p) for p in feat)}{''.join(card(p).replace('<article class="pc', '<article hidden class="pc', 1) for p in PR if p['id'] not in FEATURED and p['status'] == 'available')}</div></div></section>"""
     # the four shown are the ones ticked in the admin area; the build's own four show until the answer arrives, and if it never does
     script = """<script>(function(){var C=window.STORE_CONFIG||{};if(!C.paystackKey||!window.fetch)return;fetch((C.api||'/api/')+'featured.php').then(function(r){return r.ok?r.json():null;}).then(function(j){if(!j||!j.featured||j.featured.length!==4)return;var g=document.getElementById('feat'),m={};g.querySelectorAll('.pc').forEach(function(c){m[c.dataset.id]=c;});if(!j.featured.every(function(id){return m[id];}))return;Object.keys(m).forEach(function(id){m[id].hidden=true;});j.featured.forEach(function(id){m[id].hidden=false;g.appendChild(m[id]);});}).catch(function(){});})();</script>"""
     return page(ST['name'] + ': offline accounting software, one-off payment, no subscription', 'Accounting Software is an online store for downloadable accounting tools sold once-off. The home page has a dark green hero showing a tool running offline in a Windows window beside the Android app, and four featured product cards with covers, prices and buy buttons.', body, script=script)
 
 def shop():
-    erp = next(p for p in PR if p['id'] == 'erp'); rest = [p for p in PR if p['id'] != 'erp']
-    tools = [p for p in rest if not p.get('addonOf')]; addons = [p for p in rest if p.get('addonOf')]
-    secs = [(k, l, [p for p in tools if p['stage'] == n]) for n, k, l in GROUPS] + [('addon', 'Add-ons', addons)]
-    secs = [x for x in secs if x[2]]
-    chips = '<button type="button" class="chip on" data-f="all" aria-pressed="true">All products</button>' + ''.join(f'<button type="button" class="chip" data-f="{k}" aria-pressed="false">{e(l)}<i>{len(L)}</i></button>' for k, l, L in secs)
+    erp = next(p for p in PR if p['id'] == 'erp'); sysl = [p for p in PR if p['id'] != 'erp']
     save = CAT['toolsList'] - erp['price']
-    groups = ''.join(f'<section class="grp" data-s="{k}" id="{k}"><div class="grp-h"><h2>{e(l)}</h2><p>{e(GROUP_SUB[k])}</p></div><div class="grid4">{"".join(card(p) for p in L)}</div></section>' for k, l, L in secs)
     body = f"""
-<section class="phead slim"><div class="wrap one"><div><h1>Shop</h1><p class="lead">{len(tools) + 1} tools and {len(addons)} add-ons. Each is a one-off purchase with a Windows installer, a licence key in your name and a live demo to try first.</p></div></div></section>
+<section class="phead slim"><div class="wrap one"><div><h1>Shop</h1><p class="lead">Pick the system that does what your business does. Each is a complete program with its own menus and screens: a one-off purchase with a Windows installer, a licence key in your name and a live demo to try first.</p></div></div></section>
 <section class="blk shelf"><div class="wrap">
-<div class="bundle"><div><span class="b-tag">Best value</span><h2>{e(erp['name'])}</h2><p>Every tool and every add-on in one program, on one ledger. Bought one by one at their original prices, the other {len(rest)} products come to {money(CAT['toolsList'])}.</p></div>
-<div class="b-buy"><div class="b-price">{was(erp)}<b>{money(erp['price'])}</b><span>once-off, you save {money(save)} ({round(100 * save / CAT['toolsList'])}%)</span></div><div class="b-acts"><a class="btn" href="checkout.html#erp">Buy the All-in-One</a><a class="btn ghost" href="demo/erp/">Live demo</a></div></div></div>
-<a class="byo" href="build.html"><span><b>Build your own system</b>Tick the tools you want and get them as one program. Save up to {max(t[1] for t in ST['suite']['tiers'])}% for combining.</span><span class="btn sm ghost">Start building</span></a>
-<div class="chips" role="group" aria-label="Show">{chips}</div>
-{groups}</div></section>"""
-    script = """<script>(function(){var cs=document.querySelectorAll('.chip'),gs=document.querySelectorAll('.grp');cs.forEach(function(c){c.addEventListener('click',function(){var f=c.dataset.f;cs.forEach(function(x){x.classList.toggle('on',x===c);x.setAttribute('aria-pressed',x===c);});gs.forEach(function(g){g.hidden=!(f==='all'||g.dataset.s===f);});});});})();</script>"""
-    return page('Shop | ' + ST['name'], 'The shop page of Accounting Software: an All-in-One bundle banner, then product cards for every downloadable accounting tool grouped under headings (everyday, trading, people and assets, reporting, practice, add-ons), each with a coloured cover, price and buy or live demo buttons.', body, script=script, here='shop')
+<div class="grp-h"><h2>Systems by kind of business</h2><p>{len(sysl)} systems, each with everything that kind of business needs.</p></div>
+<div class="grid4">{''.join(card(p) for p in sysl)}</div>
+<div class="bundle" style="margin-top:34px"><div><span class="b-tag">For every kind of business</span><h2>{e(erp['name'])}</h2><p>Every page of every system in one program, on one ledger, for a business that does a bit of everything.</p></div>
+<div class="b-buy"><div class="b-price">{was(erp)}<b>{money(erp['price'])}</b><span>once-off</span></div><div class="b-acts"><a class="btn" href="checkout.html#erp">Buy the All-in-One</a><a class="btn ghost" href="demo/erp/">Live demo</a></div></div></div>
+</div></section>"""
+    return page('Shop | ' + ST['name'], 'The shop page of Accounting Software: a complete accounting system for each kind of business (trading and retail, manufacturing, contractors, services, accounting practices) and the All-in-One ERP, each a once-off purchase.', body)
 
 def features():
     erp = next(p for p in PR if p['id'] == 'erp'); low = min(p['price'] for p in PR); save = CAT['toolsList'] - erp['price']
@@ -145,7 +139,7 @@ def features():
                 ('To open it', 'An account and a sign-in with the provider', 'No account with us at all'), ('To leave', 'An export, if the provider offers one', 'Your file, plus Excel, PDF and journal exports')]
     body = f"""
 <section class="fhero"><div class="wrap"><h1>Built to be owned, not rented.</h1>
-<p class="lead">Every tool in the store works the same way: it runs offline on your own computer, you pay for it once, and your records never leave your hands.</p>
+<p class="lead">Every system in the store works the same way: it runs offline on your own computer, you pay for it once, and your records never leave your hands.</p>
 <nav class="jump" aria-label="On this page"><a href="#ways">Where it runs</a><a href="#own">Your data</a><a href="#yours">Any country</a><a href="#price">Pricing</a><a href="#how">How buying works</a><a href="#faq">Questions</a></nav></div></section>
 
 <section class="blk" id="ways"><div class="wrap"><h2>One purchase, three ways to run it</h2><p class="sub">The same tool, wherever your team works. You choose, and you can change your mind.</p>
@@ -156,7 +150,7 @@ def features():
 <section class="blk dark" id="own"><div class="wrap"><h2>Your records stay yours</h2><p class="sub">Most accounting software keeps your books on somebody else's server and stops working when you stop paying. These tools do the opposite, on purpose.</p>
 <div class="cmp" role="table" aria-label="Online subscription software compared with Accounting Software"><div class="cmp-h" role="row"><span role="columnheader"></span><span role="columnheader">Online subscription software</span><span role="columnheader">{e(ST['name'])}</span></div>
 {''.join(f'<div class="cmp-r" role="row"><span role="rowheader">{e(a)}</span><span role="cell" data-l="Online subscription software">{e(b)}</span><span role="cell" data-l="{e(ST["name"])}">{e(c)}</span></div>' for a, b, c in cmp_rows)}</div>
-<ul class="own4"><li><b>One file, every tool</b>Each tool opens the same company file, so adding another later needs no retyping.</li><li><b>Backups are a file copy</b>Copy the company file to a USB drive or your own cloud folder.</li><li><b>We never see your books</b>{e(ST['name'])} knows who bought which tool. Nothing you record is sent to us.</li></ul></div></section>
+<ul class="own4"><li><b>One file, every system</b>Every system opens the same company file, so moving up to another later needs no retyping.</li><li><b>Backups are a file copy</b>Copy the company file to a USB drive or your own cloud folder.</li><li><b>We never see your books</b>{e(ST['name'])} knows who bought which tool. Nothing you record is sent to us.</li></ul></div></section>
 
 <section class="blk" id="yours"><div class="wrap"><h2>Made to fit where you are</h2><p class="sub">Nothing in the tools assumes a country. You shape the wording, the tax and the paperwork.</p>
 <div class="bento"><article class="b-wide"><h3>Drag-and-drop document designer</h3><p>Move the blocks and columns of your invoices, quotes and statements, rename the titles and add your own text. The preview changes as you drag.</p>{shot}</article>
@@ -166,13 +160,12 @@ def features():
 <article><span class="b-i">{icon('doc')}</span><h3>Your own fields</h3><p>Add the fields your business needs to records and documents.</p></article>
 <article><span class="b-i">{icon('archive')}</span><h3>Your numbering and look</h3><p>Your own document numbers, logo, colour and terms.</p><div class="sw"><i style="background:#1B4DB1"></i><i style="background:#0E7C66"></i><i style="background:#B3541E"></i><i style="background:#8E2F5C"></i><i style="background:#37474F"></i></div></article></div></div></section>
 
-<section class="blk tinted" id="price"><div class="wrap"><h2>Buy one tool, or the whole system</h2><p class="sub">Every price is paid once. There are no monthly, yearly or per-user fees.</p>
-<div class="plans"><div class="plan"><h3>One tool at a time</h3><div class="price">From {money(low)}{(' <s>' + money(min(p['list'] for p in PR)) + '</s>') if PROMO else ''}</div><p>Buy only what you need today. Each tool saves the same company file, so the next one picks up where you are.</p><ul><li>Windows installer and licence key</li><li>Up to three computers and your own server</li><li>Add-ons when you want more</li></ul><a class="btn ghost" href="shop.html">Shop the tools</a></div>
-<div class="plan"><h3>Build your own system</h3><div class="price">Up to {max(t[1] for t in ST['suite']['tiers'])}% off</div><p>Tick the tools you want and get them as one program, on one set of books. The discount grows with the number you combine.</p><ul><li>One program, only your tools</li><li>{', '.join(f'{t[1]}% for {t[0]}+' for t in ST['suite']['tiers'])}</li><li>Add more later, nothing reinstalled</li></ul><a class="btn ghost" href="build.html">Start building</a></div>
-<div class="plan main"><h3>{e(erp['name'])}</h3><div class="price">{money(erp['price'])} {was(erp)}</div><p>Every tool and every add-on in one program. Bought one by one at their original prices they come to {money(CAT['toolsList'])}, so you save {money(save)}.</p><ul><li>All {len(PR) - 1} tools and add-ons included</li><li>One ledger across the whole business</li><li>Opens the files of any single tool</li></ul><a class="btn" href="product/erp.html">See the All-in-One</a></div></div></div></section>
+<section class="blk tinted" id="price"><div class="wrap"><h2>One system for your kind of business</h2><p class="sub">Every price is paid once. There are no monthly, yearly or per-user fees.</p>
+<div class="plans"><div class="plan"><h3>A system for your business</h3><div class="price">From {money(min(p['price'] for p in PR))}</div><p>Trading and retail, manufacturing, contractors and projects, services, or an accounting practice: the screens, reports and tools that kind of business uses, in one program.</p><a class="btn ghost" href="shop.html">See the systems</a></div>
+<div class="plan main"><h3>{e(erp['name'])}</h3><div class="price">{money(erp['price'])} {was(erp)}</div><p>Every page of every system in one program, for a business that does it all.</p><a class="btn" href="product/erp.html">See the All-in-One</a></div></div></div></section>
 
 <section class="blk" id="how"><div class="wrap"><h2>How buying works</h2><p class="sub">Four steps, a few minutes.</p>
-<ol class="steps"><li><b>Try the live demo</b><span>Tools open in your browser with a sample company, before you pay anything.</span></li><li><b>Pay once with Paystack</b><span>Card or bank payment. Tell us the name the licence is for.</span></li><li><b>Download the installer</b><span>Your download link and licence key arrive by email and on the confirmation page.</span></li><li><b>Activate and keep it</b><span>Enter the key once. The tool is yours, with no renewals.</span></li></ol></div></section>
+<ol class="steps"><li><b>Try the live demo</b><span>Systems open in your browser with a sample company, before you pay anything.</span></li><li><b>Pay once with Paystack</b><span>Card or bank payment. Tell us the name the licence is for.</span></li><li><b>Download the installer</b><span>Your download link and licence key arrive by email and on the confirmation page.</span></li><li><b>Activate and keep it</b><span>Enter the key once. The tool is yours, with no renewals.</span></li></ol></div></section>
 
 <section class="blk tinted" id="faq"><div class="wrap faq"><div><h2>Questions</h2><p class="sub" style="margin-bottom:20px">Not answered here? Write to {e(ST['email'])}.</p><a class="btn ghost" href="portal.html">Open the portal</a></div><div>
 <details><summary>Is it really one payment?</summary><p>Yes. You pay once for the version you download and keep using it. There is no monthly or yearly fee.</p></details>
@@ -181,17 +174,17 @@ def features():
 <details><summary>Will it suit my country?</summary><p>The tools are not tied to any country. You set the currency, what your sales tax is called and its rates, and your document and report layouts.</p></details>
 <details><summary>IFRS or US GAAP?</summary><p>Either. You choose the basis of your books at checkout: IFRS (full IFRS or IFRS for SMEs) or US GAAP. The tool you download is set up for that basis, with its own statement layouts, measurement rules, accounting policies, notes and accountant's reports. Every tool has a live demo for each basis.</p></details>
 <details><summary>Do I get the source code?</summary><p>No. You download a Windows installer. The source code is not part of the purchase.</p></details>
-<details><summary>What if I buy one tool and later want the whole system?</summary><p>Every tool saves the same kind of company file. The All-in-One ERP opens it as it is.</p></details>
+<details><summary>What if my business grows into another system?</summary><p>Every system saves the same kind of company file, so the All-in-One ERP opens it as it is.</p></details>
 <details><summary>What is an add-on?</summary><p>An add-on is extra pages that switch on inside a tool you already have, on the same company file. You buy it, enter its key under Licence in that tool, and it appears in the menu. There is nothing more to install. The All-in-One ERP includes every add-on.</p></details>
 <details><summary>How do I get help?</summary><p>Open the <a href="portal.html">Portal</a> with your licence key to see your products and report a problem, or use the <a href="support.html">Support page</a>. We reply by email. There is no account to create.</p></details>
 <details><summary>What do I need?</summary><p>A computer with Windows 10 or 11. To share a tool with colleagues you need one computer or server that stays on, and for access from outside the office, your own domain or subdomain.</p></details></div></div></section>
 
-<section class="fend"><div class="wrap"><h2>Pay once. Keep it for good.</h2><div class="acts"><a class="btn" href="shop.html">Shop all {len(PR)} products</a><a class="btn ghost" href="product/erp.html">See the All-in-One</a></div></div></section>"""
+<section class="fend"><div class="wrap"><h2>Pay once. Keep it for good.</h2><div class="acts"><a class="btn" href="shop.html">See all {len(PR)} systems</a><a class="btn ghost" href="product/erp.html">See the All-in-One</a></div></div></section>"""
     return page('Features | ' + ST['name'], 'The features page of Accounting Software: a dark green header, three illustrated ways to run a tool (offline on Windows, on your own server, on the Android app), a comparison with online subscription software, any-country tiles with the document designer, pricing, four buying steps and common questions.', body, here='features')
 
 def product(p):
     feats = ''.join(f'<li>{e(f)}</li>' for f in p['features'])
-    addon = bool(p.get('addonOf')); hosts = [next(x['name'] for x in PR if x['id'] == h) for h in p.get('addonOf', [])]
+    addon = bool(p.get('addonOf')); hosts = [next(x['name'] for x in ALL if x['id'] == h) for h in p.get('addonOf', [])]
     demo_btn = f'<a class="btn ghost" href="../demo/{p["id"]}/">Try the live demo</a>' if p.get('demo', True) else ''
     if p.get('demo', True) and (catalog.US_DEMOS is None or p['id'] in catalog.US_DEMOS) and any(b['id'] == 'usgaap' and b['onSale'] for b in ST['bases']): demo_btn += f'<a class="btn ghost" href="../demo/{p["id"]}/?basis=usgaap">Live demo: US GAAP</a>'
     first_li = ('An add-on: its key switches it on inside ' + e(_join(hosts))) if addon else 'Windows installer and licence key by email'
@@ -200,6 +193,7 @@ def product(p):
     shot = (f'''<section class="blk"><div class="wrap"><div class="shot"><div class="bar"><i></i><i></i><i></i><span style="margin-left:8px">{e(p['name'])}</span></div><img src="../shots/{p['id']}.jpg" alt="The home screen of {e(p['name'])} with a sample company" width="1400" height="900" loading="lazy"></div>
 <p style="margin-top:14px;color:var(--mute);font-size:.94rem">The sample company shown is made up. {demo_line}</p></div></section>''') if p['id'] in SHOTS else ''
     design = f'<div class="shot" style="margin-top:30px"><div class="bar"><i></i><i></i><i></i><span style="margin-left:8px">Document designer</span></div><img src="../shots/{p["id"]}_design.jpg" alt="The document designer: a list of blocks and columns to drag, beside a live preview of an invoice" width="1440" height="1000" loading="lazy"></div>' if p['id'] in DESIGN else ''
+    inside = ('<section class="blk tinted"><div class="wrap"><h2>What is inside</h2><p class="sub">The parts of the system, all on one set of books.</p><div class="tls">' + ''.join(f'<span class="tl"><span class="pk-i" style="--acc:{x["accent"]}">{icon(x["icon"])}</span><span><b>{e(x["name"])}</b><small>{e(x["tagline"])}</small></span></span>' for x in ALL if x['id'] in p.get('includes', [])) + '</div></div></section>') if p.get('includes') else ''
     body = f'''
 <section class="phead"><div class="wrap"><div><div class="crumb"><a href="../shop.html">Shop</a></div><h1>{e(p['name'])}</h1><p class="lead">{e(p['blurb'])}</p>
 <p style="margin-top:14px;color:var(--mute)">For: {e(p['audience'].lower())}.</p>{addon_note}</div>
@@ -207,10 +201,10 @@ def product(p):
 <a class="btn" href="../checkout.html#{p['id']}">Buy {e(p['name'].split(',')[0])}</a>{demo_btn}
 <ul><li>{first_li}</li><li>Works offline on Windows 10 and 11</li><li>Share it on your own server, with the Android app</li><li>Licensed to you or your organisation only</li><li>Your data stays on your computer</li></ul></div></div></section>
 {shot}
-<section class="blk"><div class="wrap"><h2>What it does</h2><ul class="feat" style="margin-top:24px">{feats}</ul></div></section>
+{inside}<section class="blk"><div class="wrap"><h2>What it does</h2><ul class="feat" style="margin-top:24px">{feats}</ul></div></section>
 <section class="blk"><div class="wrap"><h2>Made to fit where you are</h2><p class="sub">Nothing in it assumes a country.</p>
 <ul class="feat"><li>Your currency, and what your sales tax is called</li><li>As many tax rates as your country has</li><li>Drag-and-drop document designer: blocks, columns, titles, your own text</li><li>Drag-and-drop report builder with your own columns and grouping</li><li>Your own fields on records and documents</li><li>Your own numbering, logo, colour and terms</li></ul>{design}
-<p class="note" style="margin-top:28px">Opens in every other tool from {e(ST['name'])}, and in the All-in-One ERP. Start here and grow without retyping.</p></div></section>'''
+<p class="note" style="margin-top:28px">Opens in every other system from {e(ST['name'])}, and in the All-in-One ERP. Start here and grow without retyping.</p></div></section>'''
     return page(p['name'] + ' | ' + ST['name'], f"{p['name']} from Accounting Software: {p['tagline']} A once-off Windows download that works offline. The page shows what the tool does, a screenshot, a live demo link and a buy box.", body, root='../')
 
 def suite_data():
@@ -222,7 +216,7 @@ def build():
     rest = [p for p in PR if p['id'] != 'erp' and p['status'] == 'available']; tools = [p for p in rest if not p.get('addonOf')]; addons = [p for p in rest if p.get('addonOf')]
     secs = [(l, [p for p in tools if p['stage'] == n]) for n, k, l in GROUPS] + [('Add-ons', addons)]
     def row(p):
-        hosts = ', '.join(next(x['name'] for x in PR if x['id'] == h) for h in p.get('addonOf', []))
+        hosts = ', '.join(next(x['name'] for x in ALL if x['id'] == h) for h in p.get('addonOf', []))
         return (f'<label class="pick" data-id="{p["id"]}"><input type="checkbox" value="{p["id"]}"><span class="pk-i" style="--acc:{p["accent"]}">{icon(p["icon"])}</span>'
                 f'<span class="pk-t"><b>{e(p["name"])}</b><small>{e("Works inside " + hosts) if hosts else e(p["tagline"])}</small></span><span class="pk-p">{was(p)}<b>{money(p["price"])}</b></span></label>')
     groups = ''.join(f'<h2>{e(l)}</h2><div class="picks">{"".join(row(p) for p in L)}</div>' for l, L in secs if L)
@@ -526,7 +520,7 @@ def main(out, shots=None):
     if shots:
         for p in PR:
             if os.path.exists(os.path.join(shots, p['id'] + '_dash.png')): SHOTS.add(p['id'])
-    w('store.js', STORE_JS); w('index.html', index()); w('shop.html', shop()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('support.html', support()); w('portal.html', portal()); w('build.html', build())
+    w('store.js', STORE_JS); w('index.html', index()); w('shop.html', shop()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('support.html', support()); w('portal.html', portal())
     for k, _ in LG.PAGES: w(k + '.html', legal_page(k))
     fd = os.path.join(out, 'fonts'); shutil.rmtree(fd, ignore_errors=True); shutil.copytree(os.path.join(HERE, 'web', 'fonts'), fd)
     w(AP['index'], guide_index()); os.makedirs(os.path.join(out, AP['dir']), exist_ok=True)

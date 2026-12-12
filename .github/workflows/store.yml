@@ -49,7 +49,7 @@ jobs:
       - id: c
         run: |
           python3 store/catalog.py
-          echo "ids=$(python3 -c "import json;print(json.dumps([p['id'] for p in json.load(open('store/catalog.json'))['products'] if p['status']=='available' and p['kind'] in ('tool','suite')]))")" >> "$GITHUB_OUTPUT"
+          echo "ids=$(python3 -c "import json;print(json.dumps([p['id'] for p in json.load(open('store/catalog.json'))['products'] if p['status']=='available' and p.get('sold')]))")" >> "$GITHUB_OUTPUT"
 
   test:
     name: Tests
@@ -88,7 +88,7 @@ jobs:
           unzip -q -o desk/dl/el.zip -d desk/elin
       - name: "Desktop: first run, activation, offline"
         run: |
-          for id in $(python3 -c "import json;print(' '.join(p['id'] for p in json.load(open('store/catalog.json'))['products'] if p['status']=='available' and p['kind'] in ('tool','suite')))"); do
+          for id in $(python3 -c "import json;print(' '.join(p['id'] for p in json.load(open('store/catalog.json'))['products'] if p['status']=='available' and p.get('sold')))"); do
             echo "== $id"; python3 store/test/desktop_test.py $id
           done
       - uses: actions/upload-artifact@v4

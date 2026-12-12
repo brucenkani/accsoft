@@ -255,13 +255,13 @@ if ($p === 'ticket') {
 }
 
 if ($p === 'products') {
-    if ($POST) { $pick = array_values(array_filter(array_map('strval', (array)($_POST['feat'] ?? [])), fn($id) => ($x = product($id)) && ($x['status'] ?? '') === 'available'));
+    if ($POST) { $pick = array_values(array_filter(array_map('strval', (array)($_POST['feat'] ?? [])), fn($id) => ($x = product($id)) && ($x['status'] ?? '') === 'available' && !empty($x['sold'])));
         $pick = array_values(array_filter(array_column(catalog()['products'] ?? [], 'id'), fn($id) => in_array($id, $pick, true)));   // in shop order
         if (count($pick) !== 4) oops('Products', 'Tick exactly four products to feature. You ticked ' . count($pick) . '.', $A);
         run('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', ['featured', implode(',', $pick)]); audit($A, 'featured products changed', implode(', ', $pick)); go('?p=products', 'The home page now features those four products.'); }
     $feat = featured();
     $cat = catalog(); $promo = $cat['store']['promo'] ?? null; $dir = rtrim((string)cfg('installers'), '/'); $rows = '';
-    foreach ($cat['products'] ?? [] as $pr) { $f = $dir . '/' . $pr['id'] . '/' . $pr['setup']; $addon = !empty($pr['addonOf']); $sold = (int)one('SELECT COUNT(*) c FROM orders WHERE product = ?', [$pr['id']])['c'];
+    foreach ($cat['products'] ?? [] as $pr) { if (empty($pr['sold'])) continue; $f = $dir . '/' . $pr['id'] . '/' . $pr['setup']; $addon = !empty($pr['addonOf']); $sold = (int)one('SELECT COUNT(*) c FROM orders WHERE product = ?', [$pr['id']])['c'];
         $inst = $addon ? '<span class="muted">Add-on, nothing to download</span>' : (is_file($f) ? '<span class="pill ok">On the server</span> <span class="muted">' . number_format(filesize($f) / 1048576, 1) . ' MB, ' . gmdate('j M Y', filemtime($f)) . '</span>' : '<span class="pill bad">Missing</span> <span class="muted">expected at ' . h($pr['id'] . '/' . $pr['setup']) . '</span>');
         $c = charge($pr); if ($pr['id'] === 'suite') { $rows .= '<tr><td></td><td>' . h($pr['name']) . '<br><span class="muted">version ' . h($pr['version'] ?? '') . ', priced from its modules</span></td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n">' . $sold . '</td><td>' . $inst . '</td></tr>'; continue; }
         $rows .= '<tr><td style="text-align:center"><input type="checkbox" name="feat[]" value="' . h($pr['id']) . '" aria-label="Feature ' . h($pr['name']) . '"' . (in_array($pr['id'], $feat, true) ? ' checked' : '') . '></td><td>' . h($pr['name']) . '<br><span class="muted">version ' . h($pr['version'] ?? '') . '</span></td><td class="n">$' . (int)($pr['list'] ?? $pr['price']) . '</td><td class="n">$' . (int)$pr['price'] . '</td><td class="n">' . h($c['currency']) . ' ' . number_format($c['minor'] / 100, 0) . '</td><td class="n">' . $sold . '</td><td>' . $inst . '</td></tr>'; }

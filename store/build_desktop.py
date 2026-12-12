@@ -101,7 +101,7 @@ def app(p, W):
     pk = json.loads(rd(os.path.join(A, 'package.json')))
     pk.update(name='accsoft-' + p['id'], productName=safe, version=p['version'], description=p['tagline'], author=ST['name'])
     wr(os.path.join(A, 'package.json'), json.dumps(pk, indent=2))
-    wr(os.path.join(A, 'edition.json'), json.dumps({'id': p['id'], 'name': p['name'], 'appName': safe, 'version': p['version'], 'addons': p.get('addons', []),
+    wr(os.path.join(A, 'edition.json'), json.dumps({'id': p['id'], 'name': p['name'], 'appName': safe, 'version': p['version'], 'addons': p.get('addons', []), 'system': bool(p.get('includes')),
         'store': {'name': ST['name'], 'url': ST['url'], 'domain': ST['domain'], 'api': os.environ.get('STORE_API', ST['url'] + '/api')},
         }, indent=1))
     # the keys are part of the code, not of a settings file that could be swapped

@@ -56,7 +56,7 @@ function setting(string $k) {
     return (isset($s[$k]) && $s[$k] !== '') ? $s[$k] : cfg($k);
 }
 function featured(): array {
-    $ok = fn($id) => ($p = product((string)$id)) && ($p['status'] ?? '') === 'available' && $id !== 'suite';
+    $ok = fn($id) => ($p = product((string)$id)) && ($p['status'] ?? '') === 'available' && !empty($p['sold']);
     $set = array_values(array_filter(explode(',', (string)(setting('featured') ?? '')), $ok));
     return count($set) === 4 ? $set : array_values(array_filter(catalog()['store']['featured'] ?? [], $ok));
 }
@@ -160,7 +160,7 @@ function licence_for(array $o, string $device, string $deviceName): string {
     $p = product($o['product']);
     $json = json_encode(['v' => 1, 'product' => $o['product'], 'planName' => $p['name'] ?? $o['product'], 'status' => 'active', 'until' => 0, 'offline' => true,
         'device' => $device, 'deviceName' => mb_substr($deviceName, 0, 60), 'name' => $o['name'], 'email' => $o['email'], 'order' => $o['reference'], 'iat' => time(),
-        'site' => cfg('site'), 'basis' => basis_of($o['basis'] ?? '')] + ($o['product'] === 'suite' ? ['modules' => order_modules($o)] : []), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        'site' => cfg('site'), 'basis' => basis_of($o['basis'] ?? '')] + ($o['product'] === 'suite' ? ['modules' => order_modules($o)] : (!empty($p['includes']) ? ['modules' => array_values($p['includes'])] : [])), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     return b64u($json) . '.' . b64u(sodium_crypto_sign_detached($json, licence_sk()));
 }
 /* The key that signs licences. Set licence_secret_key in the config, or leave it empty and the service makes one the
@@ -200,7 +200,7 @@ function fulfil(array $t): array {
     $q = $d->prepare('SELECT * FROM orders WHERE reference = ?'); $q->execute([$ref]); $o = $q->fetch();
     if (!$o) {
         $m = $t['metadata'] ?? []; if (is_string($m)) $m = json_decode($m, true) ?: [];
-        $p = product((string)($m['product'] ?? '')); if (!$p || ($p['status'] ?? '') !== 'available') fail(400, 'This payment does not name a tool that is on sale.');
+        $p = product((string)($m['product'] ?? '')); if (!$p || ($p['status'] ?? '') !== 'available' || (empty($p['sold']) && !cfg('sell_every_product'))) fail(400, 'This payment does not name a system that is on sale.');
         $mods = ''; $parent = null;
         if ($p['id'] === 'suite') {   // the price is worked out here from the modules; nothing the browser says about it is trusted
             $ids = suite_modules((string)($m['modules'] ?? ''));

@@ -10,9 +10,9 @@
   "reg": "",
   "address": "",
   "featured": [
-   "invoicing",
-   "cashbook",
-   "registers",
+   "trading",
+   "services",
+   "projects",
    "erp"
   ],
   "bases": [
@@ -167,6 +167,7 @@
    "mode": "",
    "addonOf": [],
    "demo": true,
+   "includes": [],
    "status": "available",
    "list": 35,
    "appName": "Invoicing and Quotes",
@@ -176,7 +177,8 @@
    "kind": "tool",
    "addons": [
     "tax"
-   ]
+   ],
+   "sold": false
   },
   {
    "id": "cashbook",
@@ -276,6 +278,7 @@
    "mode": "",
    "addonOf": [],
    "demo": true,
+   "includes": [],
    "status": "available",
    "list": 25,
    "appName": "Cashbook and Bank Reconciliation",
@@ -285,7 +288,8 @@
    "kind": "tool",
    "addons": [
     "tax"
-   ]
+   ],
+   "sold": false
   },
   {
    "id": "registers",
@@ -325,6 +329,7 @@
    "mode": "",
    "addonOf": [],
    "demo": true,
+   "includes": [],
    "status": "available",
    "list": 15,
    "appName": "Contracts Insurance and Licences Register",
@@ -332,7 +337,8 @@
    "setup": "Contracts-Insurance-and-Licences-Register-Setup.exe",
    "version": "1.0.0",
    "kind": "tool",
-   "addons": []
+   "addons": [],
+   "sold": false
   },
   {
    "id": "purchases",
@@ -462,6 +468,7 @@
    "mode": "",
    "addonOf": [],
    "demo": true,
+   "includes": [],
    "status": "available",
    "list": 40,
    "appName": "Purchases and Suppliers",
@@ -471,7 +478,8 @@
    "kind": "tool",
    "addons": [
     "tax"
-   ]
+   ],
+   "sold": false
   },
   {
    "id": "stock",
@@ -558,6 +566,7 @@
    "mode": "",
    "addonOf": [],
    "demo": true,
+   "includes": [],
    "status": "available",
    "list": 40,
    "appName": "Stock and Warehouse",
@@ -565,7 +574,8 @@
    "setup": "Stock-and-Warehouse-Setup.exe",
    "version": "1.0.0",
    "kind": "tool",
-   "addons": []
+   "addons": [],
+   "sold": false
   },
   {
    "id": "pos",
@@ -665,6 +675,7 @@
    "mode": "",
    "addonOf": [],
    "demo": true,
+   "includes": [],
    "status": "available",
    "list": 45,
    "appName": "Point of Sale",
@@ -672,7 +683,8 @@
    "setup": "Point-of-Sale-Setup.exe",
    "version": "1.0.0",
    "kind": "tool",
-   "addons": []
+   "addons": [],
+   "sold": false
   },
   {
    "id": "manufacturing",
@@ -800,6 +812,7 @@
    "mode": "",
    "addonOf": [],
    "demo": true,
+   "includes": [],
    "status": "available",
    "list": 60,
    "appName": "Manufacturing",
@@ -807,7 +820,8 @@
    "setup": "Manufacturing-Setup.exe",
    "version": "1.0.0",
    "kind": "tool",
-   "addons": []
+   "addons": [],
+   "sold": false
   },
   {
    "id": "payroll",
@@ -898,6 +912,7 @@
    "mode": "",
    "addonOf": [],
    "demo": true,
+   "includes": [],
    "status": "available",
    "list": 60,
    "appName": "Payroll and Leave",
@@ -905,7 +920,8 @@
    "setup": "Payroll-and-Leave-Setup.exe",
    "version": "1.0.0",
    "kind": "tool",
-   "addons": []
+   "addons": [],
+   "sold": false
   },
   {
    "id": "claims",
@@ -983,6 +999,7 @@
    "mode": "",
    "addonOf": [],
    "demo": true,
+   "includes": [],
    "status": "available",
    "list": 20,
    "appName": "Expense Claims and Approvals",
@@ -990,7 +1007,8 @@
    "setup": "Expense-Claims-and-Approvals-Setup.exe",
    "version": "1.0.0",
    "kind": "tool",
-   "addons": []
+   "addons": [],
+   "sold": false
   },
   {
    "id": "assets",
@@ -1084,6 +1102,7 @@
    "mode": "",
    "addonOf": [],
    "demo": true,
+   "includes": [],
    "status": "available",
    "list": 35,
    "appName": "Asset Register",
@@ -1091,7 +1110,8 @@
    "setup": "Asset-Register-Setup.exe",
    "version": "1.0.0",
    "kind": "tool",
-   "addons": []
+   "addons": [],
+   "sold": false
   },
   {
    "id": "jobs",
@@ -1186,6 +1206,7 @@
    "mode": "",
    "addonOf": [],
    "demo": true,
+   "includes": [],
    "status": "available",
    "list": 25,
    "appName": "Job Costing",
@@ -1193,7 +1214,8 @@
    "setup": "Job-Costing-Setup.exe",
    "version": "1.0.0",
    "kind": "tool",
-   "addons": []
+   "addons": [],
+   "sold": false
   },
   {
    "id": "statements",
@@ -1284,6 +1306,7 @@
    "mode": "report",
    "addonOf": [],
    "demo": true,
+   "includes": [],
    "status": "available",
    "list": 75,
    "appName": "Financial Statements Builder",
@@ -1294,7 +1317,8 @@
    "addons": [
     "consolidation",
     "audit"
-   ]
+   ],
+   "sold": false
   },
   {
    "id": "consolidation",
@@ -1344,6 +1368,7 @@
     "statements"
    ],
    "demo": true,
+   "includes": [],
    "status": "available",
    "list": 40,
    "appName": "Group Consolidation",
@@ -1351,7 +1376,8 @@
    "setup": "Group-Consolidation-Setup.exe",
    "version": "1.0.0",
    "kind": "addon",
-   "addons": []
+   "addons": [],
+   "sold": false
   },
   {
    "id": "management",
@@ -1451,6 +1477,7 @@
    "mode": "report",
    "addonOf": [],
    "demo": true,
+   "includes": [],
    "status": "available",
    "list": 45,
    "appName": "Management Accounts and Planning",
@@ -1458,7 +1485,8 @@
    "setup": "Management-Accounts-and-Planning-Setup.exe",
    "version": "1.0.0",
    "kind": "tool",
-   "addons": []
+   "addons": [],
+   "sold": false
   },
   {
    "id": "tax",
@@ -1542,6 +1570,7 @@
     "cashbook"
    ],
    "demo": true,
+   "includes": [],
    "status": "available",
    "list": 40,
    "appName": "Tax Workbench",
@@ -1549,7 +1578,8 @@
    "setup": "Tax-Workbench-Setup.exe",
    "version": "1.0.0",
    "kind": "addon",
-   "addons": []
+   "addons": [],
+   "sold": false
   },
   {
    "id": "audit",
@@ -1605,6 +1635,7 @@
     "statements"
    ],
    "demo": true,
+   "includes": [],
    "status": "available",
    "list": 50,
    "appName": "Review and Audit File",
@@ -1612,7 +1643,8 @@
    "setup": "Review-and-Audit-File-Setup.exe",
    "version": "1.0.0",
    "kind": "addon",
-   "addons": []
+   "addons": [],
+   "sold": false
   },
   {
    "id": "secretarial",
@@ -1651,6 +1683,7 @@
    "mode": "report",
    "addonOf": [],
    "demo": true,
+   "includes": [],
    "status": "available",
    "list": 30,
    "appName": "Company Secretarial",
@@ -1658,7 +1691,8 @@
    "setup": "Company-Secretarial-Setup.exe",
    "version": "1.0.0",
    "kind": "tool",
-   "addons": []
+   "addons": [],
+   "sold": false
   },
   {
    "id": "practice",
@@ -1749,6 +1783,7 @@
    "mode": "",
    "addonOf": [],
    "demo": false,
+   "includes": [],
    "status": "available",
    "list": 30,
    "appName": "Practice Manager",
@@ -1756,7 +1791,8 @@
    "setup": "Practice-Manager-Setup.exe",
    "version": "1.0.0",
    "kind": "tool",
-   "addons": []
+   "addons": [],
+   "sold": false
   },
   {
    "id": "erp",
@@ -1783,6 +1819,7 @@
    "mode": "",
    "addonOf": [],
    "demo": true,
+   "includes": [],
    "status": "available",
    "list": 495,
    "appName": "All-in-One ERP",
@@ -1790,7 +1827,8 @@
    "setup": "All-in-One-ERP-Setup.exe",
    "version": "1.0.0",
    "kind": "tool",
-   "addons": []
+   "addons": [],
+   "sold": true
   },
   {
    "id": "suite",
@@ -1817,6 +1855,7 @@
    "mode": "",
    "addonOf": [],
    "demo": false,
+   "includes": [],
    "status": "available",
    "list": 0,
    "appName": "Accounting Software Suite",
@@ -1843,7 +1882,389 @@
     "audit",
     "secretarial",
     "practice"
-   ]
+   ],
+   "sold": false
+  },
+  {
+   "id": "trading",
+   "name": "Trading & Retail",
+   "tagline": "The whole system for a shop, wholesaler or distributor.",
+   "blurb": "Quotes and invoices, purchases and suppliers, stock in every warehouse, a till that works offline, cash and bank, payroll and expense claims, assets, tax and financial statements, all on one set of books.",
+   "features": [
+    "Sell by invoice or at the till, online or offline",
+    "Buy, receive and pay suppliers; stock by warehouse and bin",
+    "Cashbook, bank reconciliation, payroll and expense claims",
+    "Fixed assets, tax returns and financial statements",
+    "Management accounts, budgets and forecasts",
+    "Opens in one program, one company file"
+   ],
+   "audience": "Shops, wholesalers, distributors and importers",
+   "stage": 5,
+   "price": 223,
+   "icon": "cash",
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "accent": "#0F3D33",
+   "ops": [],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "includes": [
+    "invoicing",
+    "purchases",
+    "stock",
+    "pos",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "status": "available",
+   "list": 322,
+   "appName": "Trading and Retail",
+   "exe": "AS-Trading.exe",
+   "setup": "Trading-and-Retail-Setup.exe",
+   "version": "1.0.0",
+   "kind": "system",
+   "modules": [
+    "invoicing",
+    "purchases",
+    "stock",
+    "pos",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "addons": [
+    "invoicing",
+    "purchases",
+    "stock",
+    "pos",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "sold": true
+  },
+  {
+   "id": "production",
+   "name": "Manufacturing",
+   "tagline": "The whole system for a business that makes things.",
+   "blurb": "Bills of materials, work orders and the shop floor, with the stock, purchasing, sales, payroll, cash, assets, tax and financial statements around them, costed on one set of books.",
+   "features": [
+    "Bills of materials, work orders, planning and quality control",
+    "Raw materials, finished goods and production costing",
+    "Quotes, invoices, purchases and suppliers",
+    "Cashbook, payroll, expense claims and fixed assets",
+    "Tax returns and financial statements",
+    "Management accounts, budgets and forecasts"
+   ],
+   "audience": "Factories, workshops, food producers and fabricators",
+   "stage": 5,
+   "price": 230,
+   "icon": "gear",
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "accent": "#0F3D33",
+   "ops": [],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "includes": [
+    "invoicing",
+    "purchases",
+    "stock",
+    "manufacturing",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "status": "available",
+   "list": 332,
+   "appName": "Manufacturing",
+   "exe": "AS-Production.exe",
+   "setup": "Manufacturing-Setup.exe",
+   "version": "1.0.0",
+   "kind": "system",
+   "modules": [
+    "invoicing",
+    "purchases",
+    "stock",
+    "manufacturing",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "addons": [
+    "invoicing",
+    "purchases",
+    "stock",
+    "manufacturing",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "sold": true
+  },
+  {
+   "id": "projects",
+   "name": "Contractors & Projects",
+   "tagline": "The whole system for a business that is paid job by job.",
+   "blurb": "Quotes and job costing, purchases and materials, subcontractors and payroll, retentions-style billing, and the cash, assets, tax and financial statements behind them.",
+   "features": [
+    "Quote, win and cost every job",
+    "Materials, suppliers and stock for site and store",
+    "Invoices, customer receipts and unbilled work",
+    "Payroll, expense claims and cashbook",
+    "Contracts, insurance and licence register",
+    "Tax, fixed assets, statements and management accounts"
+   ],
+   "audience": "Builders, engineers, installers, mining and field-services contractors",
+   "stage": 5,
+   "price": 220,
+   "icon": "trend",
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "accent": "#0F3D33",
+   "ops": [],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "includes": [
+    "invoicing",
+    "purchases",
+    "jobs",
+    "stock",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "registers",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "status": "available",
+   "list": 318,
+   "appName": "Contractors and Projects",
+   "exe": "AS-Projects.exe",
+   "setup": "Contractors-and-Projects-Setup.exe",
+   "version": "1.0.0",
+   "kind": "system",
+   "modules": [
+    "invoicing",
+    "purchases",
+    "jobs",
+    "stock",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "registers",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "addons": [
+    "invoicing",
+    "purchases",
+    "jobs",
+    "stock",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "registers",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "sold": true
+  },
+  {
+   "id": "services",
+   "name": "Services & Professional Firms",
+   "tagline": "The whole system for a business that sells time and expertise.",
+   "blurb": "Invoicing and quotes, job and project costing, purchases, payroll, expense claims, cash and bank, and the contracts register, with tax, financial statements and management accounts.",
+   "features": [
+    "Quotes, invoices and collections",
+    "Cost and bill projects and engagements",
+    "Payroll, leave and expense claims",
+    "Cashbook and bank reconciliation",
+    "Contracts, insurance and licence register",
+    "Tax, financial statements and management accounts"
+   ],
+   "audience": "Consultants, agencies, clinics, schools, law and engineering firms",
+   "stage": 5,
+   "price": 200,
+   "icon": "person",
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "accent": "#0F3D33",
+   "ops": [],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "includes": [
+    "invoicing",
+    "purchases",
+    "jobs",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "registers",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "status": "available",
+   "list": 290,
+   "appName": "Services and Professional Firms",
+   "exe": "AS-Services.exe",
+   "setup": "Services-and-Professional-Firms-Setup.exe",
+   "version": "1.0.0",
+   "kind": "system",
+   "modules": [
+    "invoicing",
+    "purchases",
+    "jobs",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "registers",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "addons": [
+    "invoicing",
+    "purchases",
+    "jobs",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "registers",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "sold": true
+  },
+  {
+   "id": "practices",
+   "name": "Accounting & Audit Practices",
+   "tagline": "The whole system for a firm that keeps other people's books.",
+   "blurb": "Your clients, tasks and deadlines, your own fees and cash, and the tools you prepare client work with: financial statements, group consolidation, review and audit files, tax, company secretarial and management accounts.",
+   "features": [
+    "Clients, engagements, tasks and deadlines",
+    "Fee quotes, invoices and collections",
+    "Trial balance to financial statements, with notes and policies",
+    "Group consolidation, review and audit files",
+    "Tax workbench and company secretarial",
+    "Management accounts, budgets and forecasts"
+   ],
+   "audience": "Accounting, bookkeeping, audit and tax practices",
+   "stage": 5,
+   "price": 226,
+   "icon": "users",
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "accent": "#0F3D33",
+   "ops": [],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "includes": [
+    "practice",
+    "invoicing",
+    "cashbook",
+    "payroll",
+    "claims",
+    "statements",
+    "consolidation",
+    "audit",
+    "tax",
+    "secretarial",
+    "registers",
+    "management"
+   ],
+   "status": "available",
+   "list": 325,
+   "appName": "Accounting and Audit Practices",
+   "exe": "AS-Practices.exe",
+   "setup": "Accounting-and-Audit-Practices-Setup.exe",
+   "version": "1.0.0",
+   "kind": "system",
+   "modules": [
+    "practice",
+    "invoicing",
+    "cashbook",
+    "payroll",
+    "claims",
+    "statements",
+    "consolidation",
+    "audit",
+    "tax",
+    "secretarial",
+    "registers",
+    "management"
+   ],
+   "addons": [
+    "practice",
+    "invoicing",
+    "cashbook",
+    "payroll",
+    "claims",
+    "statements",
+    "consolidation",
+    "audit",
+    "tax",
+    "secretarial",
+    "registers",
+    "management"
+   ],
+   "sold": true
   }
  ],
  "owners": {
@@ -2148,6 +2569,14 @@
    "Practice Manager"
   ]
  },
+ "sold": [
+  "trading",
+  "production",
+  "projects",
+  "services",
+  "practices",
+  "erp"
+ ],
  "toolsTotal": 493,
  "toolsList": 710
 }

@@ -350,3 +350,4 @@ ul.plain{list-style:none;padding:0;margin:0;border:0;font-size:.94rem}.buy ul.pl
 .basis input{margin-top:4px;accent-color:var(--green)}.basis b{display:block}.basis small{color:var(--mute)}.basis p{font-size:.88rem;color:var(--mute);margin:8px 0 0}
 .basis{min-width:0}.basis .bs span{min-width:0;font-size:1rem}.basis b{font-size:1rem}.basis small{display:block;font-size:.88rem;line-height:1.4}.basis legend{font-size:1rem}
 @media(max-width:900px){.co{grid-template-columns:minmax(0,1fr)}}
+.tls{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 28px;margin-top:22px}.tls .tl{display:flex;gap:12px;align-items:center;padding:8px 0}

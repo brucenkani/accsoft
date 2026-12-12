@@ -44,7 +44,7 @@ class Mock(BaseHTTPRequestHandler):
 mock = HTTPServer(('127.0.0.1', 8791), Mock); threading.Thread(target=mock.serve_forever, daemon=True).start()
 keys = subprocess.run(['php', os.path.join(API, 'tools', 'newkeys.php')], capture_output=True, text=True).stdout.split('\n'); sk, pk = keys[1], keys[4]
 os.makedirs(os.path.join(T, 'inst', 'invoicing')); open(os.path.join(T, 'inst', 'invoicing', 'Invoicing-and-Quotes-Setup.exe'), 'wb').write(b'MZ-installer')
-open(os.path.join(T, 'cfg.php'), 'w').write("<?php return ['site'=>'http://127.0.0.1:8792','api_url'=>'http://127.0.0.1:8792','email'=>'hello@accsoft.store','mail_from'=>'x@y.z','paystack_secret_key'=>'%s','paystack_api'=>'http://127.0.0.1:8791','charge_currency'=>'ZAR','rate'=>%s,'licence_secret_key'=>'%s','max_devices'=>4,'db'=>'%s/o.sqlite','installers'=>'%s/inst','admin_setup_code'=>'setup-code-for-tests-1234','mailer'=>function($to,$s,$b){ file_put_contents('%s/mail.txt', \"$to\\n$s\\n$b\\n\", FILE_APPEND); return true; }];" % (SECRET, RATE, sk, T, T, T))
+open(os.path.join(T, 'cfg.php'), 'w').write("<?php return ['site'=>'http://127.0.0.1:8792','api_url'=>'http://127.0.0.1:8792','email'=>'hello@accsoft.store','mail_from'=>'x@y.z','sell_every_product'=>true,'paystack_secret_key'=>'%s','paystack_api'=>'http://127.0.0.1:8791','charge_currency'=>'ZAR','rate'=>%s,'licence_secret_key'=>'%s','max_devices'=>4,'db'=>'%s/o.sqlite','installers'=>'%s/inst','admin_setup_code'=>'setup-code-for-tests-1234','mailer'=>function($to,$s,$b){ file_put_contents('%s/mail.txt', \"$to\\n$s\\n$b\\n\", FILE_APPEND); return true; }];" % (SECRET, RATE, sk, T, T, T))
 srv = subprocess.Popen(['php', '-S', '127.0.0.1:8792', '-t', API], env=dict(os.environ, STORE_CONFIG=os.path.join(T, 'cfg.php')), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
 def call(path, data=None, headers=None, form=False):
     h = dict(headers or {}); body = None
@@ -170,8 +170,8 @@ try:
     st2, pg2 = staff('admin.php?p=settings'); st3, pg3 = staff('admin.php?p=tickets'); ok('Overview' in pg and st2 == 403 and st3 == 200, 'a staff admin sets a password from the emailed link, handles support, and cannot open settings')
     st, b = call('featured.php'); f0 = json.loads(b)['featured']; ok(f0 == _cat.build()['store']['featured'], 'the home page starts with the four featured products from the catalogue')
     st, pg = adm('admin.php?p=products', urllib.parse.urlencode([('csrf', csrf), ('feat[]', 'payroll'), ('feat[]', 'erp'), ('feat[]', 'pos')])); ok(st == 400, 'featuring needs exactly four products ticked')
-    st, pg = adm('admin.php?p=products', urllib.parse.urlencode([('csrf', csrf), ('feat[]', 'payroll'), ('feat[]', 'erp'), ('feat[]', 'pos'), ('feat[]', 'statements')])); st2, b = call('featured.php')
-    ok(sorted(json.loads(b)['featured']) == ['erp', 'payroll', 'pos', 'statements'] and pg.count(' checked') == 4, 'the four products an admin ticks are what the home page features')
+    st, pg = adm('admin.php?p=products', urllib.parse.urlencode([('csrf', csrf), ('feat[]', 'trading'), ('feat[]', 'erp'), ('feat[]', 'production'), ('feat[]', 'practices')])); st2, b = call('featured.php')
+    ok(sorted(json.loads(b)['featured']) == ['erp', 'practices', 'production', 'trading'] and pg.count(' checked') == 4, 'the four products an admin ticks are what the home page features')
     st, pg = adm('admin.php?p=audit'); ok('licence revoked' in pg and 'support reply sent' in pg and 'failed sign-in' in pg, 'what each admin did is recorded')
     # authenticator code
     st, pg = adm('admin.php?p=account'); sec = re.search(r'name="secret" value="([A-Z2-7]{32})"', pg).group(1)
