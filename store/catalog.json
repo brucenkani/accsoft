@@ -12,8 +12,7 @@
   "featured": [
    "trading",
    "services",
-   "projects",
-   "erp"
+   "projects"
   ],
   "bases": [
    {
@@ -1820,7 +1819,7 @@
    "reports": [],
    "quick": [],
    "also": [],
-   "accent": "#12211C",
+   "accent": "#2E9E78",
    "ops": [],
    "mode": "",
    "addonOf": [],
