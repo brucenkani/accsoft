@@ -75,7 +75,7 @@ table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{text-align:left
 .field select,.field textarea{width:100%;padding:11px 13px;border:1.5px solid var(--rule);border-radius:8px;font:400 1rem var(--text);background:var(--card);color:var(--ink)}.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.acts form{margin:0}
 .btn.warn{background:var(--red);border-color:var(--red);color:#fff}.msg-s{background:var(--tint)}.m{border:1px solid var(--rule);border-radius:10px;padding:14px 16px;margin-bottom:12px;background:var(--card)}.m pre{white-space:pre-wrap;font:inherit;margin:8px 0 0}
 code{font-family:var(--mono);font-size:.93em;user-select:all}.muted{color:var(--mute)}.search{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.search input,.search select{padding:9px 12px;border:1.5px solid var(--rule);border-radius:8px;font:400 .95rem var(--text);background:var(--card);color:var(--ink)}
-</style></head><body><div class="sheet"><header class="ah"><div class="wrap"><b>Accounting Software admin</b> <a href="' . $site . '/" style="font-size:.9rem">View the store</a>' . $nav . '</div></header><main class="wrap">'
+</style></head><body><div class="sheet"><header class="ah"><div class="wrap"><b>Accounting Software admin</b> <a href="' . $site . '/" style="font-size:.9rem">View the store</a>' . $nav . '</div></header>' . ($A && pay_mode() === 'test' ? '<div style="background:#F6C945;color:#2A2100;padding:9px 0;font-weight:600"><div class="wrap" style="min-height:0;padding-top:0;padding-bottom:0">Paystack TEST mode is on: no real money is taken, and new orders are marked Test. Switch it off in Settings.</div></div>' : '') . '<main class="wrap">'
         . ($flash !== '' ? '<p class="flash" role="status">' . h($flash) . '</p>' : '') . '<h1>' . h($title) . '</h1>' . $inner . '</main></div></body></html>';
 }
 function fld(string $name, string $label, string $attrs = '', string $hint = ''): string { return '<div class="field"><label for="f-' . $name . '">' . h($label) . '</label><input id="f-' . $name . '" name="' . $name . '" ' . $attrs . '>' . ($hint ? '<small>' . h($hint) . '</small>' : '') . '</div>'; }
@@ -173,7 +173,7 @@ if ($p === 'orders') {
     if ($pf !== '') { $w[] = 'product = ?'; $a[] = $pf; }
     $rows = all('SELECT o.*, (SELECT COUNT(*) FROM activations x WHERE x.order_id = o.id) acts FROM orders o WHERE ' . implode(' AND ', $w) . ' ORDER BY id DESC LIMIT 200', $a);
     $opts = '<option value="">All products</option>'; foreach (catalog()['products'] ?? [] as $pr) $opts .= '<option value="' . h($pr['id']) . '"' . ($pf === $pr['id'] ? ' selected' : '') . '>' . h($pr['name']) . '</option>';
-    $st = fn($o) => $o['status'] === 'active' ? '<span class="pill ok">Active</span>' : '<span class="pill bad">' . h(ucfirst($o['status'])) . '</span>';
+    $st = fn($o) => ($o['status'] === 'active' ? '<span class="pill ok">Active</span>' : '<span class="pill bad">' . h(ucfirst($o['status'])) . '</span>') . (!empty($o['test']) ? ' <span class="pill" style="background:#F6C945;color:#2A2100">Test</span>' : '');
     $t = '<div class="tw"><table><tr><th>When</th><th>Buyer</th><th>Product</th><th>Licence key</th><th class="n">Paid</th><th class="n">Computers</th><th>Status</th></tr>' . implode('', array_map(fn($o) => '<tr><td>' . dt((int)$o['created']) . '</td><td><a href="admin.php?p=order&id=' . (int)$o['id'] . '">' . h($o['name']) . '</a><br><span class="muted">' . h($o['email']) . '</span></td><td>' . h(pname($o['product'])) . (($o['plan'] ?? 'own') === 'rent' ? '<br><span class="muted">Rental, paid to ' . gmdate('j M Y', (int)$o['expires']) . (!empty($o['sub_off']) ? ', cancelled' : '') . '</span>' : '') . '</td><td><code>' . h($o['lkey']) . '</code></td><td class="n">' . amount($o) . '</td><td class="n">' . (int)$o['acts'] . '</td><td>' . $st($o) . '</td></tr>', $rows)) . '</table></div>';
     echo frame('Orders and licences', '<form class="search" method="get"><input type="hidden" name="p" value="orders"><input name="q" value="' . h($q) . '" placeholder="Name, email, reference or key" aria-label="Search" size="34"><select name="product" aria-label="Product">' . $opts . '</select><button class="btn sm" type="submit">Search</button><a class="btn sm ghost" href="admin.php?p=issue">Issue a licence by hand</a></form>'
         . ($rows ? $t : '<p class="muted">Nothing matches.</p>') . (count($rows) === 200 ? '<p class="muted">Showing the latest 200. Search to narrow it down.</p>' : ''), $A, 'orders'); exit;
@@ -272,16 +272,32 @@ if ($p === 'products') {
 
 if ($p === 'settings') {
     $keys = ['rate', 'max_devices', 'support_email'];
-    if ($POST) { $rate = (float)str_replace(',', '.', $in('rate', 20)); $md = (int)$in('max_devices', 3); $se = $in('support_email', 160);
+    $haveTest = (bool)(cfg('paystack_secret_key_test') && cfg('paystack_public_key_test'));
+    if ($POST && ($_POST['do'] ?? '') === 'paymode') {
+        $want = (($_POST['mode'] ?? '') === 'test') ? 'test' : 'live';
+        if ($want === 'test' && !$haveTest) oops('Settings', 'The Paystack test keys are not in the config file yet, so test mode cannot be switched on.', $A);
+        run('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', ['pay_mode', $want]);
+        audit($A, 'Paystack mode changed', $want); go('?p=settings', $want === 'test' ? 'Test mode is on. No real money is taken.' : 'Live mode is on. Customers now pay real money.'); }
+    if ($POST && ($_POST['do'] ?? '') === 'erasetest') {
+        $ids = array_column(all('SELECT id FROM orders WHERE test = 1'), 'id'); $n = count($ids);
+        foreach ($ids as $id) { run('DELETE FROM activations WHERE order_id = ?', [$id]); run('DELETE FROM rent_payments WHERE order_id = ?', [$id]); run('DELETE FROM tickets WHERE order_id = ?', [$id]); run('DELETE FROM orders WHERE id = ?', [$id]); }
+        audit($A, 'test orders erased', (string)$n); go('?p=settings', $n . ' test order' . ($n === 1 ? '' : 's') . ' erased.'); }
+    elseif ($POST && ($_POST['do'] ?? '') === '') { $rate = (float)str_replace(',', '.', $in('rate', 20)); $md = (int)$in('max_devices', 3); $se = $in('support_email', 160);
         if ($rate <= 0 || $rate > 100000) oops('Settings', 'Enter the exchange rate as a number above zero.', $A); if ($md < 1 || $md > 50) oops('Settings', 'Computers per licence must be between 1 and 50.', $A); if ($se !== '' && !filter_var($se, FILTER_VALIDATE_EMAIL)) oops('Settings', 'Enter a valid support email address.', $A);
         foreach (['rate' => (string)$rate, 'max_devices' => (string)$md, 'support_email' => $se] as $k => $v) run('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', [$k, $v]);
         audit($A, 'settings changed', "rate $rate, computers $md, support email $se"); go('?p=settings', 'Settings saved.'); }
     $same = (string)cfg('charge_currency') === (catalog()['store']['currency'] ?? 'USD');
-    echo frame('Settings', '<form method="post" class="box">' . $CS
+    $tm = pay_mode() === 'test'; $nt = (int)(one('SELECT COUNT(*) c FROM orders WHERE test = 1')['c'] ?? 0);
+    $modebox = '<form method="post" class="box" style="margin-bottom:22px">' . $CS . '<input type="hidden" name="do" value="paymode"><h2 style="margin-top:0">Paystack mode: ' . ($tm ? 'TEST' : 'LIVE') . '</h2>'
+        . '<p style="max-width:62ch">' . ($tm ? 'Test mode is on. Checkouts use Paystack\'s sandbox, so no real money moves. Use Paystack\'s test cards.' : 'Live mode is on. Customers pay real money.') . '</p>'
+        . ($haveTest ? '' : '<p class="muted">Test mode needs the Paystack test keys in the config file (<code>paystack_secret_key_test</code> and <code>paystack_public_key_test</code>). They are not there yet.</p>')
+        . '<div class="acts"><button class="btn" type="submit" name="mode" value="' . ($tm ? 'live' : 'test') . '"' . (!$tm && !$haveTest ? ' disabled' : '') . '>' . ($tm ? 'Switch to LIVE (real money)' : 'Switch to TEST (no real money)') . '</button></div></form>'
+        . ($nt ? '<form method="post" class="box" style="margin-bottom:22px" onsubmit="return confirm(\'Erase all ' . $nt . ' test orders? This cannot be undone.\')">' . $CS . '<input type="hidden" name="do" value="erasetest"><p style="max-width:62ch">' . $nt . ' order' . ($nt === 1 ? ' was' : 's were') . ' made in test mode. Erasing them removes them and their activations and support requests. Real orders are never touched.</p><div class="acts"><button class="btn" type="submit">Erase test orders</button></div></form>' : '');
+    echo frame('Settings', $modebox . '<form method="post" class="box">' . $CS
         . fld('rate', 'Exchange rate: 1 US dollar in ' . (string)cfg('charge_currency'), 'required inputmode="decimal" value="' . h((string)setting('rate')) . '"', $same ? 'Not used: the Paystack account charges US dollars.' : 'Prices are shown in US dollars and charged in ' . cfg('charge_currency') . ' at this rate, rounded up. The checkout reads it straight away.')
         . fld('max_devices', 'Computers one licence can activate', 'required inputmode="numeric" value="' . h((string)(setting('max_devices') ?: 4)) . '"', 'The licence terms say three computers and the buyer\'s own server.')
         . fld('support_email', 'Send new support requests to', 'type="email" value="' . h((string)(setting('support_email') ?: cfg('email'))) . '"')
-        . '<button class="btn" type="submit">Save settings</button></form><p class="muted" style="max-width:64ch;margin-top:20px">The Paystack keys, the sender address for email and the key that signs licences stay in the config file on the server, never in this page.</p>', $A, 'settings'); exit;
+        . '<button class="btn" type="submit">Save settings</button></form><p class="muted" style="max-width:64ch;margin-top:20px">The Paystack secret keys, the sender address for email and the key that signs licences stay in the config file on the server, never in this page.</p>', $A, 'settings'); exit;
 }
 
 if ($p === 'admins') {

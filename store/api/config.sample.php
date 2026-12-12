@@ -7,6 +7,8 @@ return [
     'email' => 'hello@accsoft.store',
     'mail_from' => 'Accounting Software <hello@accsoft.store>',
     'paystack_secret_key' => 'sk_test_…',              // Paystack dashboard: Settings, API Keys & Webhooks
+    'paystack_secret_key_test' => '',                  // optional, for the Live/Test switch in admin Settings: the Paystack TEST secret key (sk_test_…)
+    'paystack_public_key_test' => '',                  // and the TEST public key (pk_test_…), which is safe to show
     'charge_currency' => 'ZAR',                        // what the Paystack account can charge (USD needs a Nigeria or Kenya based account)
     'rate' => 18.50,                                   // store currency (USD) to charge currency; ignored when they are the same
     'licence_secret_key' => '',                        // leave empty: the service makes its own key on first use and keeps it beside the orders

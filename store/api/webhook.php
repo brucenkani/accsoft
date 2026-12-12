@@ -4,7 +4,10 @@
 require __DIR__ . '/lib.php';
 $raw = (string)file_get_contents('php://input');
 $sig = (string)($_SERVER['HTTP_X_PAYSTACK_SIGNATURE'] ?? '');
-if (!$sig || !hash_equals(hash_hmac('sha512', $raw, (string)cfg('paystack_secret_key')), $sig)) { http_response_code(401); exit; }
+$mode = '';   // Paystack signs a test event with the test secret key and a live one with the live key
+foreach (['live', 'test'] as $mm) { $k = pay_key($mm); if ($sig && $k !== '' && hash_equals(hash_hmac('sha512', $raw, $k), $sig)) { $mode = $mm; break; } }
+if ($mode === '') { http_response_code(401); exit; }
+$GLOBALS['pay_mode_override'] = $mode;
 $ev = json_decode($raw, true);
 $evn = (string)($ev['event'] ?? ''); $dat = $ev['data'] ?? [];
 if ($evn === 'charge.success' && !empty($dat['reference'])) {

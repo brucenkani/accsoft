@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); API = os.path.join(ROOT, 'store', 'api')
 subprocess.run([sys.executable, os.path.join(ROOT, 'store', 'catalog.py')], check=True, stdout=subprocess.DEVNULL)
 shutil.copy(os.path.join(ROOT, 'store', 'catalog.json'), os.path.join(API, 'catalog.json'))
-T = tempfile.mkdtemp(); SECRET = 'sk_test_local'; RATE = 18.5; fails = 0
+T = tempfile.mkdtemp(); SECRET = 'sk_test_local'; SECRET2 = 'sk_test_sandbox'; RATE = 18.5; fails = 0
 sys.path.insert(0, os.path.join(ROOT, 'store')); import catalog as _cat
 SOON = next((p['id'] for p in _cat.build()['products'] if p['status'] != 'available'), None)   # a product that is not on sale yet, while there is one
 def ok(c, m):
@@ -34,15 +34,16 @@ TX = {  # reference -> what "Paystack" says
  'ref-rent1': dict(status='success', amount=USD(7), currency='ZAR', product='trading', licensee='Renter Ltd', plan='rent', cust='CUS_rent1'),
  'ref-rent-cheap': dict(status='success', amount=USD(7) - 100, currency='ZAR', product='trading', licensee='Cheat', plan='rent', cust='CUS_cheat'),
  'ref-rent2': dict(status='success', amount=USD(7), currency='ZAR', product='', licensee='', cust='CUS_rent1', renew=True),
+ 'ref-testhook': dict(status='success', amount=CENTS('cashbook'), currency='ZAR', product='cashbook', licensee='Sandbox Buyer'),
  'ref-hook1': dict(status='success', amount=CENTS('cashbook'), currency='ZAR', product='cashbook', licensee='Hook Buyer'),
 }
 class Mock(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
         ref = self.path.rsplit('/', 1)[-1]; t = TX.get(ref)
-        ok_auth = self.headers.get('Authorization') == 'Bearer ' + SECRET
+        ok_auth = self.headers.get('Authorization') in ('Bearer ' + SECRET, 'Bearer ' + SECRET2); tst = self.headers.get('Authorization') == 'Bearer ' + SECRET2
         if not t or not ok_auth: self.send_response(404 if ok_auth else 401); self.end_headers(); self.wfile.write(b'{"status":false}'); return
-        body = json.dumps({'status': True, 'data': {'status': t['status'], 'reference': ref, 'amount': t['amount'], 'currency': t['currency'], 'customer': dict({'email': 'buyer@example.com'}, **({'customer_code': t['cust']} if 'cust' in t else {})), **({'plan': {'plan_code': 'PLN_test'}} if t.get('renew') else {}), 'metadata': dict({'product': t['product'], 'licensee': t['licensee'], 'agreed': '2026-12-10'}, **({'basis': t['basis']} if 'basis' in t else {}), **({'plan': t['plan']} if 'plan' in t else {}), **{k: t[k] for k in ('modules', 'upgrade') if k in t})}}).encode()
+        body = json.dumps({'status': True, 'data': {'status': t['status'], 'reference': ref, 'domain': 'test' if tst else 'live', 'amount': t['amount'], 'currency': t['currency'], 'customer': dict({'email': 'buyer@example.com'}, **({'customer_code': t['cust']} if 'cust' in t else {})), **({'plan': {'plan_code': 'PLN_test'}} if t.get('renew') else {}), 'metadata': dict({'product': t['product'], 'licensee': t['licensee'], 'agreed': '2026-12-10'}, **({'basis': t['basis']} if 'basis' in t else {}), **({'plan': t['plan']} if 'plan' in t else {}), **{k: t[k] for k in ('modules', 'upgrade') if k in t})}}).encode()
         self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(body)
 def _post(self):
     n = int(self.headers.get('Content-Length') or 0); self.rfile.read(n); self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers()
@@ -51,7 +52,7 @@ Mock.do_POST = _post
 mock = HTTPServer(('127.0.0.1', 8791), Mock); threading.Thread(target=mock.serve_forever, daemon=True).start()
 keys = subprocess.run(['php', os.path.join(API, 'tools', 'newkeys.php')], capture_output=True, text=True).stdout.split('\n'); sk, pk = keys[1], keys[4]
 os.makedirs(os.path.join(T, 'inst', 'invoicing')); open(os.path.join(T, 'inst', 'invoicing', 'Invoicing-and-Quotes-Setup.exe'), 'wb').write(b'MZ-installer')
-open(os.path.join(T, 'cfg.php'), 'w').write("<?php return ['site'=>'http://127.0.0.1:8792','api_url'=>'http://127.0.0.1:8792','email'=>'hello@accsoft.store','mail_from'=>'x@y.z','sell_every_product'=>true,'paystack_secret_key'=>'%s','paystack_api'=>'http://127.0.0.1:8791','charge_currency'=>'ZAR','rate'=>%s,'licence_secret_key'=>'%s','max_devices'=>4,'db'=>'%s/o.sqlite','installers'=>'%s/inst','admin_setup_code'=>'setup-code-for-tests-1234','mailer'=>function($to,$s,$b){ file_put_contents('%s/mail.txt', \"$to\\n$s\\n$b\\n\", FILE_APPEND); return true; }];" % (SECRET, RATE, sk, T, T, T))
+open(os.path.join(T, 'cfg.php'), 'w').write("<?php return ['site'=>'http://127.0.0.1:8792','api_url'=>'http://127.0.0.1:8792','email'=>'hello@accsoft.store','mail_from'=>'x@y.z','sell_every_product'=>true,'paystack_secret_key'=>'%s','paystack_secret_key_test'=>'sk_test_sandbox','paystack_public_key_test'=>'pk_test_sandboxpub','paystack_api'=>'http://127.0.0.1:8791','charge_currency'=>'ZAR','rate'=>%s,'licence_secret_key'=>'%s','max_devices'=>4,'db'=>'%s/o.sqlite','installers'=>'%s/inst','admin_setup_code'=>'setup-code-for-tests-1234','mailer'=>function($to,$s,$b){ file_put_contents('%s/mail.txt', \"$to\\n$s\\n$b\\n\", FILE_APPEND); return true; }];" % (SECRET, RATE, sk, T, T, T))
 srv = subprocess.Popen(['php', '-S', '127.0.0.1:8792', '-t', API], env=dict(os.environ, STORE_CONFIG=os.path.join(T, 'cfg.php')), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
 def call(path, data=None, headers=None, form=False):
     h = dict(headers or {}); body = None
@@ -216,6 +217,20 @@ try:
     st, pg = adm('admin.php?p=order&id=' + oid, {'do': 'erase', 'csrf': cs}); ok(st == 400, 'personal details are not erased without the confirmation tick')
     st, pg = adm('admin.php?p=order&id=' + oid, {'do': 'erase', 'csrf': cs, 'sure': '1'}); st, pg = adm('admin.php?p=order&id=' + oid)
     ok('Erased on request' in pg and 'Test Buyer Ltd' not in pg and 'buyer@example.com' not in pg and 'PC-1' not in pg, 'a privacy request erases the name, email, computers and requests but keeps the payment record')
+    # ---- the Live / Test switch ----
+    st, b = call('mode.php'); ok(json.loads(b) == {'mode': 'live'}, 'the store starts in live mode and hands the checkout no extra key')
+    st, pg = adm('admin.php?p=settings'); ok('Paystack mode: LIVE' in pg and 'Switch to TEST' in pg, 'Settings shows live mode and a button for test mode')
+    cs0 = re.search(r'name="csrf" value="([a-f0-9]+)"', pg).group(1)
+    st, pg = adm('admin.php?p=settings', {'csrf': cs0, 'do': 'paymode', 'mode': 'test'}); st, pg = adm('admin.php?p=settings')
+    st, b = call('mode.php'); ok(json.loads(b) == {'mode': 'test', 'key': 'pk_test_sandboxpub'} and 'TEST mode is on' in pg, 'the admin switch puts the store in test mode: the checkout gets the test key and every admin page shows a banner')
+    TX['ref-testhook']['amount'] = int(math.ceil(_PR['cashbook']['price'] * 20)) * 100   # the rate was set to 20 above
+    raw = json.dumps({'event': 'charge.success', 'data': {'reference': 'ref-testhook'}})
+    st, b = call('webhook.php', raw, {'X-Paystack-Signature': hmac.new(b'sk_test_sandbox', raw.encode(), hashlib.sha512).hexdigest()}); st2, pg = adm('admin.php?p=orders'); 
+    ok(st == 200 and 'Sandbox Buyer' in mails() and 'Test</span>' in pg, 'a webhook signed with the test key is accepted and the order is marked Test')
+    st, b = call('webhook.php', raw, {'X-Paystack-Signature': hmac.new(b'some-other-key', raw.encode(), hashlib.sha512).hexdigest()}); ok(st == 401, 'a webhook signed with any other key is still refused')
+    st, pg = adm('admin.php?p=settings'); cs0 = re.search(r'name="csrf" value="([a-f0-9]+)"', pg).group(1); ok('Erase test orders' in pg, 'Settings offers to erase the test orders')
+    st, pg = adm('admin.php?p=settings', {'csrf': cs0, 'do': 'erasetest'}); st, pg = adm('admin.php?p=orders'); ok('Sandbox Buyer' not in pg and 'Test Buyer Ltd' in pg, 'erasing test orders removes only the test ones')
+    st, pg = adm('admin.php?p=settings'); cs0 = re.search(r'name="csrf" value="([a-f0-9]+)"', pg).group(1); adm('admin.php?p=settings', {'csrf': cs0, 'do': 'paymode', 'mode': 'live'}); st, b = call('mode.php'); ok(json.loads(b) == {'mode': 'live'}, 'switching back to live works')
     st, pg = browser()('offline.php'); ok('terms.html' in pg and 'privacy.html' in pg, 'order service pages link to the terms and the privacy policy')
 finally:
     srv.terminate(); mock.shutdown(); shutil.rmtree(T, ignore_errors=True)

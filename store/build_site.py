@@ -541,6 +541,7 @@ function paint(){
 $('co-prod').textContent=p.name; paint();
 Array.prototype.forEach.call(document.querySelectorAll('input[name=plan]'),function(x){ x.addEventListener('change',paint); });
 function setRate(cur,rt){ if(!cur||cur===CUR.code||!(rt>0)) return; chargeCur=cur; rate=rt; same=false; charge=Math.ceil(p.price*rt); paint(); }
+if(C.paystackKey&&window.fetch){ fetch((C.api||'/api/')+'mode.php',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){ if(j&&j.mode==='test'&&j.key){ C.paystackKey=j.key; var b=document.createElement('div'); b.setAttribute('role','status'); b.style.cssText='position:sticky;top:0;z-index:50;background:#F6C945;color:#2A2100;text-align:center;padding:9px 12px;font:600 14px/1.3 system-ui,sans-serif'; b.textContent='Test mode: no real money is taken. Use a Paystack test card.'; document.body.insertBefore(b,document.body.firstChild); } }).catch(function(){}); }
 if(C.paystackKey&&window.fetch){ fetch((C.api||'/api/')+'rates.php').then(function(r){return r.ok?r.json():null;}).then(function(j){ if(j) setRate(j.chargeCurrency,+j.rate); }).catch(function(){}); }
 if(!C.paystackKey){ msg('Payments are not switched on yet: this is the staging copy of the store. No money can be taken here.'); }
 $('co-form').addEventListener('submit',function(ev){ ev.preventDefault();

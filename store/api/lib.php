@@ -52,6 +52,7 @@ function db(): PDO {
     if (!in_array('sub_code', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN sub_code TEXT DEFAULT ''");   // rent: Paystack's subscription
     if (!in_array('sub_token', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN sub_token TEXT DEFAULT ''");
     if (!in_array('cust_code', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN cust_code TEXT DEFAULT ''");
+    if (!in_array('test', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN test INTEGER DEFAULT 0");   // paid in Paystack's test mode: no real money, can be erased in admin
     if (!in_array('sub_off', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN sub_off INTEGER DEFAULT 0");   // rent: cancelled, no further charges
     $d->exec('CREATE TABLE IF NOT EXISTS rent_payments (reference TEXT PRIMARY KEY, order_id INTEGER, amount INTEGER, created INTEGER)');
     return $d;
@@ -62,6 +63,13 @@ function setting(string $k) {
     if ($s === null) { $s = []; foreach (db()->query('SELECT k, v FROM settings') as $r) $s[$r['k']] = $r['v']; }
     return (isset($s[$k]) && $s[$k] !== '') ? $s[$k] : cfg($k);
 }
+/* Paystack has two sets of keys: live (real money) and test (sandbox). The admin switch in Settings chooses which the store uses;
+   a webhook is answered with whichever set signed it. The test keys are only used once both are in the config file. */
+function pay_mode(): string {
+    if (!empty($GLOBALS['pay_mode_override'])) return (string)$GLOBALS['pay_mode_override'];
+    return (setting('pay_mode') === 'test' && cfg('paystack_secret_key_test') && cfg('paystack_public_key_test')) ? 'test' : 'live';
+}
+function pay_key(?string $mode = null): string { return (string)(($mode ?? pay_mode()) === 'test' ? cfg('paystack_secret_key_test') : cfg('paystack_secret_key')); }
 function featured(): array {
     $ok = fn($id) => ($p = product((string)$id)) && ($p['status'] ?? '') === 'available' && !empty($p['sold']);
     $set = array_values(array_filter(explode(',', (string)(setting('featured') ?? '')), $ok));
@@ -194,7 +202,7 @@ function bind_device(array $o, string $device, string $deviceName): void {
 /* ask Paystack itself whether a payment went through; nothing the browser says is trusted */
 function paystack_verify(string $ref): array {
     $ch = curl_init(rtrim((string)(cfg('paystack_api') ?: 'https://api.paystack.co'), '/') . '/transaction/verify/' . rawurlencode($ref));
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 25, CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . cfg('paystack_secret_key'), 'Accept: application/json']]);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 25, CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . pay_key(), 'Accept: application/json']]);
     $body = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
     $j = json_decode((string)$body, true);
     if ($code !== 200 || !is_array($j) || empty($j['status']) || !is_array($j['data'] ?? null)) fail(502, 'Paystack could not confirm this payment yet. If you were charged, your licence will arrive by email; otherwise try again.');
@@ -209,7 +217,7 @@ function rent_live(array $o): bool { return ($o['plan'] ?? 'own') !== 'rent' || 
 /* the Paystack plan that charges the monthly price; made on first use, and again if the exchange rate moves the amount */
 function rent_plan(): array {
     $c = charge(['price' => (int)rent_cfg()['price']]); $d = db();
-    $md = strpos((string)cfg('paystack_secret_key'), 'sk_test') === 0 ? '_test' : '';   // a plan made in Paystack's test mode does not exist in live mode, so each keeps its own
+    $md = pay_mode() === 'test' ? '_test' : '';   // a plan made in Paystack's test mode does not exist in live mode, so each keeps its own
     $code = (string)setting('rent_plan_code' . $md); $amt = (int)setting('rent_plan_minor' . $md); $cur = (string)setting('rent_plan_cur' . $md);
     if ($code !== '' && $amt === $c['minor'] && $cur === $c['currency']) return ['plan' => $code, 'minor' => $c['minor'], 'currency' => $c['currency']];
     $j = paystack_call('POST', '/plan', ['name' => (catalog()['store']['name'] ?? 'Store') . ' monthly rental ' . $c['currency'] . ' ' . ($c['minor'] / 100), 'interval' => 'monthly', 'amount' => $c['minor'], 'currency' => $c['currency']]);
@@ -219,7 +227,7 @@ function rent_plan(): array {
 }
 function paystack_call(string $method, string $path, array $body = []): array {
     $ch = curl_init(rtrim((string)(cfg('paystack_api') ?: 'https://api.paystack.co'), '/') . $path);
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 25, CURLOPT_CUSTOMREQUEST => $method, CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . cfg('paystack_secret_key'), 'Content-Type: application/json', 'Accept: application/json']] + ($method === 'POST' ? [CURLOPT_POSTFIELDS => json_encode($body)] : []));
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 25, CURLOPT_CUSTOMREQUEST => $method, CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . pay_key(), 'Content-Type: application/json', 'Accept: application/json']] + ($method === 'POST' ? [CURLOPT_POSTFIELDS => json_encode($body)] : []));
     $r = curl_exec($ch); curl_close($ch); $j = json_decode((string)$r, true); return is_array($j) ? $j : [];
 }
 /* one more month paid: add it to the order, once per payment reference */
@@ -276,6 +284,7 @@ function fulfil(array $t): array {
         }
         $q->execute([$ref]); $o = $q->fetch();
     }
+    if ($o && empty($o['test']) && (($t['domain'] ?? '') !== '' ? $t['domain'] === 'test' : pay_mode() === 'test')) { $d->prepare('UPDATE orders SET test = 1 WHERE id = ?')->execute([$o['id']]); $o['test'] = 1; }
     if ($o && !$o['mailed'] && send_order_mail($o)) $d->prepare('UPDATE orders SET mailed = 1 WHERE id = ?')->execute([$o['id']]);
     return $o;
 }
