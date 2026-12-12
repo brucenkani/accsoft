@@ -187,6 +187,9 @@ BASES = [('ifrs', 'IFRS', 'Full IFRS or IFRS for SMEs'), ('usgaap', 'US GAAP', '
 US_GAAP_ON_SALE = True
 US_DEMOS = None   # which live demos can be opened under US GAAP: None means every demo
 
+# Renting: the same programs, offline, paid monthly. One flat price for every system. 'grace' is the days of use after a monthly
+# payment is missed; after that the program is view only (nothing is deleted) until the next payment.
+RENT = {'price': 7, 'list': 15, 'grace': 7, 'days': 30}
 SUITE = {'min': 2, 'tiers': [[2, 10], [3, 15], [5, 20]]}
 BUNDLE_SAVING = 0.30    # the All-in-One always costs this much less than the tools bought one by one, at today's prices
 
@@ -212,7 +215,7 @@ def build():
     erp['price'] = min(erp['list'], int(tools * (1 - BUNDLE_SAVING)))   # follows the tools: whatever they cost today, the All-in-One is 30% less
     assert erp['list'] <= (1 - BUNDLE_SAVING) * tools_list + 0.01 and erp['price'] <= (1 - BUNDLE_SAVING) * tools + 0.01, 'the All-in-One must save 30% on the tools'
     STORE['featured'] = FEATURED; STORE['bases'] = [{'id': b, 'name': n, 'hint': h, 'onSale': b != 'usgaap' or US_GAAP_ON_SALE} for b, n, h in BASES]
-    STORE['featured'] = FEATURED; STORE['suite'] = SUITE
+    STORE['featured'] = FEATURED; STORE['suite'] = SUITE; STORE['rent'] = RENT
     STORE['promo'] = {'pct': pct, 'name': PROMO.get('name') or 'Offer'} if pct else None
     owners = {}
     for p in PRODUCTS:

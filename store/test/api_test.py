@@ -31,6 +31,9 @@ TX = {  # reference -> what "Paystack" says
  'ref-suite-orphan': dict(status='success', amount=999999, currency='ZAR', product='suite', licensee='Orphan', modules='cashbook,payroll,consolidation'),
  'ref-suite-badup': dict(status='success', amount=999999, currency='ZAR', product='suite', licensee='Forger', modules='stock', upgrade='abc.def'),
  'ref-addon1': dict(status='success', amount=999999, currency='ZAR', product='tax', licensee='Test Buyer Ltd'),
+ 'ref-rent1': dict(status='success', amount=USD(7), currency='ZAR', product='trading', licensee='Renter Ltd', plan='rent', cust='CUS_rent1'),
+ 'ref-rent-cheap': dict(status='success', amount=USD(7) - 100, currency='ZAR', product='trading', licensee='Cheat', plan='rent', cust='CUS_cheat'),
+ 'ref-rent2': dict(status='success', amount=USD(7), currency='ZAR', product='', licensee='', cust='CUS_rent1', renew=True),
  'ref-hook1': dict(status='success', amount=CENTS('cashbook'), currency='ZAR', product='cashbook', licensee='Hook Buyer'),
 }
 class Mock(BaseHTTPRequestHandler):
@@ -39,8 +42,12 @@ class Mock(BaseHTTPRequestHandler):
         ref = self.path.rsplit('/', 1)[-1]; t = TX.get(ref)
         ok_auth = self.headers.get('Authorization') == 'Bearer ' + SECRET
         if not t or not ok_auth: self.send_response(404 if ok_auth else 401); self.end_headers(); self.wfile.write(b'{"status":false}'); return
-        body = json.dumps({'status': True, 'data': {'status': t['status'], 'reference': ref, 'amount': t['amount'], 'currency': t['currency'], 'customer': {'email': 'buyer@example.com'}, 'metadata': dict({'product': t['product'], 'licensee': t['licensee'], 'agreed': '2026-12-10'}, **({'basis': t['basis']} if 'basis' in t else {}), **{k: t[k] for k in ('modules', 'upgrade') if k in t})}}).encode()
+        body = json.dumps({'status': True, 'data': {'status': t['status'], 'reference': ref, 'amount': t['amount'], 'currency': t['currency'], 'customer': dict({'email': 'buyer@example.com'}, **({'customer_code': t['cust']} if 'cust' in t else {})), **({'plan': {'plan_code': 'PLN_test'}} if t.get('renew') else {}), 'metadata': dict({'product': t['product'], 'licensee': t['licensee'], 'agreed': '2026-12-10'}, **({'basis': t['basis']} if 'basis' in t else {}), **({'plan': t['plan']} if 'plan' in t else {}), **{k: t[k] for k in ('modules', 'upgrade') if k in t})}}).encode()
         self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(body)
+def _post(self):
+    n = int(self.headers.get('Content-Length') or 0); self.rfile.read(n); self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers()
+    self.wfile.write(json.dumps({'status': True, 'data': {'plan_code': 'PLN_test', 'status': 'success'}}).encode())
+Mock.do_POST = _post
 mock = HTTPServer(('127.0.0.1', 8791), Mock); threading.Thread(target=mock.serve_forever, daemon=True).start()
 keys = subprocess.run(['php', os.path.join(API, 'tools', 'newkeys.php')], capture_output=True, text=True).stdout.split('\n'); sk, pk = keys[1], keys[4]
 os.makedirs(os.path.join(T, 'inst', 'invoicing')); open(os.path.join(T, 'inst', 'invoicing', 'Invoicing-and-Quotes-Setup.exe'), 'wb').write(b'MZ-installer')
@@ -88,6 +95,26 @@ try:
     st, b = call('webhook.php', raw, {'X-Paystack-Signature': 'bad'}); ok(st == 401, 'a webhook with a wrong signature is refused')
     st, b = call('webhook.php', raw, {'X-Paystack-Signature': hmac.new(SECRET.encode(), raw.encode(), hashlib.sha512).hexdigest()}); mail = open(os.path.join(T, 'mail.txt')).read()
     ok(st == 200 and 'Hook Buyer' in mail and 'Cashbook' in mail, 'a signed webhook creates the order and emails the key')
+    # ---- renting: $7 a month, paid through Paystack's monthly plan
+    st, b = call('plan.php'); pj = json.loads(b) if st == 200 else {}; ok(pj.get('plan') == 'PLN_test' and pj.get('minor') == USD(7), 'the checkout is given the monthly plan, at the rental price')
+    st, b = call('order.php?reference=ref-rent-cheap'); ok(st == 400, 'a rental paid for less than the rental price gets no licence')
+    st, b = call('order.php?reference=ref-rent1'); rkey = (re.search(r'AS-[A-Z0-9]{5}(?:-[A-Z0-9]{5}){3}', b.decode()) or [''])[0]; ok(st == 200 and rkey and 'monthly rental' in b.decode().lower(), 'a first rental payment gives a key and says it is a rental')
+    st, b = call('activate.php', {'key': rkey, 'device': dev(1), 'product': 'trading'}); R1 = verify(json.loads(b).get('licence', '.')) if st == 200 else None
+    day = 86400; now = int(time.time())
+    ok(bool(R1) and R1.get('rent') is True and 36 * day < R1['until'] - now < 38 * day, 'a rental licence expires after the paid month plus 7 days of grace')
+    ok(bool(R1) and R1.get('modules') == next(p for p in _C['products'] if p['id'] == 'trading')['includes'], 'a rented system carries the same modules as an owned one')
+    hook = lambda ref: (lambda raw: call('webhook.php', raw, {'X-Paystack-Signature': hmac.new(SECRET.encode(), raw.encode(), hashlib.sha512).hexdigest()}))(json.dumps({'event': 'charge.success', 'data': {'reference': ref}}))
+    st, b = hook('ref-rent2'); st, b = call('activate.php', {'key': rkey, 'device': dev(1), 'product': 'trading'}); R2 = verify(json.loads(b).get('licence', '.')) if st == 200 else {}
+    ok(R2 and 29 * day < R2['until'] - R1['until'] < 31 * day, 'Paystack\'s monthly charge adds a month to the rental')
+    hook('ref-rent2'); st, b = call('activate.php', {'key': rkey, 'device': dev(1), 'product': 'trading'}); R3 = verify(json.loads(b).get('licence', '.')) if st == 200 else {}
+    ok(R3 and R3['until'] == R2['until'], 'the same payment reported twice adds only one month')
+    import sqlite3; dbp = re.search(r"'db'=>'([^']+)'", open(os.path.join(T, 'cfg.php')).read()).group(1); cx = sqlite3.connect(dbp)
+    cx.execute("UPDATE orders SET expires = ? WHERE lkey = ?", (now - 20 * day, rkey)); cx.commit()
+    st, b = call('activate.php', {'key': rkey, 'device': dev(1), 'product': 'trading'}); ok(st == 402 and 'view only' in b.decode(), 'a rental that ended is refused a new licence, and the message says the program is view only')
+    st, b = call('offline.php', {'key': rkey, 'code': dev(1).upper()}, form=True); ok(st == 402, 'the offline file is refused too')
+    cx.execute("UPDATE orders SET expires = ? WHERE lkey = ?", (now - 5 * day, rkey)); cx.commit()
+    st, b = call('activate.php', {'key': rkey, 'device': dev(1), 'product': 'trading'}); ok(st == 200, 'inside the 7 days of grace the rental still activates')
+    cx.execute("DELETE FROM hits WHERE k LIKE 'activate|%' OR k LIKE 'offline|%'"); cx.commit(); cx.close()   # the rental checks above share the activation allowance
     st, b = call('offline.php', {'key': key, 'code': dev(1).upper()}, form=True); f = json.loads(b) if st == 200 else {}
     ok(f.get('type') == 'accsoft-licence' and bool(verify(f.get('licence', '.'))), 'the offline page gives a licence file for an activation code')
     st, b = call('download.php?key=' + key); ok(st == 200 and b == b'MZ-installer', 'the installer downloads with a valid key')

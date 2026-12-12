@@ -6,7 +6,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     throttle('activate', 20, 600);
     $device = strtolower(preg_replace('/[^A-Fa-f0-9]/', '', (string)($_POST['code'] ?? '')));
     if (strlen($device) !== 32) fail(400, 'The activation code has 32 letters and numbers. Copy it from the Licence page of the tool.');
-    $o = find_order_by_key((string)($_POST['key'] ?? '')); if (!$o) fail(404, 'That licence key was not found.'); order_ok($o);
+    $o = find_order_by_key((string)($_POST['key'] ?? '')); if (!$o) fail(404, 'That licence key was not found.'); order_ok($o); if (!rent_live($o)) fail(402, 'This monthly rental has ended. Rent it again on the store to switch it back on.');
     bind_device($o, $device, 'Offline computer');
     header('Content-Type: application/json'); header('Content-Disposition: attachment; filename="accsoft-licence.afslicence"');
     echo json_encode(['type' => 'accsoft-licence', 'licence' => licence_for($o, $device, 'Offline computer')]); exit;

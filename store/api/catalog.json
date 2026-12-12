@@ -46,6 +46,12 @@
     ]
    ]
   },
+  "rent": {
+   "price": 7,
+   "list": 15,
+   "grace": 7,
+   "days": 30
+  },
   "promo": {
    "pct": 30,
    "name": "Launch offer"

@@ -47,6 +47,13 @@ function db(): PDO {
     if (!in_array('note', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN note TEXT DEFAULT ''");
     if (!in_array('basis', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN basis TEXT DEFAULT 'ifrs'");   // the basis of the books the buyer chose: ifrs or usgaap
     if (!in_array('consent', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN consent TEXT DEFAULT ''");   // the version of the terms the buyer ticked at checkout
+    if (!in_array('plan', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN plan TEXT DEFAULT 'own'");       // own: paid once. rent: paid monthly
+    if (!in_array('expires', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN expires INTEGER DEFAULT 0");   // rent: the time the latest payment covers up to
+    if (!in_array('sub_code', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN sub_code TEXT DEFAULT ''");   // rent: Paystack's subscription
+    if (!in_array('sub_token', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN sub_token TEXT DEFAULT ''");
+    if (!in_array('cust_code', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN cust_code TEXT DEFAULT ''");
+    if (!in_array('sub_off', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN sub_off INTEGER DEFAULT 0");   // rent: cancelled, no further charges
+    $d->exec('CREATE TABLE IF NOT EXISTS rent_payments (reference TEXT PRIMARY KEY, order_id INTEGER, amount INTEGER, created INTEGER)');
     return $d;
 }
 /* a setting the admin can change (exchange rate, computers per licence, where support requests are sent); the config file is the default */
@@ -158,9 +165,9 @@ function basis_of($b): string { return $b === 'usgaap' ? 'usgaap' : 'ifrs'; }
 function basis_name(array $o): string { return basis_of($o['basis'] ?? '') === 'usgaap' ? 'US GAAP' : 'IFRS'; }
 function licence_for(array $o, string $device, string $deviceName): string {
     $p = product($o['product']);
-    $json = json_encode(['v' => 1, 'product' => $o['product'], 'planName' => $p['name'] ?? $o['product'], 'status' => 'active', 'until' => 0, 'offline' => true,
+    $json = json_encode(['v' => 1, 'product' => $o['product'], 'planName' => $p['name'] ?? $o['product'], 'status' => 'active', 'until' => (($o['plan'] ?? 'own') === 'rent' ? rent_until($o) : 0), 'offline' => true,
         'device' => $device, 'deviceName' => mb_substr($deviceName, 0, 60), 'name' => $o['name'], 'email' => $o['email'], 'order' => $o['reference'], 'iat' => time(),
-        'site' => cfg('site'), 'basis' => basis_of($o['basis'] ?? '')] + ($o['product'] === 'suite' ? ['modules' => order_modules($o)] : (!empty($p['includes']) ? ['modules' => array_values($p['includes'])] : [])), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        'site' => cfg('site'), 'basis' => basis_of($o['basis'] ?? '')] + (($o['plan'] ?? 'own') === 'rent' ? ['rent' => true] : []) + ($o['product'] === 'suite' ? ['modules' => order_modules($o)] : (!empty($p['includes']) ? ['modules' => array_values($p['includes'])] : [])), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     return b64u($json) . '.' . b64u(sodium_crypto_sign_detached($json, licence_sk()));
 }
 /* The key that signs licences. Set licence_secret_key in the config, or leave it empty and the service makes one the
@@ -193,6 +200,41 @@ function paystack_verify(string $ref): array {
     if ($code !== 200 || !is_array($j) || empty($j['status']) || !is_array($j['data'] ?? null)) fail(502, 'Paystack could not confirm this payment yet. If you were charged, your licence will arrive by email; otherwise try again.');
     return $j['data'];
 }
+
+/* ---- renting: the same program, paid monthly. The licence carries the time the latest payment covers plus a few days of grace;
+   the program asks the store for a fresh licence about once a month, and goes view only (nothing deleted) when it runs out. ---- */
+function rent_cfg(): array { return catalog()['store']['rent'] ?? ['price' => 7, 'list' => 15, 'grace' => 7, 'days' => 30]; }
+function rent_until(array $o): int { return (int)($o['expires'] ?? 0) + (int)rent_cfg()['grace'] * 86400; }
+function rent_live(array $o): bool { return ($o['plan'] ?? 'own') !== 'rent' || rent_until($o) > time(); }
+/* the Paystack plan that charges the monthly price; made on first use, and again if the exchange rate moves the amount */
+function rent_plan(): array {
+    $c = charge(['price' => (int)rent_cfg()['price']]); $d = db();
+    $code = (string)setting('rent_plan_code'); $amt = (int)setting('rent_plan_minor'); $cur = (string)setting('rent_plan_cur');
+    if ($code !== '' && $amt === $c['minor'] && $cur === $c['currency']) return ['plan' => $code, 'minor' => $c['minor'], 'currency' => $c['currency']];
+    $j = paystack_call('POST', '/plan', ['name' => (catalog()['store']['name'] ?? 'Store') . ' monthly rental ' . $c['currency'] . ' ' . ($c['minor'] / 100), 'interval' => 'monthly', 'amount' => $c['minor'], 'currency' => $c['currency']]);
+    $code = (string)($j['data']['plan_code'] ?? ''); if ($code === '') fail(502, 'The monthly plan could not be set up with Paystack. Try again in a moment.');
+    foreach (['rent_plan_code' => $code, 'rent_plan_minor' => (string)$c['minor'], 'rent_plan_cur' => $c['currency']] as $k => $v) $d->prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v')->execute([$k, $v]);
+    return ['plan' => $code, 'minor' => $c['minor'], 'currency' => $c['currency']];
+}
+function paystack_call(string $method, string $path, array $body = []): array {
+    $ch = curl_init(rtrim((string)(cfg('paystack_api') ?: 'https://api.paystack.co'), '/') . $path);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 25, CURLOPT_CUSTOMREQUEST => $method, CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . cfg('paystack_secret_key'), 'Content-Type: application/json', 'Accept: application/json']] + ($method === 'POST' ? [CURLOPT_POSTFIELDS => json_encode($body)] : []));
+    $r = curl_exec($ch); curl_close($ch); $j = json_decode((string)$r, true); return is_array($j) ? $j : [];
+}
+/* one more month paid: add it to the order, once per payment reference */
+function rent_extend(array $o, string $ref, int $minor): bool {
+    $d = db();
+    try { $d->prepare('INSERT INTO rent_payments (reference, order_id, amount, created) VALUES (?,?,?,?)')->execute([$ref, $o['id'], $minor, time()]); } catch (PDOException $e) { return false; }
+    $from = max((int)$o['expires'], time()); $new = $from + (int)rent_cfg()['days'] * 86400;
+    $d->prepare("UPDATE orders SET expires = ?, status = CASE WHEN status = 'ended' THEN 'active' ELSE status END WHERE id = ?")->execute([$new, $o['id']]);
+    return true;
+}
+/* a payment Paystack made on its own for a rental (no checkout, so none of our details come with it) */
+function rent_renewal(array $t): void {
+    $cust = (string)($t['customer']['customer_code'] ?? ''); if ($cust === '' || ($t['status'] ?? '') !== 'success') return;
+    $q = db()->prepare("SELECT * FROM orders WHERE cust_code = ? AND plan = 'rent' ORDER BY id DESC LIMIT 1"); $q->execute([$cust]); $o = $q->fetch(); if (!$o) return;
+    if (rent_extend($o, (string)$t['reference'], (int)$t['amount']) && $o['email']) send_mail((string)$o['email'], 'Your monthly rental is renewed', "Thank you. Your " . (product($o['product'])['name'] ?? 'system') . " rental is paid for another month.\r\n\r\nNothing to do: the program updates itself the next time it is online.\r\nManage or cancel it any time: " . rtrim((string)cfg_safe('site'), '/') . "/portal.html\r\n");
+}
 /* turn a confirmed payment into an order with a key (once per payment reference), and email the buyer */
 function fulfil(array $t): array {
     if (($t['status'] ?? '') !== 'success') fail(402, 'This payment was not completed.');
@@ -209,6 +251,8 @@ function fulfil(array $t): array {
                 $p = array_merge($p, ['price' => max(1, suite_price($all) - suite_price($old))]); $mods = implode(',', $add); }
             else { if (count($ids) < (int)(catalog()['store']['suite']['min'] ?? 2)) fail(400, 'Choose at least two tools to build a system.'); $p = array_merge($p, ['price' => suite_price($ids)]); $mods = implode(',', $ids); }
         }
+        $rent = (($m['plan'] ?? '') === 'rent');
+        if ($rent) $p = array_merge($p, ['price' => (int)rent_cfg()['price']]);
         $c = charge($p);
         if ((int)$t['amount'] < $c['minor'] || strtoupper((string)$t['currency']) !== $c['currency']) fail(400, 'The amount paid does not match the price of ' . $p['name'] . '. Write to ' . cfg('email') . ' with reference ' . $ref . '.');
         $name = trim(mb_substr((string)($m['licensee'] ?? ''), 0, 120)) ?: (string)($t['customer']['email'] ?? 'Licensee');
@@ -218,10 +262,17 @@ function fulfil(array $t): array {
                 $d->prepare('UPDATE orders SET modules = ? WHERE id = ?')->execute([implode(',', suite_modules(array_merge(order_modules($parent), explode(',', $mods)))), $parent['id']]);
                 send_mail((string)$parent['email'], 'Modules added to your ' . $p['name'], "Thank you. These modules were added to your system:\r\n\r\n  " . implode("\r\n  ", array_map(fn($id) => product($id)['name'] ?? $id, explode(',', $mods))) . "\r\n\r\nTo switch them on: open the program, go to Licence, and enter your licence key again. Nothing is reinstalled.\r\n");
             } catch (PDOException $e) { /* the webhook and the browser arrived together */ }
-        } else
+        } else {
+        $cust = (string)($t['customer']['customer_code'] ?? '');
+        if ($rent && $cust !== '') {   // the same customer renting the same system again (after it lapsed): the key they have is switched back on
+            $qq = $d->prepare("SELECT * FROM orders WHERE cust_code = ? AND plan = 'rent' AND product = ? ORDER BY id DESC LIMIT 1"); $qq->execute([$cust, $p['id']]); $prev = $qq->fetch();
+            if ($prev) { rent_extend($prev, $ref, (int)$t['amount']); $d->prepare('UPDATE orders SET sub_off = 0 WHERE id = ?')->execute([$prev['id']]); return $prev; }
+        }
         try { $d->prepare('INSERT INTO orders (reference, product, name, email, amount, currency, lkey, created, modules) VALUES (?,?,?,?,?,?,?,?,?)')->execute([$ref, $p['id'], $name, $email, (int)$t['amount'], strtoupper((string)$t['currency']), new_key(), time(), $mods]);
+              if ($rent) { $d->prepare("UPDATE orders SET plan = 'rent', cust_code = ? WHERE reference = ?")->execute([$cust, $ref]); $q0 = $d->prepare('SELECT id FROM orders WHERE reference = ?'); $q0->execute([$ref]); rent_extend(['id' => $q0->fetch()['id'], 'expires' => 0], 'first-' . $ref, (int)$t['amount']); }
               $d->prepare('UPDATE orders SET basis = ? WHERE reference = ?')->execute([basis_of($m['basis'] ?? ''), $ref]);
               $d->prepare('UPDATE orders SET consent = ? WHERE reference = ?')->execute([preg_replace('/[^0-9A-Za-z.\-]/', '', substr((string)($m['agreed'] ?? ''), 0, 20)), $ref]); } catch (PDOException $e) { /* the webhook and the browser arrived together */ }
+        }
         $q->execute([$ref]); $o = $q->fetch();
     }
     if ($o && !$o['mailed'] && send_order_mail($o)) $d->prepare('UPDATE orders SET mailed = 1 WHERE id = ?')->execute([$o['id']]);
@@ -239,6 +290,7 @@ function send_order_mail(array $o): bool {
         . (is_addon($o)
             ? "$name is an add-on. It works inside: " . addon_hosts($o) . ".\r\nOpen that tool, go to Licence, and enter this key under Add-ons. There is nothing more to download.\r\n\r\n"
             : "Download the installer:\r\n" . download_url($o) . "\r\n\r\nInstall it, open it and enter the key when asked. ")
+        . (($o['plan'] ?? 'own') === 'rent' ? "This is a monthly rental: $" . (int)rent_cfg()['price'] . " a month, charged by Paystack. The program works offline and renews itself the next time it is online after each payment. Cancel any time in the portal: " . rtrim((string)cfg_safe('site'), '/') . "/portal.html\r\n\r\n" : '')
         . "The key activates up to " . (int)(setting('max_devices') ?: 4) . " computers of your own.\r\n"
         . "A computer with no internet? Activate it here: " . rtrim((string)cfg('api_url'), '/') . "/offline.php\r\n\r\n"
         . "Keep this email: it is your proof of purchase.\r\nOrder reference: {$o['reference']}\r\n";

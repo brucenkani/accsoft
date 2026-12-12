@@ -50,11 +50,11 @@ def page(title, desc, body, root='', script='', here=''):
 {PBAR}<header class="top"><div class="wrap"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a>
 <nav aria-label="Main">{nav('shop', 'shop.html', 'Shop')}{nav('features', 'features.html', 'Features')}{nav('applied', 'applied.html', '<span class="lg">Applied </span>IFRS &amp; US GAAP')}<a class="btn sm" href="{root}portal.html"{' aria-current="page"' if here == 'portal' else ''}>Portal</a></nav></div></header>
 {body}
-<footer><div class="wrap"><div class="f-brand"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a><p>Offline accounting software for a one-off payment. No subscription, and your data stays on your own computer.</p></div>
+<footer><div class="wrap"><div class="f-brand"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a><p>Offline accounting software to own for good or rent by the month. Your data stays on your own computer.</p></div>
 <div><b>Store</b><a href="{root}shop.html">Shop all products</a><a href="{root}product/erp.html">All-in-One ERP</a><a href="{root}features.html">Features</a><a href="{root}applied.html">Applied IFRS &amp; US GAAP</a></div>
 <div><b>Buying</b><a href="{root}features.html#how">How buying works</a><a href="{root}features.html#faq">Questions</a><a href="{root}portal.html">Portal</a><a href="{root}support.html">Support</a><a href="{root}refunds.html">Refund policy</a></div>
 <div><b>Contact</b><a href="mailto:{e(ST['email'])}">{e(ST['email'])}</a><span>A store of {e(ST['owner'])}</span></div></div>
-<div class="wrap f-low"><span>Prices are once-off, in US dollars. Payments are handled by Paystack.</span><span class="f-legal"><a href="{root}terms.html">Terms of use</a><a href="{root}licence.html">Licence terms</a><a href="{root}privacy.html">Privacy policy</a><a href="{root}cookies.html">Cookie policy</a></span></div></footer>
+<div class="wrap f-low"><span>Prices are in US dollars: pay once to own, or rent by the month. Payments are handled by Paystack.</span><span class="f-legal"><a href="{root}terms.html">Terms of use</a><a href="{root}licence.html">Licence terms</a><a href="{root}privacy.html">Privacy policy</a><a href="{root}cookies.html">Cookie policy</a></span></div></footer>
 </div><script src="{root}config.js"></script>{script}</body></html>
 """
 
@@ -99,18 +99,23 @@ def card(p, root='', big=False):
     if p['id'] in CAT['sold']: return syscard(p, root)
     return card_old(p, root, big)
 
+RT = CAT['store']['rent']
+rent_now = lambda: money(RT['price']); rent_was = lambda: money(RT['list'])
+FOR = lambda p: 'Accounting system for ' + p['audience'][0].lower() + p['audience'][1:]
+
 def syscard(p, root=''):
     acc = p['accent']; erp = p['id'] == 'erp'
     href = f'{root}product/{p["id"]}.html'
     chips = [SHORT.get(i, i) for i in p.get('includes', [])] if not erp else ['Every system', 'Every report', 'Every tool', 'One ledger']
     shown = chips[:6]; more = len(chips) - len(shown)
     chip_h = ''.join(f'<li>{e(c)}</li>' for c in shown) + (f'<li class="more">+{more} more</li>' if more > 0 else '')
-    kind = 'Accounting system'
-    foot = f'<a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a><a class="btn sm ghost" href="{root}demo/{p["id"]}/">Live demo</a>'
+    kind = 'Own it or rent it'
+    foot = f'<a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a><a class="btn sm ghost" href="{root}checkout.html#{p["id"]}:rent">Rent</a>'
     return (f'<article class="pc sc live" data-id="{p["id"]}" style="--acc:{acc}"><a class="cover" href="{href}" aria-label="{e(p["name"])}"><span class="kind">{icon("chart")}{kind}</span>{mini(acc, "")}</a>'
-            f'<div class="pc-b"><span class="for">{e(p["audience"])}</span><h3><a href="{href}">{e(p["name"])}</a></h3><p>{e(p["tagline"])}</p>'
+            f'<div class="pc-b"><span class="for">{e(FOR(p))}</span><h3><a href="{href}">{e(p["name"])}</a></h3><p>{e(p["tagline"])}</p>'
             f'<ul class="chips2">{chip_h}</ul>'
-            f'<div class="pc-f"><div class="pc-p">{("<i>" + was(p) + off(p) + "</i>") if was(p) else ""}<b>{money(p["price"])}</b><span>pay once, keep it</span></div><div class="pc-a">{foot}</div></div></div></article>')
+            f'<div class="pc-f"><div class="pc-p">{("<i>" + was(p) + off(p) + "</i>") if was(p) else ""}<b>{money(p["price"])}</b><span>to own, pay once</span></div><div class="pc-a">{foot}</div></div>'
+            f'<p class="rentl">Or rent for <s>{rent_was()}</s> <b>{rent_now()}</b> a month <a href="{root}demo/{p["id"]}/">Live demo</a></p></div></article>')
 
 GROUP_SUB = {'everyday': 'Invoices, banking and the records every business keeps.', 'trading': 'Buying, stock, the till and the factory floor.',
              'people': 'Payroll, expense claims, fixed assets and job costing.', 'reporting': 'Year-end statements and month-end reporting.',
@@ -122,17 +127,17 @@ I_PHONE = SV('<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18
 I_SRV = SV('<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/>')
 
 def stage():
-    """The right side of the hero: a tool in a Windows window with no internet, and the same books on a phone."""
-    inv = next(p for p in ALL if p['id'] == 'invoicing')
-    view = '<img src="shots/invoicing.jpg" alt="" width="1400" height="900">' if 'invoicing' in SHOTS else '<span class="glyph">' + icon('doc') + '</span>'
-    rows = [('INV-0412', 'Harbour Supplies', '1,250.00', 'Paid'), ('INV-0413', 'Northfield Clinic', '860.00', 'Sent'), ('INV-0414', 'Atlas Builders', '4,975.50', 'Sent'), ('QUO-0098', 'Riverside Cafe', '312.00', 'Quote')]
-    return f"""<div class="stage"><div class="scene" role="img" aria-label="{e(inv['name'])} running in a Windows window with no internet connection, and the same invoices on an Android phone">
-<div class="win"><div class="win-bar"><span class="win-n">{icon('doc')}{e(inv['name'])}</span><span class="win-c"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg><svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7"/></svg><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></span></div>
+    """The right side of the hero: a real screenshot of a complete system (Trading) running offline in a Windows window, and the same books on a phone."""
+    view = '<img src="shots/trading.jpg" alt="" width="1400" height="830">' if 'trading' in SHOTS else '<span class="glyph">' + icon('chart') + '</span>'
+    ph = [('Sales', '248,310'), ('Stock value', '96,540'), ('Owed to you', '61,480'), ('Cash at bank', '187,925')]
+    ph_h = ''.join(f'<div class="ph-r"><span><b>{k}</b><small>This month</small></span><span class="amt">{v}</span></div>' for k, v in ph)
+    return f"""<div class="stage"><div class="scene" role="img" aria-label="Trading and Retail, a complete accounting system with sales, purchases, banking, inventory, payroll and reports, running in a Windows window with no internet connection, and the same figures on an Android phone">
+<div class="win"><div class="win-bar"><span class="win-n">{icon('chart')}Trading and Retail: Accounting Software</span><span class="win-c"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg><svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7"/></svg><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></span></div>
 <div class="win-v">{view}</div>
 <div class="win-s"><span class="net">{I_OFF}No internet. Still working.</span><span>Saved on this PC</span></div></div>
-<div class="phone"><div class="ph"><div class="ph-top"><small>tools.yourcompany.com</small><b>Invoices</b></div>
-{''.join(f'<div class="ph-r"><span><b>{e(n)}</b><small>{e(k)}</small></span><span class="amt">{a}<small>{st}</small></span></div>' for k, n, a, st in rows)}
-<div class="ph-btn">New invoice</div></div></div>
+<div class="phone"><div class="ph"><div class="ph-top"><small>Your business, on your phone</small><b>Overview</b></div>
+{ph_h}
+<div class="ph-btn">Scan a receipt</div></div></div>
 <span class="stamp">Works offline</span></div>
 <ul class="plat"><li>{I_OFF}<b>Offline</b><span>Runs with no internet at all</span></li><li>{I_PC}<b>Windows</b><span>Installs on Windows 10 and 11</span></li><li>{I_PHONE}<b>Mobile app</b><span>Android app for your team</span></li></ul></div>"""
 
@@ -141,38 +146,38 @@ def index():
     body = f"""
 <section class="hero"><div class="wrap"><div class="hero-t">
 <h1><span>Offline Accounting Software.</span> <span>Yours, forever.</span></h1>
-<p class="lead">Offline accounting software you pay for once. No internet, no subscription, and your books stay on your own computer.</p>
+<p class="lead">Offline accounting software you can own for good or rent for {rent_now()} a month. No internet needed, and your books stay on your own computer.</p>
 <div class="acts"><a class="btn" href="shop.html">See all {len(PR)} systems</a><a class="btn ghost" href="features.html">See how it works</a></div>
-<ul class="trust"><li>No subscription, ever</li><li>No account to create</li><li>Instant download, from {money(low)}</li></ul></div>
+<ul class="trust"><li>Own it from {money(low)}, or rent for {rent_now()} a month</li><li>No account to create</li><li>Instant download</li></ul></div>
 {stage()}</div></section>
 
 <section class="blk shelf"><div class="wrap"><div class="shelf-h"><div><h2>A complete system for your kind of business</h2><p class="sub">Each one has the menus, screens and reports your business really uses, in one program on one set of books.</p></div><a class="more" href="shop.html">See all {len(PR)} systems</a></div>
 <div class="grid4" id="feat">{''.join(card(p) for p in feat)}{''.join(card(p).replace('<article class="pc', '<article hidden class="pc', 1) for p in PR if p['id'] not in FEATURED and p['status'] == 'available')}</div></div></section>"""
     # the four shown are the ones ticked in the admin area; the build's own four show until the answer arrives, and if it never does
     script = """<script>(function(){var C=window.STORE_CONFIG||{};if(!C.paystackKey||!window.fetch)return;fetch((C.api||'/api/')+'featured.php').then(function(r){return r.ok?r.json():null;}).then(function(j){if(!j||!j.featured||j.featured.length!==4)return;var g=document.getElementById('feat'),m={};g.querySelectorAll('.pc').forEach(function(c){m[c.dataset.id]=c;});if(!j.featured.every(function(id){return m[id];}))return;Object.keys(m).forEach(function(id){m[id].hidden=true;});j.featured.forEach(function(id){m[id].hidden=false;g.appendChild(m[id]);});}).catch(function(){});})();</script>"""
-    return page(ST['name'] + ': offline accounting software, one-off payment, no subscription', 'Accounting Software is an online store for downloadable accounting tools sold once-off. The home page has a dark green hero showing a tool running offline in a Windows window beside the Android app, and four featured product cards with covers, prices and buy buttons.', body, script=script)
+    return page(ST['name'] + ': offline accounting software to own or rent', 'Accounting Software is an online store for complete offline accounting systems, one for each kind of business, to own with a single payment or rent by the month. The home page has a dark green hero showing a tool running offline in a Windows window beside the Android app, and four featured product cards with covers, prices and buy buttons.', body, script=script)
 
 def shop():
     erp = next(p for p in PR if p['id'] == 'erp'); sysl = [p for p in PR if p['id'] != 'erp']
     save = CAT['toolsList'] - erp['price']
     body = f"""
-<section class="phead slim"><div class="wrap one"><div><h1>Shop</h1><p class="lead">Pick the system that does what your business does. Each is a complete program with its own menus and screens: a one-off purchase with a Windows installer, a licence key in your name and a live demo to try first.</p></div></div></section>
+<section class="phead slim"><div class="wrap one"><div><h1>Shop</h1><p class="lead">Pick the system that does what your business does. Each is a complete accounting system with its own menus and screens. Own it with one payment, or rent it for {rent_now()} a month. Either way you get a Windows installer, a licence key in your name and a live demo to try first.</p></div></div></section>
 <section class="blk shelf"><div class="wrap">
 <div class="grp-h"><h2>Systems by kind of business</h2><p>Each one is a complete accounting system: sales, purchases, cash, payroll, tax and financial statements, set up for how that business works.</p></div>
 <div class="grid4 sys">{''.join(card(p) for p in sysl + [erp])}</div>
 </div></section>"""
-    return page('Shop | ' + ST['name'], 'The shop page of Accounting Software: a complete accounting system for each kind of business (trading and retail, manufacturing, contractors, services, accounting practices) and the All-in-One ERP, each a once-off purchase.', body)
+    return page('Shop | ' + ST['name'], 'The shop page of Accounting Software: a complete accounting system for each kind of business (trading and retail, manufacturing, contractors, services, accounting practices) and the All-in-One ERP, each to own with one payment or rent by the month.', body)
 
 def features():
     erp = next(p for p in PR if p['id'] == 'erp'); low = min(p['price'] for p in PR); save = CAT['toolsList'] - erp['price']
     shot = ('<div class="win"><div class="win-bar"><span class="win-n">' + icon('doc') + 'Document designer</span></div><div class="win-v" style="aspect-ratio:auto"><img src="shots/invoicing_design.jpg" alt="The document designer: blocks and columns to drag, beside a live preview of an invoice" loading="lazy" width="1440" height="1000"></div></div>') if HAS_DESIGNER else ''
     net = '<svg class="net-d" viewBox="0 0 220 110" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M110 46V30M110 64v14M92 55H46M128 55h46" stroke-dasharray="3 5"/><rect x="92" y="46" width="36" height="18" rx="4" fill="var(--card)"/><path d="M99 55h.01M105 55h14"/><rect x="96" y="10" width="28" height="18" rx="3" fill="var(--card)"/><rect x="16" y="46" width="28" height="18" rx="3" fill="var(--card)"/><rect x="176" y="46" width="28" height="18" rx="3" fill="var(--card)"/><rect x="101" y="80" width="18" height="26" rx="4" fill="var(--card)"/></svg>'
-    cmp_rows = [('Where your books are kept', 'On the provider\'s servers', 'In a file on your own computer or server'), ('What you pay', 'Every month, often per user', 'Once'),
-                ('If you stop paying', 'You lose access to your own records', 'Nothing changes: the tool keeps working'), ('With no internet', 'You cannot work', 'You carry on as normal'),
+    cmp_rows = [('Where your books are kept', 'On the provider\'s servers', 'In a file on your own computer or server'), ('What you pay', 'Every month, often per user', 'Once to own it, or ' + rent_now() + ' a month to rent it, for the whole business'),
+                ('If you stop paying', 'You lose access to your own records', 'If you own it, nothing changes. If you rent, your records stay on your computer and open view only'), ('With no internet', 'You cannot work', 'You carry on as normal'),
                 ('To open it', 'An account and a sign-in with the provider', 'No account with us at all'), ('To leave', 'An export, if the provider offers one', 'Your file, plus Excel, PDF and journal exports')]
     body = f"""
-<section class="fhero"><div class="wrap"><h1>Built to be owned, not rented.</h1>
-<p class="lead">Every system in the store works the same way: it runs offline on your own computer, you pay for it once, and your records never leave your hands.</p>
+<section class="fhero"><div class="wrap"><h1>Your books, on your own computer.</h1>
+<p class="lead">Every system in the store works the same way: it runs offline on your own computer, you own it with one payment or rent it by the month, and your records never leave your hands.</p>
 <nav class="jump" aria-label="On this page"><a href="#ways">Where it runs</a><a href="#own">Your data</a><a href="#yours">Any country</a><a href="#price">Pricing</a><a href="#how">How buying works</a><a href="#faq">Questions</a></nav></div></section>
 
 <section class="blk" id="ways"><div class="wrap"><h2>One purchase, three ways to run it</h2><p class="sub">The same tool, wherever your team works. You choose, and you can change your mind.</p>
@@ -180,7 +185,7 @@ def features():
 <article><div class="run-v">{net}<span class="run-c">tools.yourcompany.com</span></div><h3>On your own network or domain</h3><p>Switch on the built-in server and colleagues sign in from their own computers, on your office network or at an address of your own.</p></article>
 <article><div class="run-v"><span class="run-i">{I_PHONE}</span><span class="run-c">Android app</span></div><h3>On the phone</h3><p>The Android app connects to your own server, so the team can capture and look things up on the move. It talks to your server only.</p></article></div></div></section>
 
-<section class="blk dark" id="own"><div class="wrap"><h2>Your records stay yours</h2><p class="sub">Most accounting software keeps your books on somebody else's server and stops working when you stop paying. These tools do the opposite, on purpose.</p>
+<section class="blk dark" id="own"><div class="wrap"><h2>Your records stay yours</h2><p class="sub">Most accounting software keeps your books on somebody else's server and stops working when you stop paying. These systems keep your books on your own computer, whether you own or rent.</p>
 <div class="cmp" role="table" aria-label="Online subscription software compared with Accounting Software"><div class="cmp-h" role="row"><span role="columnheader"></span><span role="columnheader">Online subscription software</span><span role="columnheader">{e(ST['name'])}</span></div>
 {''.join(f'<div class="cmp-r" role="row"><span role="rowheader">{e(a)}</span><span role="cell" data-l="Online subscription software">{e(b)}</span><span role="cell" data-l="{e(ST["name"])}">{e(c)}</span></div>' for a, b, c in cmp_rows)}</div>
 <ul class="own4"><li><b>One file, every system</b>Every system opens the same company file, so moving up to another later needs no retyping.</li><li><b>Backups are a file copy</b>Copy the company file to a USB drive or your own cloud folder.</li><li><b>We never see your books</b>{e(ST['name'])} knows who bought which tool. Nothing you record is sent to us.</li></ul></div></section>
@@ -193,16 +198,18 @@ def features():
 <article><span class="b-i">{icon('doc')}</span><h3>Your own fields</h3><p>Add the fields your business needs to records and documents.</p></article>
 <article><span class="b-i">{icon('archive')}</span><h3>Your numbering and look</h3><p>Your own document numbers, logo, colour and terms.</p><div class="sw"><i style="background:#1B4DB1"></i><i style="background:#0E7C66"></i><i style="background:#B3541E"></i><i style="background:#8E2F5C"></i><i style="background:#37474F"></i></div></article></div></div></section>
 
-<section class="blk tinted" id="price"><div class="wrap"><h2>One system for your kind of business</h2><p class="sub">Every price is paid once. There are no monthly, yearly or per-user fees.</p>
-<div class="plans"><div class="plan"><h3>A system for your business</h3><div class="price">From {money(min(p['price'] for p in PR))}</div><p>Trading and retail, manufacturing, contractors and projects, services, or an accounting practice: the screens, reports and tools that kind of business uses, in one program.</p><a class="btn ghost" href="shop.html">See the systems</a></div>
-<div class="plan main"><h3>{e(erp['name'])}</h3><div class="price">{money(erp['price'])} {was(erp)}</div><p>Every page of every system in one program, for a business that does it all.</p><a class="btn" href="product/erp.html">See the All-in-One</a></div></div></div></section>
+<section class="blk tinted" id="price"><div class="wrap"><h2>Own it, or rent it</h2><p class="sub">Own a system with one payment, or rent any system for {rent_now()} a month. There are no per-user fees either way.</p>
+<div class="plans"><div class="plan"><h3>Own a system for your business</h3><div class="price">From {money(min(p['price'] for p in PR))}</div><p>Trading and retail, manufacturing, contractors and projects, services, or an accounting practice: the screens, reports and tools that kind of business uses, in one program.</p><a class="btn ghost" href="shop.html">See the systems</a></div>
+<div class="plan main"><h3>{e(erp['name'])}</h3><div class="price">{money(erp['price'])} {was(erp)}</div><p>Every page of every system in one program, for a business that does it all.</p><a class="btn" href="product/erp.html">See the All-in-One</a></div>
+<div class="plan"><h3>Rent any system</h3><div class="price"><s>{rent_was()}</s> {rent_now()}<small> a month</small></div><p>Any one system, including the All-in-One, with the same program and the same features. Cancel any time. Your records stay on your computer, and open view only if you stop.</p><a class="btn ghost" href="shop.html">Choose a system to rent</a></div></div></div></section>
 
 <section class="blk" id="how"><div class="wrap"><h2>How buying works</h2><p class="sub">Four steps, a few minutes.</p>
-<ol class="steps"><li><b>Try the live demo</b><span>Systems open in your browser with a sample company, before you pay anything.</span></li><li><b>Pay once with Paystack</b><span>Card or bank payment. Tell us the name the licence is for.</span></li><li><b>Download the installer</b><span>Your download link and licence key arrive by email and on the confirmation page.</span></li><li><b>Activate and keep it</b><span>Enter the key once. The tool is yours, with no renewals.</span></li></ol></div></section>
+<ol class="steps"><li><b>Try the live demo</b><span>Systems open in your browser with a sample company, before you pay anything.</span></li><li><b>Own it or rent it, with Paystack</b><span>Pay once to own, or start a monthly rental. Tell us the name the licence is for.</span></li><li><b>Download the installer</b><span>Your download link and licence key arrive by email and on the confirmation page.</span></li><li><b>Activate it</b><span>Enter the key once. If you own it, it is yours for good. A rental renews itself while you keep paying.</span></li></ol></div></section>
 
 <section class="blk tinted" id="faq"><div class="wrap faq"><div><h2>Questions</h2><p class="sub" style="margin-bottom:20px">Not answered here? Write to {e(ST['email'])}.</p><a class="btn ghost" href="portal.html">Open the portal</a></div><div>
-<details><summary>Is it really one payment?</summary><p>Yes. You pay once for the version you download and keep using it. There is no monthly or yearly fee.</p></details>
-<details><summary>Does it need the internet?</summary><p>Only to download it and to enter your licence key once. After that it runs with no connection.</p></details>
+<details><summary>Should I own it or rent it?</summary><p>Owning is one payment, and the version you download is yours to keep using for good. Renting is {rent_now()} a month (usually {rent_was()}) for any one system, with the same program. Choose owning if you will use it for more than about a year, and renting if you want to start small or need it for a short time.</p></details>
+<details><summary>What happens if I stop renting?</summary><p>Cancel any time in the portal. The rental keeps working to the end of the month you have paid for, plus 7 days. After that the program opens view only: you can still look at and export your records, which stay on your computer, but you cannot add or change anything until you rent again or buy it.</p></details>
+<details><summary>Does it need the internet?</summary><p>Only to download it and to enter your licence key once. After that it runs with no connection. A rented system also goes online briefly about once a month to renew itself.</p></details>
 <details><summary>Who is the licence for?</summary><p>The licence is in the buyer's name, for the buyer's own business or organisation, on up to three computers and its own server. It is not for resale or for sharing with other businesses. The full terms are on the <a href="licence.html">Licence page</a>.</p></details>
 <details><summary>Will it suit my country?</summary><p>The tools are not tied to any country. You set the currency, what your sales tax is called and its rates, and your document and report layouts.</p></details>
 <details><summary>IFRS or US GAAP?</summary><p>Either. You choose the basis of your books at checkout: IFRS (full IFRS or IFRS for SMEs) or US GAAP. The tool you download is set up for that basis, with its own statement layouts, measurement rules, accounting policies, notes and accountant's reports. Every tool has a live demo for each basis.</p></details>
@@ -212,8 +219,8 @@ def features():
 <details><summary>How do I get help?</summary><p>Open the <a href="portal.html">Portal</a> with your licence key to see your products and report a problem, or use the <a href="support.html">Support page</a>. We reply by email. There is no account to create.</p></details>
 <details><summary>What do I need?</summary><p>A computer with Windows 10 or 11. To share a tool with colleagues you need one computer or server that stays on, and for access from outside the office, your own domain or subdomain.</p></details></div></div></section>
 
-<section class="fend"><div class="wrap"><h2>Pay once. Keep it for good.</h2><div class="acts"><a class="btn" href="shop.html">See all {len(PR)} systems</a><a class="btn ghost" href="product/erp.html">See the All-in-One</a></div></div></section>"""
-    return page('Features | ' + ST['name'], 'The features page of Accounting Software: a dark green header, three illustrated ways to run a tool (offline on Windows, on your own server, on the Android app), a comparison with online subscription software, any-country tiles with the document designer, pricing, four buying steps and common questions.', body, here='features')
+<section class="fend"><div class="wrap"><h2>Own it for good, or rent it by the month.</h2><div class="acts"><a class="btn" href="shop.html">See all {len(PR)} systems</a><a class="btn ghost" href="product/erp.html">See the All-in-One</a></div></div></section>"""
+    return page('Features | ' + ST['name'], 'The features page of Accounting Software: a dark green header, three illustrated ways to run a tool (offline on Windows, on your own server, on the Android app), a comparison with online subscription software, any-country tiles with the document designer, owning and renting prices, four buying steps and common questions.', body, here='features')
 
 def product(p):
     feats = ''.join(f'<li>{e(f)}</li>' for f in p['features'])
@@ -229,16 +236,17 @@ def product(p):
     inside = ('<section class="blk tinted"><div class="wrap"><h2>What is inside</h2><p class="sub">The parts of the system, all on one set of books.</p><div class="tls">' + ''.join(f'<span class="tl"><span class="pk-i" style="--acc:{x["accent"]}">{icon(x["icon"])}</span><span><b>{e(x["name"])}</b><small>{e(x["tagline"])}</small></span></span>' for x in ALL if x['id'] in p.get('includes', [])) + '</div></div></section>') if p.get('includes') else ''
     body = f'''
 <section class="phead"><div class="wrap"><div><div class="crumb"><a href="../shop.html">Shop</a></div><h1>{e(p['name'])}</h1><p class="lead">{e(p['blurb'])}</p>
-<p style="margin-top:14px;color:var(--mute)">For: {e(p['audience'].lower())}.</p>{addon_note}</div>
-<div class="buy" id="buy"><div class="price">{money(p['price'])} {was(p)}{off(p)}</div><div class="once">Once-off. No monthly fee.</div>
-<a class="btn" href="../checkout.html#{p['id']}">Buy {e(p['name'].split(',')[0])}</a>{demo_btn}
+<p style="margin-top:14px;color:var(--mute)">{e(FOR(p))}.</p>{addon_note}</div>
+<div class="buy" id="buy"><div class="price">{money(p['price'])} {was(p)}{off(p)}</div><div class="once">To own. Pay once, keep it for good.</div>
+<a class="btn" href="../checkout.html#{p['id']}">Buy {e(p['name'].split(',')[0])}</a>
+<div class="rent-b"><div class="price"><s>{rent_was()}</s> {rent_now()}<small> a month</small></div><div class="once">Or rent it. Cancel any time.</div><a class="btn ghost" href="../checkout.html#{p['id']}:rent">Rent for {rent_now()} a month</a></div>{demo_btn}
 <ul><li>{first_li}</li><li>Works offline on Windows 10 and 11</li><li>Share it on your own server, with the Android app</li><li>Licensed to you or your organisation only</li><li>Your data stays on your computer</li></ul></div></div></section>
 {shot}
 {inside}<section class="blk"><div class="wrap"><h2>What it does</h2><ul class="feat" style="margin-top:24px">{feats}</ul></div></section>
 <section class="blk"><div class="wrap"><h2>Made to fit where you are</h2><p class="sub">Nothing in it assumes a country.</p>
 <ul class="feat"><li>Your currency, and what your sales tax is called</li><li>As many tax rates as your country has</li><li>Drag-and-drop document designer: blocks, columns, titles, your own text</li><li>Drag-and-drop report builder with your own columns and grouping</li><li>Your own fields on records and documents</li><li>Your own numbering, logo, colour and terms</li></ul>{design}
 <p class="note" style="margin-top:28px">Opens in every other system from {e(ST['name'])}, and in the All-in-One ERP. Start here and grow without retyping.</p></div></section>'''
-    return page(p['name'] + ' | ' + ST['name'], f"{p['name']} from Accounting Software: {p['tagline']} A once-off Windows download that works offline. The page shows what the tool does, a screenshot, a live demo link and a buy box.", body, root='../')
+    return page(p['name'] + ' | ' + ST['name'], f"{p['name']} from Accounting Software: {p['tagline']} A Windows program that works offline, to own with one payment or rent by the month. The page shows what the tool does, a screenshot, a live demo link and a buy box.", body, root='../')
 
 def suite_data():
     erp = next(p for p in PR if p['id'] == 'erp')
@@ -270,14 +278,16 @@ def checkout():
 <p style="margin:14px 0 28px;color:var(--mute)">The licence is made out to the name below and sent to the email address.</p>
 <form id="co-form" novalidate><div class="field"><label for="co-name">Licensed to</label><input id="co-name" name="name" autocomplete="organization" required><small>Your name or your organisation's name. It appears in the tool and on its documents.</small></div>
 <div class="field"><label for="co-email">Email address</label><input id="co-email" name="email" type="email" autocomplete="email" required><small>The download link and licence key are sent here.</small></div>
+<fieldset class="basis" id="co-plans"><legend>How you want it</legend><label class="bs"><input type="radio" name="plan" value="own" checked><span><b>Own it</b><small>Pay once and keep it for good</small></span></label><label class="bs"><input type="radio" name="plan" value="rent"><span><b>Rent it: {rent_now()} a month</b><small>Usually {rent_was()}. Charged every month until you cancel</small></span></label></fieldset>
 <fieldset class="basis"><legend>Basis of your books</legend>{''.join(f'<label class="bs{"" if b["onSale"] else " na"}"><input type="radio" name="basis" value="{b["id"]}"{" checked" if i == 0 else ""}{"" if b["onSale"] else " disabled"}><span><b>{e(b["name"])}</b><small>{e(b["hint"])}{"" if b["onSale"] else ". Not available at the moment"}</small></span></label>' for i, b in enumerate(ST['bases']))}<p>The tool you download is set up for the basis you choose: its financial statements, wording and layouts follow it. It is fixed in the licence.</p></fieldset>
 <label class="agree"><input type="checkbox" id="co-agree" required><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a>, the <a href="licence.html" target="_blank" rel="noopener">Licence terms</a> and the <a href="refunds.html" target="_blank" rel="noopener">Refund policy</a>. I ask for my download and licence key to be supplied immediately, and I understand that any legal right to withdraw from the purchase ends once supply begins. The 14-day refund for a licence that has not been activated still applies.</span></label>
+<p class="fine" id="co-rentnote" hidden>A rental is charged {rent_now()} every month through Paystack until you cancel it in the portal. If a payment is missed, the program keeps working for 7 days and then opens view only. Your records stay on your computer.</p>
 <button class="btn" id="co-pay" type="submit">Pay with Paystack</button><div class="msg" id="co-msg" role="status"></div>
 <p class="fine">Your name and email address are used to issue and deliver the licence. Card details go to Paystack and never reach us. See the <a href="privacy.html">Privacy policy</a>.</p></form></div>
-<aside class="buy"><div style="color:var(--mute);font-size:.93rem">You are buying</div><h3 id="co-prod" style="margin:6px 0 12px"></h3><ul id="co-mods" class="bd-list" hidden></ul><div class="price" id="co-price"></div><div class="once">Once-off. No monthly fee.</div>
+<aside class="buy"><div style="color:var(--mute);font-size:.93rem">You are buying</div><h3 id="co-prod" style="margin:6px 0 12px"></h3><ul id="co-mods" class="bd-list" hidden></ul><div class="price" id="co-price"></div><div class="once" id="co-once">Pay once, keep it for good.</div><div class="once" id="co-conv" hidden></div>
 <ul><li>Windows installer and licence key</li><li>Licensed to the name you enter</li><li>Secure payment by Paystack</li></ul></aside></div>'''
-    script = '<script>window.STORE_PRODUCTS=' + json.dumps(data) + ';window.STORE_SUITE=' + json.dumps(suite_data()) + ';window.STORE_CUR=' + json.dumps({'code': ST['currency'], 'symbol': ST['symbol']}) + ';</script><script src="store.js"></script>'
-    return page('Checkout · ' + ST['name'], 'Checkout page of Accounting Software. The buyer enters the name the licence is for and an email address, then pays once with Paystack and receives a download link and licence key.', body, script=script)
+    script = '<script>window.STORE_PRODUCTS=' + json.dumps(data) + ';window.STORE_SUITE=' + json.dumps(suite_data()) + ';window.STORE_CUR=' + json.dumps({'code': ST['currency'], 'symbol': ST['symbol']}) + ';window.STORE_RENT=' + json.dumps({'price': RT['price'], 'list': RT['list']}) + ';</script><script src="store.js"></script>'
+    return page('Checkout · ' + ST['name'], 'Checkout page of Accounting Software. The buyer enters the name the licence is for and an email address, then pays once, or starts a monthly rental, with Paystack and receives a download link and licence key.', body, script=script)
 
 def support():
     body = f'''<section class="blk"><div class="wrap"><h1 style="font-size:clamp(2rem,4vw,3rem)">Support</h1>
@@ -430,8 +440,9 @@ var draw=function(){ out.innerHTML=C[k]?C[k]():''; }; box.addEventListener('inpu
 def licence():
     body = f'''<section class="blk"><div class="wrap"><h1 style="font-size:clamp(2rem,4vw,3rem)">Licence terms</h1>
 <p class="note" style="margin:22px 0 30px">Draft for the owner's review. These terms should be checked by a lawyer before the store takes real payments.</p>
-<h3>What you buy</h3><p>A licence to use the tool you paid for, in the version you downloaded, for as long as you like. You pay once.</p>
-<h3>Who may use it</h3><p>The licence is made out to the buyer named at checkout. It covers the buyer's own business or organisation, including colleagues who reach the tool on the buyer's own server. It may not be resold, rented, or shared with another business.</p>
+<h3>What you buy</h3><p>A licence to use the system you chose, in the version you downloaded. If you own it, the licence lasts for as long as you like and you pay once. If you rent it, the licence runs for the months you have paid for.</p>
+<h3>Renting</h3><p>A rental costs {rent_now()} a month and is charged every month through Paystack until you cancel it in the portal. It runs to the end of the month you have paid for, plus 7 days. After that the program opens view only: your records stay on your computer and can be viewed and exported, but nothing can be added or changed until you pay again or buy the system. The program renews its licence by going online briefly about once a month.</p>
+<h3>Who may use it</h3><p>The licence is made out to the buyer named at checkout. It covers the buyer's own business or organisation, including colleagues who reach the tool on the buyer's own server. It may not be resold, sub-let, or shared with another business.</p>
 <h3>What you receive</h3><p>A Windows installer and a licence key. The source code is not included and may not be extracted, copied or modified.</p>
 <h3>Your data</h3><p>Your records are stored on your own computer or server. {e(ST['name'])} does not receive, hold or process them. Keeping backups is your responsibility.</p>
 <h3>Tax and legal rules</h3><p>The tools let you set your own tax names, rates and layouts. You are responsible for setting them correctly for your country and for the returns you file.</p>
@@ -439,7 +450,7 @@ def licence():
 <h3>Other terms</h3><p>Buying is also covered by the <a href="terms.html">Terms of use</a>, which set out the warranty, the limit of liability and the law that applies. How personal information is handled is in the <a href="privacy.html">Privacy policy</a>.</p>
 <h3>Support</h3><p>If a tool does not work as described, report it on the <a href="support.html">Support page</a> with your licence key. We answer by email.</p>
 <h3>Who we are</h3><p>{e(ST['name'])} is a store of {e(ST['owner'])}.</p></div></section>'''
-    return page('Licence terms · ' + ST['name'], 'Licence terms of Accounting Software: a once-off licence in the buyer\'s name for the buyer\'s own organisation, installer only, with data kept on the buyer\'s own computer.', body)
+    return page('Licence terms · ' + ST['name'], 'Licence terms of Accounting Software: a licence to own, or to rent by the month, in the buyer\'s name for the buyer\'s own organisation, installer only, with data kept on the buyer\'s own computer.', body)
 
 def legal_page(key):
     title = dict(LG.PAGES)[key]; d = LG.BUILD[key](ST)
@@ -497,7 +508,8 @@ STORE_JS = r'''/* Accounting Software checkout. Needs config.js: STORE_CONFIG = 
    issues a licence, so nothing here is trusted on its own. */
 (function(){
 var C=window.STORE_CONFIG||{}, P=window.STORE_PRODUCTS||{}, CUR=window.STORE_CUR||{code:'ZAR',symbol:'R'};
-var $=function(s){return document.getElementById(s);}, id=(location.hash||'').slice(1), SU=window.STORE_SUITE, mods=null, up=null;
+var $=function(s){return document.getElementById(s);}, id=(location.hash||'').slice(1), SU=window.STORE_SUITE, mods=null, up=null, wantRent=/:rent$/.test(id);
+id=id.replace(/:rent$/,'');
 if(id.indexOf('suite:')===0&&SU){ mods=id.slice(6).split(',').filter(function(m){return SU.m[m];}); id='suite';
   try{ up=JSON.parse(sessionStorage.getItem('as_up')||'null'); }catch(e){} if(up&&(!up.pass||up.mods.join()!==mods.join())) up=null;
   var sum=0, lst=0, pct=0; mods.forEach(function(m){ sum+=SU.m[m].price; lst+=SU.m[m].list; }); SU.tiers.forEach(function(t){ if(mods.length>=t[0]&&t[1]>pct) pct=t[1]; });
@@ -509,10 +521,25 @@ var msg=function(t,err){ var m=$('co-msg'); m.textContent=t; m.className='msg'+(
 if(up){ $('co-name').value=up.licensee||''; $('co-name').readOnly=true; if(up.email) $('co-email').value=up.email; }
 if(!p){ $('co-prod').textContent='No tool chosen'; $('co-pay').disabled=true; msg('Choose a tool in the shop first.',true); return; }
 var fmt=function(n){ return CUR.symbol+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,','); };
-var same=!C.chargeCurrency||C.chargeCurrency===CUR.code, charge=same?p.price:Math.ceil(p.price*(+C.rate||1)), chargeCur=same?CUR.code:C.chargeCurrency;
-if(!same){ var n=document.createElement('div'); n.className='once'; n.textContent='Your card is charged '+(C.chargeSymbol||chargeCur+' ')+charge+' ('+chargeCur+'), about '+fmt(p.price)+'.'; $('co-price').parentNode.insertBefore(n,$('co-price').nextSibling.nextSibling); }
-$('co-prod').textContent=p.name; $('co-price').textContent=fmt(p.price); if(p.list>p.price){ var w=document.createElement('s'); w.textContent=fmt(p.list); $('co-price').appendChild(document.createTextNode(' ')); $('co-price').appendChild(w); } $('co-title').textContent='Buy '+p.name; document.title='Buy '+p.name;
-function setRate(cur,rate){ if(!cur||cur===CUR.code||!(rate>0)) return; chargeCur=cur; charge=Math.ceil(p.price*rate); var ns=document.querySelectorAll('.buy .once'); if(ns.length>1) ns[1].textContent='Your card is charged '+(cur===C.chargeCurrency&&C.chargeSymbol?C.chargeSymbol:cur+' ')+charge+' ('+cur+'), about '+fmt(p.price)+'.'; }
+var RN=window.STORE_RENT||null, rentOK=!!RN&&id!=='suite'&&!up;
+if(!rentOK) $('co-plans').hidden=true; else if(wantRent) document.querySelector('input[name=plan][value=rent]').checked=true;
+var isRent=function(){ var r=document.querySelector('input[name=plan]:checked'); return rentOK&&!!r&&r.value==='rent'; };
+var same=!C.chargeCurrency||C.chargeCurrency===CUR.code, chargeCur=same?CUR.code:C.chargeCurrency, rate=same?1:(+C.rate||1);
+var charge=same?p.price:Math.ceil(p.price*rate);
+function paint(){
+  var r=isRent(), pr=$('co-price'), amt=r?RN.price:p.price, list=r?RN.list:p.list;
+  pr.textContent=fmt(amt);
+  if(list>amt){ var w=document.createElement('s'); w.textContent=fmt(list); pr.appendChild(document.createTextNode(' ')); pr.appendChild(w); }
+  if(r){ var m=document.createElement('small'); m.textContent=' a month'; pr.appendChild(m); }
+  $('co-once').textContent=r?'Rented month by month. Cancel any time.':'Pay once, keep it for good.';
+  var cc=same?null:Math.ceil(amt*rate), cv=$('co-conv');
+  if(cc){ cv.hidden=false; cv.textContent='Your card is charged '+(C.chargeSymbol||chargeCur+' ')+cc+' ('+chargeCur+')'+(r?' each month':'')+', about '+fmt(amt)+'.'; } else cv.hidden=true;
+  $('co-rentnote').hidden=!r; $('co-pay').textContent=r?'Rent with Paystack':'Pay with Paystack';
+  $('co-title').textContent=(r?'Rent ':'Buy ')+p.name; document.title=(r?'Rent ':'Buy ')+p.name;
+}
+$('co-prod').textContent=p.name; paint();
+Array.prototype.forEach.call(document.querySelectorAll('input[name=plan]'),function(x){ x.addEventListener('change',paint); });
+function setRate(cur,rt){ if(!cur||cur===CUR.code||!(rt>0)) return; chargeCur=cur; rate=rt; same=false; charge=Math.ceil(p.price*rt); paint(); }
 if(C.paystackKey&&window.fetch){ fetch((C.api||'/api/')+'rates.php').then(function(r){return r.ok?r.json():null;}).then(function(j){ if(j) setRate(j.chargeCurrency,+j.rate); }).catch(function(){}); }
 if(!C.paystackKey){ msg('Payments are not switched on yet: this is the staging copy of the store. No money can be taken here.'); }
 $('co-form').addEventListener('submit',function(ev){ ev.preventDefault();
@@ -524,12 +551,19 @@ $('co-form').addEventListener('submit',function(ev){ ev.preventDefault();
   var btn=$('co-pay'); btn.disabled=true; msg('Opening Paystack…');
   var s=document.createElement('script'); s.src='https://js.paystack.co/v2/inline.js';
   s.onerror=function(){ btn.disabled=false; msg('Paystack could not be loaded. Check your connection and try again.',true); };
-  s.onload=function(){ try{ var pop=new PaystackPop(); pop.newTransaction({ key:C.paystackKey, email:email, amount:charge*100, currency:chargeCur,
-      metadata:{ product:id, licensee:name, basis:((document.querySelector('input[name=basis]:checked')||{}).value||'ifrs'), agreed:window.STORE_TERMS||'yes', modules:mods?mods.join(','):undefined, upgrade:up?up.pass:undefined, custom_fields:[{display_name:'Tool',variable_name:'tool',value:p.name},{display_name:'Licensed to',variable_name:'licensee',value:name}] },
-      onSuccess:function(t){ msg('Payment received. Preparing your download…'); location.href=(C.api||'/api/')+'order.php?reference='+encodeURIComponent(t.reference); },
-      onCancel:function(){ btn.disabled=false; msg('Payment cancelled. Nothing was charged.'); },
-      onError:function(e){ btn.disabled=false; msg('The payment did not go through: '+((e&&e.message)||'please try again')+'.',true); } }); }
-    catch(e){ btn.disabled=false; msg('Paystack could not start. Please try again.',true); } };
+  var rent=isRent();
+  s.onload=function(){
+    var meta={ product:id, licensee:name, basis:((document.querySelector('input[name=basis]:checked')||{}).value||'ifrs'), agreed:window.STORE_TERMS||'yes', plan:rent?'rent':'own', modules:mods?mods.join(','):undefined, upgrade:up?up.pass:undefined, custom_fields:[{display_name:'Tool',variable_name:'tool',value:p.name},{display_name:'Licensed to',variable_name:'licensee',value:name}] };
+    var fail=function(t){ btn.disabled=false; msg(t,true); };
+    var open=function(extra){ try{ var o={ key:C.paystackKey, email:email, metadata:meta,
+        onSuccess:function(t){ msg('Payment received. Preparing your download…'); location.href=(C.api||'/api/')+'order.php?reference='+encodeURIComponent(t.reference); },
+        onCancel:function(){ btn.disabled=false; msg('Payment cancelled. Nothing was charged.'); },
+        onError:function(e){ fail('The payment did not go through: '+((e&&e.message)||'please try again')+'.'); } };
+      for(var k in extra) o[k]=extra[k]; new PaystackPop().newTransaction(o); }
+      catch(e){ fail('Paystack could not start. Please try again.'); } };
+    if(!rent){ open({ amount:charge*100, currency:chargeCur }); return; }
+    fetch((C.api||'/api/')+'plan.php').then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.plan) throw 0; open({ plan:j.plan, currency:j.currency }); }).catch(function(){ fail('The monthly rental could not be set up just now. Please try again in a moment.'); });
+  };
   document.head.appendChild(s); });
 })();
 '''

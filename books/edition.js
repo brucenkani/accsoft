@@ -36,7 +36,7 @@ const vkey=()=>{ try{ const a=ED.k1,b=ED.k2; return (a&&b&&a.length===32)?Uint8A
 const vb64=s=>Uint8Array.from(atob(String(s).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function vtok(t){ try{ const k=vkey(); if(!k||typeof t!=='string'||t.indexOf('.')<0) return null; if(!VKEY) VKEY=await crypto.subtle.importKey('raw',k,{name:'Ed25519'},false,['verify']); const pr=t.split('.'); const d=vb64(pr[0]); if(!(await crypto.subtle.verify({name:'Ed25519'},VKEY,vb64(pr[1]),d))) return null; return JSON.parse(new TextDecoder().decode(d)); }catch(e){ return null; } }
 async function vcheck(st){ const sig=JSON.stringify([st&&st.tok,st&&st.atok,st&&st.dev]); if(VER.sig===sig||VER.busy) return; VER.busy=true; let ch=false;
-  try{ const L=await vtok(st&&st.tok); const ok=!!(L&&(L.product===ED.id||L.product==='erp')&&L.device&&L.device===st.dev); const mods=[];
+  try{ const L=await vtok(st&&st.tok); const ok=!!(L&&(L.product===ED.id||L.product==='erp')&&L.device&&L.device===st.dev&&(!L.until||Date.now()/1000<L.until)); const mods=[];
     if(ok){ if(ED.suite) (L.product==='erp'?ADEFS.map(a=>a.id):(Array.isArray(L.modules)?L.modules:[])).forEach(id=>{ if(ADEFS.some(a=>a.id===id)) mods.push(id); });
       else for(const a of ADEFS){ const A=await vtok((st.atok||{})[a.id]); if(A&&A.product===a.id&&A.device===st.dev) mods.push(a.id); } }
     ch=VER.ok!==ok||VER.mods.join()!==mods.join(); VER.ok=ok; VER.mods=mods; VER.sig=sig; if(ok&&usSetBasis(L.basis)) ch=true; }finally{ VER.busy=false; }

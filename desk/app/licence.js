@@ -89,6 +89,11 @@ module.exports = function ({ settings, saveSettings, cloudFetch, getToken, getWi
     if (L.product !== ED.id && L.product !== 'erp') return Object.assign(r, { ok: false, state: 'product', reason: 'This licence is for ' + (L.planName || 'another tool') + ', not for ' + ED.name + '.' });
     if (L.device !== deviceId()) return Object.assign(r, { ok: false, state: 'device', reason: 'This licence was activated on another computer. Enter your licence key again to activate this one.' });
     if (!sealOk()) return Object.assign(r, { ok: false, state: 'changed', reason: 'This copy of the program has been changed, so companies open view only. Install it again from your download link: your companies are not touched.' });
+    /* a monthly rental: the licence runs to the date the latest payment covers (and a few days more); after it the companies open view only */
+    if (L.until) { const clk = clockNow(L); r.until = L.until; r.rental = true;
+      if (clk.back) return Object.assign(r, { ok: false, state: 'clock', reason: 'This computer\'s clock is behind the last time the program was used. Set the date and time correctly to carry on.' });
+      if (clk.now >= L.until) return Object.assign(r, { ok: false, state: 'expired', reason: 'Your monthly rental has ended, so your companies open view only. Nothing is lost: every record is still here. Rent it again on ' + ((ED.store && ED.store.domain) || 'the store') + ' to switch it back on: the program picks that up the next time it is online, or enter your key again under Licence.' });
+      r.daysLeft = Math.max(0, Math.ceil((L.until - clk.now) / DAY)); }
     return Object.assign(r, { ok: true, state: 'active', daysLeft: null, checkDays: null, addons: (ED.id === 'suite' || ED.system) ? modulesOf(L) : addonsOn(s), tok: s.licence, atok: s.addons || {}, dev: deviceId() });
   }
   /* the Suite: the modules are listed in the licence itself (an All-in-One licence has them all) */
@@ -107,7 +112,7 @@ module.exports = function ({ settings, saveSettings, cloudFetch, getToken, getWi
       if (!status().ok) return { ok: false, error: 'Activate ' + ED.name + ' first, then add ' + (L.planName || 'the add-on') + '.' };
       const s0 = settings(); s0.addons = Object.assign({}, s0.addons || {}); s0.addons[L.product] = j.licence; saveSettings(s0);
       const st0 = status(); const w0 = getWin(); if (w0) w0.webContents.send('lic:changed', st0); return Object.assign({ activated: true, added: L.planName || 'The add-on' }, st0); }
-    const s = settings(); s.licence = j.licence; s.licChecked = Math.floor(Date.now() / 1000); delete s.licError; saveSettings(s);
+    const s = settings(); s.licence = j.licence; s.licKey = key; s.licChecked = Math.floor(Date.now() / 1000); delete s.licError; saveSettings(s);
     const st = status(); const w = getWin(); if (w) w.webContents.send('lic:changed', st); return Object.assign({ activated: true }, st);
   }
   ipcMain.handle('lic:activate', (e, key) => ED ? activate(key) : { ok: false, error: 'Not available.' });
@@ -128,9 +133,26 @@ module.exports = function ({ settings, saveSettings, cloudFetch, getToken, getWi
     r.ok = true; r.daysLeft = L.until ? Math.max(0, Math.ceil((L.until - now) / DAY)) : null; r.checkDays = L.offline ? null : Math.max(0, Math.ceil((L.checkBy - now) / DAY));
     return Object.assign(r, extra || {});
   }
+  /* a rental: when the paid date is near or past, quietly ask the store for the licence again (it holds the newest payment). Offline: nothing changes. */
+  let renewing = null;
+  function renewRental() {
+    const s = settings(); const L = readLicence(s.licence);
+    if (!L || !L.until || !s.licKey || renewing) return Promise.resolve(status());
+    if (L.until - Math.floor(Date.now() / 1000) > 20 * DAY) return Promise.resolve(status());
+    renewing = (async () => {
+      try { const api = STORE_API(); if (!api) return;
+        const r = await fetch(api.replace(/\/+$/, '') + '/activate.php', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: s.licKey, device: deviceId(), deviceName: deviceName(), product: ED.id, version: app.getVersion() }) });
+        const j = await r.json().catch(() => null);
+        if (r.ok && j && j.licence) { const N = readLicence(j.licence); if (N && N.device === deviceId() && (N.until || 0) >= L.until) { const s2 = settings(); s2.licence = j.licence; s2.licChecked = Math.floor(Date.now() / 1000); delete s2.licError; saveSettings(s2); } } }
+      catch (e) { /* offline: keep the licence we have */ }
+      const st = status(); const w = getWin(); if (w) w.webContents.send('lic:changed', st); return st;
+    })().finally(() => { renewing = null; });
+    return renewing;
+  }
   /* one check at a time, never longer than 15 seconds: the page shows "Checking" only while a check is really running */
   function refresh() {
-    if (ED) return Promise.resolve(status());   // nothing to check: the licence is for good
+    if (ED) return renewRental();   // a purchased licence is for good; a rental asks the store for the month it has paid since
+
     if (checking) return checking;
     checking = (async () => {
       const token = getToken(); const s = settings();

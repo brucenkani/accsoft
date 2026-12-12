@@ -6,5 +6,16 @@ $raw = (string)file_get_contents('php://input');
 $sig = (string)($_SERVER['HTTP_X_PAYSTACK_SIGNATURE'] ?? '');
 if (!$sig || !hash_equals(hash_hmac('sha512', $raw, (string)cfg('paystack_secret_key')), $sig)) { http_response_code(401); exit; }
 $ev = json_decode($raw, true);
-if (($ev['event'] ?? '') === 'charge.success' && !empty($ev['data']['reference'])) fulfil(paystack_verify((string)$ev['data']['reference']));   // checked again with Paystack, not taken from the message
+$evn = (string)($ev['event'] ?? ''); $dat = $ev['data'] ?? [];
+if ($evn === 'charge.success' && !empty($dat['reference'])) {
+    $t = paystack_verify((string)$dat['reference']);   // checked again with Paystack, not taken from the message
+    $meta = $t['metadata'] ?? []; if (is_string($meta)) $meta = json_decode($meta, true) ?: [];
+    if (!empty($meta['product'])) fulfil($t);   // a checkout payment: the first payment of a purchase or a rental
+    elseif (!empty($t['plan']) || !empty($dat['plan'])) rent_renewal($t);   // Paystack's own monthly charge for a rental
+}
+if ($evn === 'subscription.create' && !empty($dat['subscription_code'])) {   // keep what is needed to cancel the rental from the portal
+    $cust = (string)($dat['customer']['customer_code'] ?? '');
+    if ($cust !== '') db()->prepare("UPDATE orders SET sub_code = ?, sub_token = ? WHERE id = (SELECT id FROM orders WHERE cust_code = ? AND plan = 'rent' ORDER BY id DESC LIMIT 1)")->execute([(string)$dat['subscription_code'], (string)($dat['email_token'] ?? ''), $cust]);
+}
+if (in_array($evn, ['subscription.disable', 'subscription.not_renew'], true) && !empty($dat['subscription_code'])) db()->prepare('UPDATE orders SET sub_off = 1 WHERE sub_code = ?')->execute([(string)$dat['subscription_code']]);
 http_response_code(200); echo 'ok';
