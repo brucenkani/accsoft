@@ -73,7 +73,7 @@ function pay_key(?string $mode = null): string { return (string)(($mode ?? pay_m
 function featured(): array {
     $ok = fn($id) => ($p = product((string)$id)) && ($p['status'] ?? '') === 'available' && !empty($p['sold']);
     $set = array_values(array_filter(explode(',', (string)(setting('featured') ?? '')), $ok));
-    return count($set) === 3 ? $set : array_values(array_filter(catalog()['store']['featured'] ?? [], $ok));
+    return count($set) === 3 ? $set : array_slice(array_values(array_filter(catalog()['store']['featured'] ?? [], $ok)), 0, 3);
 }
 function new_token(int $n = 24): string { $abc = 'abcdefghjkmnpqrstuvwxyz23456789'; $k = ''; for ($i = 0; $i < $n; $i++) $k .= $abc[random_int(0, strlen($abc) - 1)]; return $k; }
 function send_mail(string $to, string $subject, string $body): bool {
