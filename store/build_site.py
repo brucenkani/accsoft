@@ -666,7 +666,8 @@ def main(out, shots=None):
     if shots and os.path.exists(os.path.join(shots, 'designer.png')):
         from PIL import Image
         os.makedirs(os.path.join(out, 'shots'), exist_ok=True); Image.open(os.path.join(shots, 'designer.png')).convert('RGB').save(os.path.join(out, 'shots', 'invoicing_design.jpg'), quality=82, optimize=True); DESIGN.add('invoicing')
-        w('product/invoicing.html', product(next(p for p in PR if p['id'] == 'invoicing')))
+        _inv = next((p for p in PR if p['id'] == 'invoicing'), None)
+        if _inv: w('product/invoicing.html', product(_inv))
     if shots:
         from PIL import Image
         os.makedirs(os.path.join(out, 'shots'), exist_ok=True)
