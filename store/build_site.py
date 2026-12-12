@@ -14,8 +14,12 @@ PROMO = ST.get('promo')
 # the tools and add-ons added together, so its saving is worked out from the individual prices and moves with them.
 BUNDLE = lambda p: p['id'] == 'erp'
 ref = lambda p: CAT['toolsList'] if BUNDLE(p) else p['list']
-was = lambda p: f'<s>{money(ref(p))}</s>' if ref(p) > p['price'] and (PROMO or BUNDLE(p)) else ''
-off = lambda p: '' if not was(p) else f'<em class="off">Save {money(ref(p) - p["price"])}</em>' if BUNDLE(p) else f'<em class="off">{PROMO["pct"]}% off</em>'
+# Every price on a page is wrapped in a tag that names it (data-pr), so prices.js can swap in the figures an admin sets under Products.
+# What is written here is only what shows until those figures arrive, and if they never do.
+pnow = lambda p: f'<span data-pr="{p["id"]}:now">{money(p["price"])}</span>'
+_sale = lambda p: ref(p) > p['price'] and bool(PROMO or BUNDLE(p))
+was = lambda p: f'<s data-pr="{p["id"]}:list"{"" if _sale(p) else " hidden"}>{money(ref(p))}</s>'
+off = lambda p: f'<em class="off" data-pr="{p["id"]}:off"{"" if _sale(p) else " hidden"}>' + (f'Save {money(ref(p) - p["price"])}' if BUNDLE(p) else f'{(PROMO or {"pct": 0})["pct"]}% off') + '</em>'
 FONTS = ''   # fonts are served from the site itself (web/fonts, @font-face in style.css): nothing is fetched from a font host
 LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="#0F3D33"/><path d="M9 8v16M9 12h14M9 16h14M9 20h14" stroke="#E6F1E8" stroke-width="1.6" stroke-linecap="round"/><path d="M13 8v16" stroke="#F0766B" stroke-width="1.6" stroke-linecap="round"/></svg>'
 
@@ -39,7 +43,7 @@ DESIGN = set()  # products with a designer screenshot (filled in main)
 icon = lambda k: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC.get(k, IC['doc']) + '</svg>'
 
 def page(title, desc, body, root='', script='', here=''):
-    PBAR = f'<a class="pbar" href="{root}shop.html"><b>{e(PROMO["name"])}</b> {PROMO["pct"]}% off every product.</a>' if PROMO else ''
+    PBAR = f'<a class="pbar" data-pr="promo" href="{root}shop.html"><b>{e(PROMO["name"])}</b> {PROMO["pct"]}% off every product.</a>' if PROMO else ''
     nav = lambda k, href, label: f'<a href="{root}{href}"{" aria-current=\"page\"" if here == k else ""}>{label}</a>'
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -56,7 +60,7 @@ def page(title, desc, body, root='', script='', here=''):
 <div><b>Buying</b><a href="{root}features.html#how">How buying works</a><a href="{root}features.html#faq">Questions</a><a href="{root}portal.html">Portal</a><a href="{root}support.html">Support</a><a href="{root}refunds.html">Refund policy</a></div>
 <div><b>Contact</b><a href="mailto:{e(ST['email'])}">{e(ST['email'])}</a><span>A store of {e(ST['owner'])}</span></div></div>
 <div class="wrap f-low"><span>Prices are in US dollars: pay once to own, or rent by the month. Payments are handled by Paystack.</span><span class="f-legal"><a href="{root}terms.html">Terms of use</a><a href="{root}licence.html">Licence terms</a><a href="{root}privacy.html">Privacy policy</a><a href="{root}cookies.html">Cookie policy</a></span></div></footer>
-</div><script src="{root}config.js"></script>{script}</body></html>
+</div><script src="{root}config.js"></script><script src="{root}prices.js"></script>{script}</body></html>
 """
 
 def _join(L): return L[0] if len(L) == 1 else ', '.join(L[:-1]) + ' or ' + L[-1]
@@ -76,7 +80,7 @@ def card_old(p, root='', big=False):
     return (f'<article class="pc{" live" if live else " wait"}{" shot" if p["id"] in SHOTS else ""}" data-id="{p["id"]}" data-g="{grp}" data-live="{1 if live else 0}" data-addon="{1 if p.get("addonOf") else 0}" style="--acc:{acc}">'
             + (f'<a class="cover" href="{href}" aria-label="{e(p["name"])}">{cover}</a>' if live else f'<div class="cover">{cover}</div>')
             + f'<div class="pc-b"><h3>{name}</h3>{works}<p>{e(p["tagline"])} {e(p["features"][0])}.</p>'
-            + f'<div class="pc-f"><div class="pc-p">{("<i>" + was(p) + off(p) + "</i>") if was(p) else ""}<b>{money(p["price"])}</b><span>once-off</span></div><div class="pc-a">{foot}</div></div></div></article>')
+            + f'<div class="pc-f"><div class="pc-p">{("<i>" + was(p) + off(p) + "</i>") if was(p) else ""}<b>{pnow(p)}</b><span>once-off</span></div><div class="pc-a">{foot}</div></div></div></article>')
 
 
 SHORT = {'invoicing': 'Invoicing', 'cashbook': 'Cashbook & bank', 'purchases': 'Purchases', 'stock': 'Stock', 'pos': 'Point of sale', 'payroll': 'Payroll', 'claims': 'Expense claims', 'assets': 'Fixed assets',
@@ -101,7 +105,7 @@ def card(p, root='', big=False):
     return card_old(p, root, big)
 
 RT = CAT['store']['rent']
-rent_now = lambda: money(RT['price']); rent_was = lambda: money(RT['list'])
+rent_now = lambda: f'<span data-pr="rent:now">{money(RT["price"])}</span>'; rent_was = lambda: f'<span data-pr="rent:list">{money(RT["list"])}</span>'
 FOR = lambda p: 'Accounting system for ' + p['audience'][0].lower() + p['audience'][1:]
 
 def syscard(p, root=''):
@@ -121,7 +125,7 @@ def syscard(p, root=''):
     foot = f'<a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a><a class="btn sm ghost" href="{root}checkout.html#{p["id"]}:rent">Rent</a>'
     return (f'<article class="pc sc live" data-id="{p["id"]}" style="--acc:{acc}"><a class="sc-art" href="{href}" tabindex="-1" aria-hidden="true">{cardart.art(p["id"])}</a>'
             f'<div class="pc-b"><span class="for">{e(FOR(p))}</span><h3><a href="{href}">{e(p["name"])}</a></h3><p>{e(p["tagline"])}</p>'
-            f'<div class="pc-f2"><div class="pc-o"><span class="lbl">Own it</span>{("<i>" + was(p) + off(p) + "</i>") if was(p) else ""}<b>{money(p["price"])}</b><small>pay once</small><a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a></div>'
+            f'<div class="pc-f2"><div class="pc-o"><span class="lbl">Own it</span>{("<i>" + was(p) + off(p) + "</i>") if was(p) else ""}<b>{pnow(p)}</b><small>pay once</small><a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a></div>'
             f'<div class="pc-o pc-r"><span class="lbl">Rent it</span><i><s>{rent_was()}</s></i><b>{rent_now()}<em>/month</em></b><small>cancel any time</small><a class="btn sm ghost" href="{root}checkout.html#{p["id"]}:rent">Rent</a></div></div>'
             f'<p class="rentl"><a href="{root}demo/{p["id"]}/">Try the live demo</a></p></div></article>')
 
@@ -156,7 +160,7 @@ def index():
 <h1><span>Offline Accounting Software.</span> <span>Yours, forever.</span></h1>
 <p class="lead">Offline accounting software you can own for good or rent for {rent_now()} a month. No internet needed, and your books stay on your own computer.</p>
 <div class="acts"><a class="btn" href="shop.html">See all {len(PR)} systems</a><a class="btn ghost" href="features.html">See how it works</a></div>
-<ul class="trust"><li>Own it from {money(low)}, or rent for {rent_now()} a month</li><li>No account to create</li><li>Instant download</li></ul></div>
+<ul class="trust"><li>Own it from <span data-pr="low">{money(low)}</span>, or rent for {rent_now()} a month</li><li>No account to create</li><li>Instant download</li></ul></div>
 {stage()}</div></section>
 
 <section class="blk shelf"><div class="wrap"><div class="shelf-h"><div><h2>A complete system for your kind of business</h2><p class="sub">Each one has the menus, screens and reports your business really uses, in one program on one set of books.</p></div><a class="more" href="shop.html">See all {len(PR)} systems</a></div>
@@ -195,7 +199,7 @@ def features():
 
 <section class="blk dark" id="own"><div class="wrap"><h2>Your records stay yours</h2><p class="sub">Most accounting software keeps your books on somebody else's server and stops working when you stop paying. These systems keep your books on your own computer, whether you own or rent.</p>
 <div class="cmp" role="table" aria-label="Online subscription software compared with Accounting Software"><div class="cmp-h" role="row"><span role="columnheader"></span><span role="columnheader">Online subscription software</span><span role="columnheader">{e(ST['name'])}</span></div>
-{''.join(f'<div class="cmp-r" role="row"><span role="rowheader">{e(a)}</span><span role="cell" data-l="Online subscription software">{e(b)}</span><span role="cell" data-l="{e(ST["name"])}">{e(c)}</span></div>' for a, b, c in cmp_rows)}</div>
+{''.join(f'<div class="cmp-r" role="row"><span role="rowheader">{e(a)}</span><span role="cell" data-l="Online subscription software">{e(b)}</span><span role="cell" data-l="{e(ST["name"])}">{e(c).replace('&lt;span data-pr=&quot;rent:now&quot;&gt;', '<span data-pr="rent:now">').replace('&lt;/span&gt;', '</span>')}</span></div>' for a, b, c in cmp_rows)}</div>
 <ul class="own4"><li><b>One file, every system</b>Every system opens the same company file, so moving up to another later needs no retyping.</li><li><b>Backups are a file copy</b>Copy the company file to a USB drive or your own cloud folder.</li><li><b>We never see your books</b>{e(ST['name'])} knows who bought which tool. Nothing you record is sent to us.</li></ul></div></section>
 
 <section class="blk" id="yours"><div class="wrap"><h2>Made to fit where you are</h2><p class="sub">Nothing in the tools assumes a country. You shape the wording, the tax and the paperwork.</p>
@@ -207,8 +211,8 @@ def features():
 <article><span class="b-i">{icon('archive')}</span><h3>Your numbering and look</h3><p>Your own document numbers, logo, colour and terms.</p><div class="sw"><i style="background:#1B4DB1"></i><i style="background:#0E7C66"></i><i style="background:#B3541E"></i><i style="background:#8E2F5C"></i><i style="background:#37474F"></i></div></article></div></div></section>
 
 <section class="blk tinted" id="price"><div class="wrap"><h2>Own it, or rent it</h2><p class="sub">Own a system with one payment, or rent any system for {rent_now()} a month. There are no per-user fees either way.</p>
-<div class="plans"><div class="plan"><h3>Own a system for your business</h3><div class="price">From {money(min(p['price'] for p in PR))}</div><p>Trading and retail, manufacturing, contractors and projects, services, or an accounting practice: the screens, reports and tools that kind of business uses, in one program.</p><a class="btn ghost" href="shop.html">See the systems</a></div>
-<div class="plan main"><h3>{e(erp['name'])}</h3><div class="price">{money(erp['price'])} {was(erp)}</div><p>Every page of every system in one program, for a business that does it all.</p><a class="btn" href="product/erp.html">See the All-in-One</a></div>
+<div class="plans"><div class="plan"><h3>Own a system for your business</h3><div class="price">From <span data-pr="low">{money(min(p['price'] for p in PR))}</span></div><p>Trading and retail, manufacturing, contractors and projects, services, or an accounting practice: the screens, reports and tools that kind of business uses, in one program.</p><a class="btn ghost" href="shop.html">See the systems</a></div>
+<div class="plan main"><h3>{e(erp['name'])}</h3><div class="price">{pnow(erp)} {was(erp)}</div><p>Every page of every system in one program, for a business that does it all.</p><a class="btn" href="product/erp.html">See the All-in-One</a></div>
 <div class="plan"><h3>Rent any system</h3><div class="price"><s>{rent_was()}</s> {rent_now()}<small> a month</small></div><p>Any one system, including the All-in-One, with the same program and the same features. Cancel any time. Your records stay on your computer, and open view only if you stop.</p><a class="btn ghost" href="shop.html">Choose a system to rent</a></div></div></div></section>
 
 <section class="blk" id="how"><div class="wrap"><h2>How buying works</h2><p class="sub">Four steps, a few minutes.</p>
@@ -245,7 +249,7 @@ def product(p):
     body = f'''
 <section class="phead"><div class="wrap"><div><div class="crumb"><a href="../shop.html">Shop</a></div><h1>{e(p['name'])}</h1><p class="lead">{e(p['blurb'])}</p>
 <p style="margin-top:14px;color:var(--mute)">{e(FOR(p))}.</p>{addon_note}</div>
-<div class="buy" id="buy"><div class="price">{money(p['price'])} {was(p)}{off(p)}</div><div class="once">To own. Pay once, keep it for good.</div>
+<div class="buy" id="buy"><div class="price">{pnow(p)} {was(p)}{off(p)}</div><div class="once">To own. Pay once, keep it for good.</div>
 <a class="btn" href="../checkout.html#{p['id']}">Buy {e(p['name'].split(',')[0])}</a>
 <div class="rent-b"><div class="price"><s>{rent_was()}</s> {rent_now()}<small> a month</small></div><div class="once">Or rent it. Cancel any time.</div><a class="btn ghost" href="../checkout.html#{p['id']}:rent">Rent for {rent_now()} a month</a></div>{demo_btn}
 <ul><li>{first_li}</li><li>Works offline on Windows 10 and 11</li><li>Share it on your own server, with the Android app</li><li>Licensed to you or your organisation only</li><li>Your data stays on your computer</li></ul></div></div></section>
@@ -268,14 +272,14 @@ def product(p):
 <section class="blk tinted"><div class="wrap"><h2>How a month runs in it</h2><p class="sub">The same records carry you from the first quote to the closing statements.</p><ol class="pflow">{flow}</ol></div></section>
 <section class="blk"><div class="wrap"><h2>Everything inside</h2><p class="sub">Every part is switched on from the first day. Nothing to add later.</p><div class="pareas">{areas}</div></div></section>'''
         rep = f'<section class="blk tinted"><div class="wrap"><h2>Reports ready to print</h2><p class="sub">Open one, change the dates, print or save it. You can also build your own with the report builder.</p><ul class="preps">{reps}</ul></div></section>'
-        rentb = f'''<section class="blk"><div class="wrap"><h2>Own it or rent it</h2><p class="sub">Both give you the complete system. Choose how you want to pay.</p><div class="pown"><div><h3>Own it</h3><p class="pbig">{money(p['price'])} <small>once</small></p><ul><li>Pay once, keep the version you download for good</li><li>Updates arrive inside the program</li><li>Works offline on up to 3 computers</li></ul><a class="btn" href="../checkout.html#{p['id']}">Buy {e(p['name'].split(',')[0])}</a></div>
+        rentb = f'''<section class="blk"><div class="wrap"><h2>Own it or rent it</h2><p class="sub">Both give you the complete system. Choose how you want to pay.</p><div class="pown"><div><h3>Own it</h3><p class="pbig">{pnow(p)} <small>once</small></p><ul><li>Pay once, keep the version you download for good</li><li>Updates arrive inside the program</li><li>Works offline on up to 3 computers</li></ul><a class="btn" href="../checkout.html#{p['id']}">Buy {e(p['name'].split(',')[0])}</a></div>
 <div><h3>Rent it</h3><p class="pbig"><s>{rent_was()}</s> {rent_now()} <small>a month</small></p><ul><li>Same complete system, no large payment</li><li>Cancel any time in the portal</li><li>Records stay yours if you stop</li></ul><a class="btn ghost" href="../checkout.html#{p['id']}:rent">Rent for {rent_now()} a month</a></div></div></div></section>'''
         art = f'<div class="pillus">{cardart.art(p["id"])}</div>'
-        close = f'<section class="blk dark"><div class="wrap"><h2>See it with your own eyes</h2><p class="sub">Open the demo and click through the dashboard, the invoices and the reports. Nothing is saved.</p><p style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="../demo/{p["id"]}/">Try the live demo</a><a class="btn ghost" href="../checkout.html#{p["id"]}">Buy {money(p["price"])}</a></p></div></section>'
+        close = f'<section class="blk dark"><div class="wrap"><h2>See it with your own eyes</h2><p class="sub">Open the demo and click through the dashboard, the invoices and the reports. Nothing is saved.</p><p style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="../demo/{p["id"]}/">Try the live demo</a><a class="btn ghost" href="../checkout.html#{p["id"]}">Buy {pnow(p)}</a></p></div></section>'
         body = f'''
 <section class="phead"><div class="wrap"><div><div class="crumb"><a href="../shop.html">Shop</a></div><h1>{e(p['name'])}</h1><p class="lead">{e(p['blurb'])}</p>
 <p style="margin-top:14px;color:var(--mute)">{e(FOR(p))}.</p>{art}</div>
-<div class="buy" id="buy"><div class="price">{money(p['price'])} {was(p)}{off(p)}</div><div class="once">To own. Pay once, keep it for good.</div>
+<div class="buy" id="buy"><div class="price">{pnow(p)} {was(p)}{off(p)}</div><div class="once">To own. Pay once, keep it for good.</div>
 <a class="btn" href="../checkout.html#{p['id']}">Buy {e(p['name'].split(',')[0])}</a>
 <div class="rent-b"><div class="price"><s>{rent_was()}</s> {rent_now()}<small> a month</small></div><div class="once">Or rent it. Cancel any time.</div><a class="btn ghost" href="../checkout.html#{p['id']}:rent">Rent for {rent_now()} a month</a></div>{demo_btn}
 <ul><li>{first_li}</li><li>Works offline on Windows 10 and 11</li><li>Share it on your own server, with the Android app</li><li>Licensed to you or your organisation only</li><li>Your data stays on your computer</li></ul></div></div></section>
@@ -295,7 +299,7 @@ def build():
     def row(p):
         hosts = ', '.join(next(x['name'] for x in ALL if x['id'] == h) for h in p.get('addonOf', []))
         return (f'<label class="pick" data-id="{p["id"]}"><input type="checkbox" value="{p["id"]}"><span class="pk-i" style="--acc:{p["accent"]}">{icon(p["icon"])}</span>'
-                f'<span class="pk-t"><b>{e(p["name"])}</b><small>{e("Works inside " + hosts) if hosts else e(p["tagline"])}</small></span><span class="pk-p">{was(p)}<b>{money(p["price"])}</b></span></label>')
+                f'<span class="pk-t"><b>{e(p["name"])}</b><small>{e("Works inside " + hosts) if hosts else e(p["tagline"])}</small></span><span class="pk-p">{was(p)}<b>{pnow(p)}</b></span></label>')
     groups = ''.join(f'<h2>{e(l)}</h2><div class="picks">{"".join(row(p) for p in L)}</div>' for l, L in secs if L)
     tiers = ', '.join(f'{t[1]}% for {t[0]} or more' for t in ST['suite']['tiers'])
     body = f'''<section class="phead slim"><div class="wrap one"><div><h1>Build your own system</h1><p class="lead">Tick the tools you want and get them as one program, on one set of books. The more you combine, the more you save: {tiers}. Add more whenever you need them.</p></div></div></section>
@@ -539,6 +543,32 @@ $('bd-load').addEventListener('click',function(){ var m=$('bd-msg');
 draw();
 })();'''
 
+PRICES_JS = r'''/* Prices come from the admin area (Products), not from this page. Every price is tagged data-pr; this swaps in the live figures,
+   and what is written in the page shows if they never arrive. The order service charges from the same figures. */
+(function(){
+var C=window.STORE_CONFIG||{}; if(!window.fetch) return;
+fetch((C.api||'/api/')+'prices.php',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){
+  if(!j||!j.products||!j.rent) return;
+  var f=function(n){return j.symbol+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');}, low=1e9, id;
+  for(id in j.products) if(j.products[id].price<low) low=j.products[id].price;
+  var P=window.STORE_PRODUCTS; if(P) for(id in j.products) if(P[id]){ P[id].price=j.products[id].price; P[id].list=j.products[id].list; }
+  if(window.STORE_RENT){ window.STORE_RENT.price=j.rent.price; window.STORE_RENT.list=j.rent.list; }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pr]'),function(el){
+    var k=el.getAttribute('data-pr'), a=k.split(':'), pr=j.products[a[0]];
+    if(k==='low'){ el.textContent=f(low); return; }
+    if(k==='promo'){ if(j.promo===null||j.promo===undefined) return; if(j.promo===''){ el.hidden=true; } else { el.textContent=j.promo; el.hidden=false; } return; }
+    if(a[0]==='rent'){ var rv=a[1]==='now'?j.rent.price:j.rent.list; el.textContent=f(rv); if(a[1]==='list'&&el.parentNode&&el.parentNode.tagName==='S') el.parentNode.hidden=!(j.rent.list>j.rent.price); return; }
+    if(!pr) return;
+    if(a[1]==='now'){ el.textContent=f(pr.price); return; }
+    var sale=pr.list>pr.price; el.hidden=!sale; if(!sale) return;
+    if(a[1]==='list') el.textContent=f(pr.list);
+    else if(a[1]==='off') el.textContent=a[0]==='erp'?'Save '+f(pr.list-pr.price):Math.floor((pr.list-pr.price)*100/pr.list)+'% off';
+  });
+  window.PRICES_READY=true; try{ window.dispatchEvent(new Event('prices:ready')); }catch(e){}
+}).catch(function(){});
+})();
+'''
+
 STORE_JS = r'''/* Accounting Software checkout. Needs config.js: STORE_CONFIG = { paystackKey: 'pk_test_…', api: 'https://…/api/' }.
    With no key the page takes no money and says so. The order service checks every payment with Paystack before it
    issues a licence, so nothing here is trusted on its own. */
@@ -574,6 +604,7 @@ function paint(){
   $('co-title').textContent=(r?'Rent ':'Buy ')+p.name; document.title=(r?'Rent ':'Buy ')+p.name;
 }
 $('co-prod').textContent=p.name; paint();
+var repriced=function(){ charge=same?p.price:Math.ceil(p.price*rate); paint(); }; window.addEventListener('prices:ready',repriced); if(window.PRICES_READY) repriced();
 Array.prototype.forEach.call(document.querySelectorAll('input[name=plan]'),function(x){ x.addEventListener('change',paint); });
 function setRate(cur,rt){ if(!cur||cur===CUR.code||!(rt>0)) return; chargeCur=cur; rate=rt; same=false; charge=Math.ceil(p.price*rt); paint(); }
 if(C.paystackKey&&window.fetch){ fetch((C.api||'/api/')+'mode.php',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){ if(j&&j.mode==='test'&&j.key){ C.paystackKey=j.key; var b=document.createElement('div'); b.setAttribute('role','status'); b.style.cssText='position:sticky;top:0;z-index:50;background:#F6C945;color:#2A2100;text-align:center;padding:9px 12px;font:600 14px/1.3 system-ui,sans-serif'; b.textContent='Test mode: no real money is taken. Use a Paystack test card.'; document.body.insertBefore(b,document.body.firstChild); } }).catch(function(){}); }
@@ -625,7 +656,7 @@ def main(out, shots=None):
         for p in PR:
             if os.path.exists(os.path.join(shots, p['id'] + '_dash.png')): SHOTS.add(p['id'])
         if os.path.exists(os.path.join(shots, 'hero_dash.png')): SHOTS.add('hero')
-    w('store.js', STORE_JS); w('index.html', index()); w('shop.html', shop()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('support.html', support()); w('portal.html', portal())
+    w('store.js', STORE_JS); w('prices.js', PRICES_JS); w('index.html', index()); w('shop.html', shop()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('support.html', support()); w('portal.html', portal())
     for k, _ in LG.PAGES: w(k + '.html', legal_page(k))
     fd = os.path.join(out, 'fonts'); shutil.rmtree(fd, ignore_errors=True); shutil.copytree(os.path.join(HERE, 'web', 'fonts'), fd)
     w(AP['index'], guide_index()); os.makedirs(os.path.join(out, AP['dir']), exist_ok=True)

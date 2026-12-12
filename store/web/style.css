@@ -443,3 +443,5 @@ ul.plain{list-style:none;padding:0;margin:0;border:0;font-size:.94rem}.buy ul.pl
 .pc.sc .pc-r{border-color:var(--acc)}.pc.sc .pc-r b{color:var(--acc)}
 @media (prefers-color-scheme:dark){.pc.sc .pc-r b{color:color-mix(in srgb,var(--acc) 45%,#fff)}}
 .pc.sc .rentl{justify-content:center;margin-top:12px}.pc.sc .rentl a{margin-left:0}
+
+[data-pr][hidden]{display:none!important}

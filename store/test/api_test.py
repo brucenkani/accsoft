@@ -199,7 +199,19 @@ try:
     st, b = call('featured.php'); f0 = json.loads(b)['featured']; ok(f0 == _cat.build()['store']['featured'], 'the home page starts with the three featured products from the catalogue')
     st, pg = adm('admin.php?p=products', urllib.parse.urlencode([('csrf', csrf), ('feat[]', 'payroll'), ('feat[]', 'erp'), ('feat[]', 'pos')])); ok(st == 400, 'featuring needs exactly three products ticked')
     st, pg = adm('admin.php?p=products', urllib.parse.urlencode([('csrf', csrf), ('feat[]', 'trading'), ('feat[]', 'erp'), ('feat[]', 'production')])); st2, b = call('featured.php')
-    ok(sorted(json.loads(b)['featured']) == ['erp', 'production', 'trading'] and pg.count(' checked') == 3, 'the three products an admin ticks are what the home page features')
+    ok(sorted(json.loads(b)['featured']) == ['erp', 'production', 'trading'] and pg.count(" checked></td>") == 3, 'the three products an admin ticks are what the home page features')
+    st, b = call('prices.php'); pj0 = json.loads(b); ok(pj0['products']['trading']['price'] == _PR['trading']['price'] and pj0['rent']['price'] == _cat.build()['store']['rent']['price'] and pj0['promo'] is None, 'prices.php starts with the built prices')
+    st, pg = adm('admin.php?p=products', urllib.parse.urlencode([('csrf', csrf), ('do', 'prices'), ('now[trading]', '10'), ('list[trading]', '300'), ('rent_now', '7'), ('rent_list', '15')])); ok(st == 400, 'a system cannot be priced below 15')
+    pf = [('csrf', csrf), ('do', 'prices')] + [(k + '[' + i + ']', str(v)) for i, x in pj0['products'].items() for k, v in (('now', x['price']), ('list', x['list']))]
+    pf = [t for t in pf if t[0] not in ('now[trading]', 'list[trading]')] + [('now[trading]', '250'), ('list[trading]', '400'), ('rent_now', '9'), ('rent_list', '20'), ('promo_on', '1'), ('promo', 'Summer sale: save on everything.')]
+    st, pg = adm('admin.php?p=products', urllib.parse.urlencode(pf)); st2, b = call('prices.php'); pj = json.loads(b)
+    ok(pj['products']['trading'] == {'price': 250, 'list': 400} and pj['rent'] == {'price': 9, 'list': 20} and pj['promo'] == 'Summer sale: save on everything.', 'prices an admin saves are what prices.php serves')
+    TX['ref-newprice-low'] = dict(status='success', amount=int(math.ceil(_PR['trading']['price'] * 20)) * 100, currency='ZAR', product='trading', licensee='Low Payer')
+    TX['ref-newprice-ok'] = dict(status='success', amount=250 * 20 * 100, currency='ZAR', product='trading', licensee='Fair Payer')
+    st, b = call('order.php?reference=ref-newprice-low'); st2, b2 = call('order.php?reference=ref-newprice-ok')
+    ok(st == 400 and st2 == 200, 'the amount charged follows the admin price: the old price no longer buys it, the new one does')
+    st, pg = adm('admin.php?p=products', urllib.parse.urlencode([('csrf', csrf), ('do', 'pricesreset')])); st2, b = call('prices.php')
+    ok(json.loads(b)['products']['trading']['price'] == _PR['trading']['price'] and json.loads(b)['promo'] is None, 'going back to the built prices works')
     st, pg = adm('admin.php?p=audit'); ok('licence revoked' in pg and 'support reply sent' in pg and 'failed sign-in' in pg, 'what each admin did is recorded')
     # authenticator code
     st, pg = adm('admin.php?p=account'); sec = re.search(r'name="secret" value="([A-Z2-7]{32})"', pg).group(1)

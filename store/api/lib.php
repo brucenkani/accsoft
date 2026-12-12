@@ -16,8 +16,25 @@ function cfg(?string $k = null) {
 }
 function catalog(): array {
     static $c = null;
-    if ($c === null) $c = json_decode((string)file_get_contents(__DIR__ . '/catalog.json'), true) ?: [];
+    if ($c === null) {
+        $c = json_decode((string)file_get_contents(__DIR__ . '/catalog.json'), true) ?: [];
+        $o = price_overrides();   // the prices an admin set under Products win over the ones the site was built with
+        foreach ($c['products'] ?? [] as $i => $p) if (isset($o['products'][$p['id']])) { $c['products'][$i]['price'] = $o['products'][$p['id']]['price']; $c['products'][$i]['list'] = $o['products'][$p['id']]['list']; }
+        if (isset($o['rent'])) { $c['store']['rent']['price'] = $o['rent']['price']; $c['store']['rent']['list'] = $o['rent']['list']; }
+    }
     return $c;
+}
+function price_overrides(): array {
+    try { $j = json_decode((string)(setting('prices') ?? ''), true); } catch (Throwable $e) { return []; }
+    return is_array($j) ? $j : [];
+}
+/* the prices the pages show and the order service charges: the built ones, or the ones an admin set */
+function live_prices(): array {
+    $c = catalog(); $o = []; 
+    foreach ($c['products'] ?? [] as $p) { if (empty($p['sold']) || $p['id'] === 'suite') continue; $o[$p['id']] = ['price' => (int)$p['price'], 'list' => (int)($p['id'] === 'erp' && !isset(price_overrides()['products']['erp']) ? ($c['toolsList'] ?? $p['list']) : $p['list'])]; }
+    $r = $c['store']['rent'] ?? ['price' => 7, 'list' => 15];
+    $ov = price_overrides();
+    return ['symbol' => (string)($c['store']['symbol'] ?? '$'), 'products' => $o, 'rent' => ['price' => (int)$r['price'], 'list' => (int)$r['list']], 'promo' => array_key_exists('promo', $ov) ? (string)$ov['promo'] : null];
 }
 function product(string $id): ?array { foreach (catalog()['products'] ?? [] as $p) if ($p['id'] === $id) return $p; return null; }
 function db(): PDO {
