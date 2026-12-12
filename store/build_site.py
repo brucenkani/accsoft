@@ -121,8 +121,9 @@ def syscard(p, root=''):
     foot = f'<a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a><a class="btn sm ghost" href="{root}checkout.html#{p["id"]}:rent">Rent</a>'
     return (f'<article class="pc sc live" data-id="{p["id"]}" style="--acc:{acc}"><a class="sc-art" href="{href}" tabindex="-1" aria-hidden="true">{cardart.art(p["id"])}</a>'
             f'<div class="pc-b"><span class="for">{e(FOR(p))}</span><h3><a href="{href}">{e(p["name"])}</a></h3><p>{e(p["tagline"])}</p>'
-            f'<div class="pc-f"><div class="pc-p">{("<i>" + was(p) + off(p) + "</i>") if was(p) else ""}<b>{money(p["price"])}</b><span>to own, pay once</span></div><div class="pc-a">{foot}</div></div>'
-            f'<p class="rentl">Or rent for <s>{rent_was()}</s> <b>{rent_now()}</b> a month <a href="{root}demo/{p["id"]}/">Live demo</a></p></div></article>')
+            f'<div class="pc-f2"><div class="pc-o"><span class="lbl">Own it</span>{("<i>" + was(p) + off(p) + "</i>") if was(p) else ""}<b>{money(p["price"])}</b><small>pay once</small><a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a></div>'
+            f'<div class="pc-o pc-r"><span class="lbl">Rent it</span><i><s>{rent_was()}</s></i><b>{rent_now()}<em>/month</em></b><small>cancel any time</small><a class="btn sm ghost" href="{root}checkout.html#{p["id"]}:rent">Rent</a></div></div>'
+            f'<p class="rentl"><a href="{root}demo/{p["id"]}/">Try the live demo</a></p></div></article>')
 
 GROUP_SUB = {'everyday': 'Invoices, banking and the records every business keeps.', 'trading': 'Buying, stock, the till and the factory floor.',
              'people': 'Payroll, expense claims, fixed assets and job costing.', 'reporting': 'Year-end statements and month-end reporting.',
