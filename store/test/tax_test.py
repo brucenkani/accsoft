@@ -8,7 +8,7 @@ def ok(c, m):
 FIELDS = "(()=>{const P=bkVatPeriods()[0]; return bkVatReport(S,bkLedgerCached(S),P.from,P.to).fields.map(f=>[f[0],f[1],f[2]])})()"
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1440, 'height': 1000}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto(base + '/demo/tax/'); pg.wait_for_timeout(3500)
+    pg.goto(base + '/demo/erp/'); pg.wait_for_timeout(3500)
     std = pg.evaluate(FIELDS)
     ok([f[0] for f in std] == list('ABCDEFGH'), 'the standard return has boxes A to H')
     pg.evaluate("location.hash='vat'"); pg.wait_for_timeout(1200)

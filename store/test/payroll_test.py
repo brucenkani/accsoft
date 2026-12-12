@@ -10,7 +10,7 @@ CALC = """(()=>{const T=S.books.payroll.tables; const emp={id:'t1',first:'Test',
   return {paye:c.paye,ss:c.socialEe,net:c.net,er:c.employerCost,extra:c.extra||[],sum:Math.round(posts.reduce((a,b)=>a+b,0)*100)/100,n:posts.filter(x=>x).length}})()"""
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1440, 'height': 1000}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto(base + '/demo/payroll/'); pg.wait_for_timeout(3500)
+    pg.goto(base + '/demo/erp/'); pg.wait_for_timeout(3500)
     pg.evaluate("location.hash='payset'"); pg.wait_for_timeout(1200); t = pg.inner_text('#main')
     ok(pg.locator('#pb-names').count() == 1 and pg.locator('#pb-method').count() == 1 and pg.locator('#pb-rules').count() == 1, 'payroll settings show the names, the method and the other contributions')
     ok('Updated payroll tables' not in t and 'PAYE' not in t, 'no "updated tables" notice and no PAYE wording: the tables are the buyer\'s own')

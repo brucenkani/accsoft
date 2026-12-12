@@ -8,7 +8,7 @@ def ok(c, m):
 DOC = "(()=>{const d=S.books.docs.inv.filter(x=>x.status!=='void').slice(-1)[0];const h=bkDocHTML('inv',d);const t=document.createElement('div');t.innerHTML=h;const pd=t.querySelector('.pdoc');return {blocks:[...pd.children].map(c=>c.className||c.tagName),cols:[...pd.querySelectorAll('table.it thead th')].map(x=>x.textContent.trim()),title:pd.querySelector('.ttl h1').textContent,cells:pd.querySelector('table.it tbody tr').children.length,text:pd.innerText||pd.textContent}})()"
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1440, 'height': 1000}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto(base + '/demo/invoicing/'); pg.wait_for_timeout(3500)
+    pg.goto(base + '/demo/erp/'); pg.wait_for_timeout(3500)
     std = pg.evaluate(DOC)
     ok(std['blocks'][:4] == ['top', 'two', 'it', 'sum'], 'with no design the document is the standard one')
     pg.evaluate("location.hash='docdesign'"); pg.wait_for_timeout(1200)

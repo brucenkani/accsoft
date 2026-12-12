@@ -9,7 +9,7 @@ bad = 0
 with sync_playwright() as p:
     b = p.chromium.launch()
     for prod in catalog.build()['products']:
-        if prod['status'] != 'available' or not prod.get('demo', True): continue
+        if prod['status'] != 'available' or not prod.get('demo', True) or not prod.get('sold'): continue   # only the systems on sale have a demo
         pg = b.new_page(viewport={'width': 1400, 'height': 900}); pg.goto(f"{base}/demo/{prod['id']}/"); pg.wait_for_timeout(3500)
         pages = ['dash'] + pg.evaluate("[].concat(...menuModel().map(g=>g.link?[g.link]:[].concat(...g.cols.map(c=>c.items.map(i=>i[0])))))") + [q[0] for q in prod['quick']]
         pages += ['region', 'handover', 'companies', 'setup.company', 'setup.operations', 'setup.accounting', 'setup.documents', 'setup.more', 'account', 'download', 'archive']
