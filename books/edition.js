@@ -101,7 +101,9 @@ function tidyPage(){ try{ document.querySelectorAll('#main select').forEach(sel=
     document.querySelectorAll('.appfoot a').forEach(a=>{ const h=a.getAttribute('href')||''; if(/#terms|#privacy|\/api\/guide/.test(h)){ if(/terms/.test(h)){ a.textContent='Licence terms'; a.setAttribute('href',STORE.url+'/licence.html'); a.target='_blank'; a.rel='noopener'; } else a.remove(); } }); }catch(e){} }
 /* ---- home page of the tool ---- */
 function count(p){ try{ const B=S.books, D=B.docs||{}; if(Array.isArray(D[p])) return D[p].length; if(Array.isArray(B[p])) return B[p].length; if(p==='registers'&&Array.isArray(B.registers)) return B.registers.length; }catch(e){} return null; }
-if(!FULL){ PAGES.dash=function(main){ const M=menuModel().filter(g=>g.id!=='dash'&&g.id!=='edcust'); const tiles=[];
+const _dashEngine=PAGES.dash;
+if(!FULL){ PAGES.dash=function(main){ if(ED.system&&typeof _dashEngine==='function') return _dashEngine.apply(this,arguments);   /* a complete system opens on the real dashboard: figures, charts and what needs attention */
+  const M=menuModel().filter(g=>g.id!=='dash'&&g.id!=='edcust'); const tiles=[];
   M.forEach(g=>{ if(g.link){ tiles.push([g.link,g.label,'',(rawItems()[g.link]||[])[3]||ED.icon||'doc']); return; } g.cols.forEach(c=>c.items.forEach(i=>{ if(!tiles.some(t=>t[0]===i[0])) tiles.push(i); })); });
   const quick=(ED.quick||[]).map(([h,l,act,dir],n)=>`<a class="btn${n?'':' pri'}" href="#${h}" ${act?`data-act="${act}"`:''} ${dir?`data-dir="${dir}"`:''}>${esc(l)}</a>`).join(' ');
   main.innerHTML=head(S.company.name||'',ED.name,esc(ED.tagline||''),quick)

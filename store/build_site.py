@@ -121,7 +121,6 @@ def syscard(p, root=''):
     foot = f'<a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a><a class="btn sm ghost" href="{root}checkout.html#{p["id"]}:rent">Rent</a>'
     return (f'<article class="pc sc live" data-id="{p["id"]}" style="--acc:{acc}"><a class="sc-art" href="{href}" tabindex="-1" aria-hidden="true">{cardart.art(p["id"])}</a>'
             f'<div class="pc-b"><span class="for">{e(FOR(p))}</span><h3><a href="{href}">{e(p["name"])}</a></h3><p>{e(p["tagline"])}</p>'
-            f'<ul class="sc-feat">{feats}</ul>'
             f'<div class="pc-f"><div class="pc-p">{("<i>" + was(p) + off(p) + "</i>") if was(p) else ""}<b>{money(p["price"])}</b><span>to own, pay once</span></div><div class="pc-a">{foot}</div></div>'
             f'<p class="rentl">Or rent for <s>{rent_was()}</s> <b>{rent_now()}</b> a month <a href="{root}demo/{p["id"]}/">Live demo</a></p></div></article>')
 
@@ -254,6 +253,34 @@ def product(p):
 <section class="blk"><div class="wrap"><h2>Made to fit where you are</h2><p class="sub">Nothing in it assumes a country.</p>
 <ul class="feat"><li>Your currency, and what your sales tax is called</li><li>As many tax rates as your country has</li><li>Drag-and-drop document designer: blocks, columns, titles, your own text</li><li>Drag-and-drop report builder with your own columns and grouping</li><li>Your own fields on records and documents</li><li>Your own numbering, logo, colour and terms</li></ul>{design}
 <p class="note" style="margin-top:28px">Opens in every other system from {e(ST['name'])}, and in the All-in-One ERP. Start here and grow without retyping.</p></div></section>'''
+    import sell
+    S = sell.SELL.get(p['id'])
+    if S:
+        stats = ''.join(f'<div><b>{e(a)}</b><span>{e(b)}</span></div>' for a, b in S['stats'])
+        wins = ''.join(f'<div class="pw"><h3>{e(a)}</h3><p>{e(b)}</p></div>' for a, b in S['wins'])
+        flow = ''.join(f'<li><b>{e(a)}</b><span>{e(b)}</span></li>' for a, b in S['flow'])
+        areas = ''.join(f'<div class="pa"><h3>{e(a)}</h3><ul>' + ''.join(f'<li>{e(x)}</li>' for x in b) + '</ul></div>' for a, b in S['areas'])
+        reps = ''.join(f'<li>{e(x)}</li>' for x in S['reports'])
+        faq = ''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in S['faq'] + sell.COMMON_FAQ)
+        sales = f'''<section class="pband"><div class="wrap"><p class="plead">{e(S['promise'])}</p><p class="psub">{e(S['sub'])}</p><div class="pstats">{stats}</div></div></section>
+<section class="blk"><div class="wrap"><h2>What changes when you run on it</h2><div class="pwins">{wins}</div></div></section>
+<section class="blk tinted"><div class="wrap"><h2>How a month runs in it</h2><p class="sub">The same records carry you from the first quote to the closing statements.</p><ol class="pflow">{flow}</ol></div></section>
+<section class="blk"><div class="wrap"><h2>Everything inside</h2><p class="sub">Every part is switched on from the first day. Nothing to add later.</p><div class="pareas">{areas}</div></div></section>'''
+        rep = f'<section class="blk tinted"><div class="wrap"><h2>Reports ready to print</h2><p class="sub">Open one, change the dates, print or save it. You can also build your own with the report builder.</p><ul class="preps">{reps}</ul></div></section>'
+        rentb = f'''<section class="blk"><div class="wrap"><h2>Own it or rent it</h2><p class="sub">Both give you the complete system. Choose how you want to pay.</p><div class="pown"><div><h3>Own it</h3><p class="pbig">{money(p['price'])} <small>once</small></p><ul><li>Pay once, keep the version you download for good</li><li>Updates arrive inside the program</li><li>Works offline on up to 3 computers</li></ul><a class="btn" href="../checkout.html#{p['id']}">Buy {e(p['name'].split(',')[0])}</a></div>
+<div><h3>Rent it</h3><p class="pbig"><s>{rent_was()}</s> {rent_now()} <small>a month</small></p><ul><li>Same complete system, no large payment</li><li>Cancel any time in the portal</li><li>Records stay yours if you stop</li></ul><a class="btn ghost" href="../checkout.html#{p['id']}:rent">Rent for {rent_now()} a month</a></div></div></div></section>'''
+        art = f'<div class="pillus">{cardart.art(p["id"])}</div>'
+        close = f'<section class="blk dark"><div class="wrap"><h2>See it with your own eyes</h2><p class="sub">Open the demo and click through the dashboard, the invoices and the reports. Nothing is saved.</p><p style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="../demo/{p["id"]}/">Try the live demo</a><a class="btn ghost" href="../checkout.html#{p["id"]}">Buy {money(p["price"])}</a></p></div></section>'
+        body = f'''
+<section class="phead"><div class="wrap"><div><div class="crumb"><a href="../shop.html">Shop</a></div><h1>{e(p['name'])}</h1><p class="lead">{e(p['blurb'])}</p>
+<p style="margin-top:14px;color:var(--mute)">{e(FOR(p))}.</p>{art}</div>
+<div class="buy" id="buy"><div class="price">{money(p['price'])} {was(p)}{off(p)}</div><div class="once">To own. Pay once, keep it for good.</div>
+<a class="btn" href="../checkout.html#{p['id']}">Buy {e(p['name'].split(',')[0])}</a>
+<div class="rent-b"><div class="price"><s>{rent_was()}</s> {rent_now()}<small> a month</small></div><div class="once">Or rent it. Cancel any time.</div><a class="btn ghost" href="../checkout.html#{p['id']}:rent">Rent for {rent_now()} a month</a></div>{demo_btn}
+<ul><li>{first_li}</li><li>Works offline on Windows 10 and 11</li><li>Share it on your own server, with the Android app</li><li>Licensed to you or your organisation only</li><li>Your data stays on your computer</li></ul></div></div></section>
+{sales}{shot}{inside}{rep}{rentb}
+<section class="blk tinted"><div class="wrap faq"><div><h2>Questions</h2><p class="sub">Not answered here? Write to {e(ST['email'])}.</p></div><div>{faq}</div></div></section>{close}'''
+        return page(p['name'] + ' | ' + ST['name'], f"{p['name']} from Accounting Software: {p['tagline']} A Windows program that works offline, to own with one payment or rent by the month.", body, root='../')
     return page(p['name'] + ' | ' + ST['name'], f"{p['name']} from Accounting Software: {p['tagline']} A Windows program that works offline, to own with one payment or rent by the month. The page shows what the tool does, a screenshot, a live demo link and a buy box.", body, root='../')
 
 def suite_data():
