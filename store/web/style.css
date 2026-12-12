@@ -401,3 +401,7 @@ ul.plain{list-style:none;padding:0;margin:0;border:0;font-size:.94rem}.buy ul.pl
 .pc.sc .wshot img,.pc.sc.live:hover .wshot img{position:static;left:auto;top:auto;width:100%;height:100%;border-radius:0;box-shadow:none;transform:none}
 
 @media (prefers-color-scheme:dark){.pc.sc .for,.pc.sc .rentl b,.pc.sc .rentl a{color:color-mix(in srgb,var(--acc) 45%,#fff)}}
+/* the system cards share one calm colour: the site's own green, with a plain soft background */
+.pc.sc{--acc:#1B7A62!important}
+.pc.sc .cover,.pc.sc[data-id="erp"] .cover{background:var(--tint2)}
+.pc.sc .kind{color:#1B7A62}.pc.sc .kind svg{stroke:#1B7A62}
