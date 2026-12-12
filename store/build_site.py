@@ -2,6 +2,7 @@
    python3 store/build_site.py <outdir> [shots-dir]
 The pages are plain HTML, CSS and one small script, so they can be hosted anywhere. Payment is Paystack; the key and the
 order service address are in config.js. Until a key is set the checkout says so and takes no money."""
+import cardart
 import os, sys, json, shutil, html
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import catalog
@@ -118,7 +119,7 @@ def syscard(p, root=''):
              'erp': ['Every system and tool, on one ledger', 'One company file for the whole business', 'Opens files from any single tool', 'Offline, or shared on your own network or domain']}
     feats = ''.join(f'<li>{CK}<span>{e(f)}</span></li>' for f in FEAT4.get(p['id'], p['features'][:4]))
     foot = f'<a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a><a class="btn sm ghost" href="{root}checkout.html#{p["id"]}:rent">Rent</a>'
-    return (f'<article class="pc sc live" data-id="{p["id"]}" style="--acc:{acc}">'
+    return (f'<article class="pc sc live" data-id="{p["id"]}" style="--acc:{acc}"><a class="sc-art" href="{href}" tabindex="-1" aria-hidden="true">{cardart.art(p["id"])}</a>'
             f'<div class="pc-b"><span class="for">{e(FOR(p))}</span><h3><a href="{href}">{e(p["name"])}</a></h3><p>{e(p["tagline"])}</p>'
             f'<ul class="sc-feat">{feats}</ul>'
             f'<div class="pc-f"><div class="pc-p">{("<i>" + was(p) + off(p) + "</i>") if was(p) else ""}<b>{money(p["price"])}</b><span>to own, pay once</span></div><div class="pc-a">{foot}</div></div>'

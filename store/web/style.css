@@ -413,3 +413,12 @@ ul.plain{list-style:none;padding:0;margin:0;border:0;font-size:.94rem}.buy ul.pl
 .sc-feat svg{width:20px;height:20px;padding:3px;border-radius:50%;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc);margin-top:1px}
 .pc.sc .pc-f{margin-top:auto}
 @media (prefers-color-scheme:dark){.sc-feat svg{color:color-mix(in srgb,var(--acc) 45%,#fff)}}
+
+/* system cards: a clean drawing of the business on top; the whole card opens the product */
+.pc.sc{position:relative}
+.pc.sc .sc-art{display:block;border-radius:18px 18px 0 0;overflow:hidden;line-height:0}
+.pc.sc .sc-svg{display:block;width:100%;height:auto}
+.pc.sc .pc-b{padding-top:20px}
+.pc.sc h3 a::after{content:"";position:absolute;inset:0;z-index:1}
+.pc.sc .pc-a,.pc.sc .rentl a{position:relative;z-index:2}
+.sc-feat{margin-top:12px;padding-top:12px}
