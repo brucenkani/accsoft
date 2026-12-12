@@ -9,7 +9,7 @@ bad = 0
 with sync_playwright() as p:
     b = p.chromium.launch()
     for prod in catalog.build()['products']:
-        if prod['status'] != 'available' or not prod.get('demo', True): continue
+        if prod['status'] != 'available' or not prod.get('demo', True) or not prod.get('sold'): continue   # only the systems on sale have a live demo
         pg = b.new_page(viewport={'width': 1400, 'height': 900}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(f"{base}/demo/{prod['id']}/"); pg.wait_for_timeout(3500)
@@ -25,7 +25,7 @@ with sync_playwright() as p:
             if shots and h in ('dash', 'inv', 'recon', 'registers', 'region', 'handover', 'reports'): pg.screenshot(path=os.path.join(shots, f"{prod['id']}_{h}.png"))
         # a page of another product explains where it lives
         if prod['id'] == 'erp': print(f"{prod['id']}: {n} pages opened"); pg.close(); continue   # the All-in-One carries every page
-        other = 'po' if prod['id'] != 'purchases' else 'inv'
+        other = 'wp' if prod['id'] == 'production' else 'mfg'   # a page that belongs to another system (Manufacturing; the engagement file of the practices system)
         pg.evaluate(f"location.hash='{other}'"); pg.wait_for_timeout(450); t = pg.evaluate("document.getElementById('main').innerText")
         if 'is part of' not in t: print('  FAIL', prod['id'], 'other-product page shown:', t[:80].replace('\n', ' ')); bad += 1
         if shots: pg.screenshot(path=os.path.join(shots, f"{prod['id']}_other.png"))

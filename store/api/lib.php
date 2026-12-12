@@ -80,7 +80,12 @@ function send_mail(string $to, string $subject, string $body): bool {
     if (!cfg('mail_from') || !$to) return false;
     $subject = trim(preg_replace('/[\r\n]+/', ' ', $subject));
     $fn = cfg('mailer'); if (is_callable($fn)) return (bool)$fn($to, $subject, $body);
-    return @mail($to, $subject, $body, 'From: ' . cfg('mail_from') . "\r\nContent-Type: text/plain; charset=UTF-8");
+    /* Every email leaves as the store's own address (config mail_from, hello@accsoft.store), never the hosting account owner's: the
+       envelope sender (-f), From, Reply-To and Return-Path all name it, so a reply goes to the store and no personal address shows. */
+    $from = (string)cfg('mail_from'); $addr = preg_match('/<([^>]+)>/', $from, $m) ? $m[1] : trim($from); $addr = preg_replace('/[\r\n<>]+/', '', $addr);
+    $dom = substr(strrchr($addr, '@') ?: '@accsoft.store', 1);
+    $hd = 'From: ' . $from . "\r\nReply-To: " . $addr . "\r\nReturn-Path: <" . $addr . ">\r\nSender: " . $addr . "\r\nMessage-ID: <" . bin2hex(random_bytes(12)) . '@' . $dom . ">\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8";
+    return @mail($to, $subject, $body, $hd, '-f' . $addr);
 }
 /* a licence the store has withdrawn (a refund, a chargeback) issues nothing more */
 function order_ok(array $o): void {
