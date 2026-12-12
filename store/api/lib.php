@@ -209,11 +209,12 @@ function rent_live(array $o): bool { return ($o['plan'] ?? 'own') !== 'rent' || 
 /* the Paystack plan that charges the monthly price; made on first use, and again if the exchange rate moves the amount */
 function rent_plan(): array {
     $c = charge(['price' => (int)rent_cfg()['price']]); $d = db();
-    $code = (string)setting('rent_plan_code'); $amt = (int)setting('rent_plan_minor'); $cur = (string)setting('rent_plan_cur');
+    $md = strpos((string)cfg('paystack_secret_key'), 'sk_test') === 0 ? '_test' : '';   // a plan made in Paystack's test mode does not exist in live mode, so each keeps its own
+    $code = (string)setting('rent_plan_code' . $md); $amt = (int)setting('rent_plan_minor' . $md); $cur = (string)setting('rent_plan_cur' . $md);
     if ($code !== '' && $amt === $c['minor'] && $cur === $c['currency']) return ['plan' => $code, 'minor' => $c['minor'], 'currency' => $c['currency']];
     $j = paystack_call('POST', '/plan', ['name' => (catalog()['store']['name'] ?? 'Store') . ' monthly rental ' . $c['currency'] . ' ' . ($c['minor'] / 100), 'interval' => 'monthly', 'amount' => $c['minor'], 'currency' => $c['currency']]);
     $code = (string)($j['data']['plan_code'] ?? ''); if ($code === '') fail(502, 'The monthly plan could not be set up with Paystack. Try again in a moment.');
-    foreach (['rent_plan_code' => $code, 'rent_plan_minor' => (string)$c['minor'], 'rent_plan_cur' => $c['currency']] as $k => $v) $d->prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v')->execute([$k, $v]);
+    foreach (['rent_plan_code' . $md => $code, 'rent_plan_minor' . $md => (string)$c['minor'], 'rent_plan_cur' . $md => $c['currency']] as $k => $v) $d->prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v')->execute([$k, $v]);
     return ['plan' => $code, 'minor' => $c['minor'], 'currency' => $c['currency']];
 }
 function paystack_call(string $method, string $path, array $body = []): array {
