@@ -351,3 +351,23 @@ ul.plain{list-style:none;padding:0;margin:0;border:0;font-size:.94rem}.buy ul.pl
 .basis{min-width:0}.basis .bs span{min-width:0;font-size:1rem}.basis b{font-size:1rem}.basis small{display:block;font-size:.88rem;line-height:1.4}.basis legend{font-size:1rem}
 @media(max-width:900px){.co{grid-template-columns:minmax(0,1fr)}}
 .tls{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 28px;margin-top:22px}.tls .tl{display:flex;gap:12px;align-items:center;padding:8px 0}
+
+/* system cards: a small picture of the accounting system on screen, what it covers, the price */
+.pc.sc{border-radius:18px;box-shadow:0 1px 0 rgba(15,61,51,.04),0 14px 30px -24px rgba(15,61,51,.5)}
+.pc.sc .cover{aspect-ratio:16/10;background:linear-gradient(160deg,color-mix(in srgb,var(--acc) 16%,#fff),color-mix(in srgb,var(--acc) 34%,#EAF2EC));color:var(--acc);display:grid;place-items:end center;padding:46px 18px 0}
+.pc.sc .cover::before,.pc.sc .cover::after{display:none}
+.pc.sc .mini{width:100%;max-width:300px;height:auto;display:block;filter:drop-shadow(0 12px 18px rgba(15,40,30,.28));transition:transform .25s ease;transform-origin:bottom center}
+.pc.sc.live:hover .mini{transform:translateY(-4px) scale(1.02)}
+.pc.sc .kind{position:absolute;top:14px;left:14px;display:inline-flex;align-items:center;gap:7px;font-size:.78rem;font-weight:600;color:var(--acc);background:#fff;padding:5px 11px 5px 8px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.pc.sc .kind svg{width:15px;height:15px;stroke:var(--acc)}
+.pc.sc .for{font-size:.8rem;font-weight:600;color:var(--acc)}
+.pc.sc h3{font-size:1.28rem}
+.chips2{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.chips2 li{font-size:.78rem;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--acc) 10%,#fff);color:color-mix(in srgb,var(--acc) 88%,#000);border:1px solid color-mix(in srgb,var(--acc) 18%,#fff)}
+.chips2 li.more{background:none;border-style:dashed;color:var(--mute)}
+.pc.sc .pc-a .btn:not(.ghost){background:var(--acc)}
+.grid4.sys{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:980px){.grid4.sys{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.grid4.sys{grid-template-columns:1fr}}
+.pc.sc .cover{aspect-ratio:auto;padding-top:54px}
+.pc.sc[data-id="erp"] .cover{background:linear-gradient(160deg,#17503f,#0F3D33)}
+.pc.sc[data-id="erp"] .mini{filter:drop-shadow(0 12px 18px rgba(0,0,0,.4))}

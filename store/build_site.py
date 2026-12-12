@@ -60,7 +60,7 @@ def page(title, desc, body, root='', script='', here=''):
 
 def _join(L): return L[0] if len(L) == 1 else ', '.join(L[:-1]) + ' or ' + L[-1]
 
-def card(p, root='', big=False):
+def card_old(p, root='', big=False):
     """One product, as it sits on the shelf: a cover in the product's colour, then name, what it does, price and the way in."""
     live = p['status'] == 'available'; acc = ACC.get(p['id'], '#0F3D33'); grp = next((g[1] for g in GROUPS if g[0] == p['stage']), 'everyday')
     art = (f'<img src="{root}shots/{p["id"]}.jpg" alt="" loading="lazy" width="1400" height="900">' if p['id'] in SHOTS else '<span class="glyph">' + icon(p['icon']) + '</span>')
@@ -76,6 +76,41 @@ def card(p, root='', big=False):
             + (f'<a class="cover" href="{href}" aria-label="{e(p["name"])}">{cover}</a>' if live else f'<div class="cover">{cover}</div>')
             + f'<div class="pc-b"><h3>{name}</h3>{works}<p>{e(p["tagline"])} {e(p["features"][0])}.</p>'
             + f'<div class="pc-f"><div class="pc-p">{("<i>" + was(p) + off(p) + "</i>") if was(p) else ""}<b>{money(p["price"])}</b><span>once-off</span></div><div class="pc-a">{foot}</div></div></div></article>')
+
+
+SHORT = {'invoicing': 'Invoicing', 'cashbook': 'Cashbook & bank', 'purchases': 'Purchases', 'stock': 'Stock', 'pos': 'Point of sale', 'payroll': 'Payroll', 'claims': 'Expense claims', 'assets': 'Fixed assets',
+         'tax': 'Tax', 'statements': 'Financial statements', 'management': 'Management accounts', 'manufacturing': 'Production', 'jobs': 'Job costing', 'registers': 'Registers', 'practice': 'Practice manager',
+         'consolidation': 'Consolidation', 'audit': 'Audit files', 'secretarial': 'Company secretarial'}
+def mini(acc, ico):
+    """A small drawing of an accounting system on screen: sidebar, figures, a chart and ledger lines, in the system's colour."""
+    bars = ''.join(f'<rect x="{150 + i * 15}" y="{96 - h}" width="9" height="{h}" rx="2" fill="{acc}" opacity="{.35 + .08 * i:.2f}"/>' for i, h in enumerate([22, 34, 28, 46, 40, 58]))
+    rows = ''.join(f'<rect x="92" y="{112 + i * 13}" width="{w}" height="5" rx="2.5" fill="#CBD8D0"/><rect x="214" y="{112 + i * 13}" width="34" height="5" rx="2.5" fill="{acc}" opacity=".55"/>' for i, w in enumerate([90, 70, 104, 62]))
+    return (f'<svg class="mini" viewBox="0 0 280 180" aria-hidden="true"><rect x="10" y="10" width="260" height="160" rx="10" fill="#fff"/><path d="M10 20a10 10 0 0 1 10-10h240a10 10 0 0 1 10 10v10H10z" fill="{acc}"/>'
+            '<circle cx="22" cy="20" r="2.6" fill="#fff" opacity=".7"/><circle cx="31" cy="20" r="2.6" fill="#fff" opacity=".7"/><circle cx="40" cy="20" r="2.6" fill="#fff" opacity=".7"/>'
+            f'<rect x="10" y="30" width="68" height="140" fill="#EEF4F0"/><rect x="20" y="42" width="48" height="7" rx="3.5" fill="{acc}" opacity=".85"/>'
+            + ''.join(f'<rect x="20" y="{58 + i * 13}" width="{w}" height="5" rx="2.5" fill="#B7C7BE"/>' for i, w in enumerate([44, 36, 46, 30, 40, 34, 44]))
+            + f'<rect x="92" y="40" width="50" height="28" rx="6" fill="#F3F7F4" stroke="#DCE6DF"/><rect x="100" y="48" width="22" height="5" rx="2.5" fill="#9FB3A8"/><rect x="100" y="57" width="32" height="7" rx="3.5" fill="{acc}"/>'
+            f'<rect x="92" y="74" width="50" height="28" rx="6" fill="#F3F7F4" stroke="#DCE6DF"/>'
+            f'<rect x="100" y="82" width="26" height="5" rx="2.5" fill="#9FB3A8"/><rect x="100" y="91" width="30" height="7" rx="3.5" fill="{acc}" opacity=".6"/>'
+            f'<rect x="146" y="40" width="114" height="62" rx="6" fill="#F3F7F4" stroke="#DCE6DF"/>{bars}{rows}'
+            f'<g transform="translate(236 128) scale(.9)" fill="none" stroke="{acc}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".0">{ico}</g></svg>')
+
+def card(p, root='', big=False):
+    if p['id'] in CAT['sold']: return syscard(p, root)
+    return card_old(p, root, big)
+
+def syscard(p, root=''):
+    acc = p['accent']; erp = p['id'] == 'erp'
+    href = f'{root}product/{p["id"]}.html'
+    chips = [SHORT.get(i, i) for i in p.get('includes', [])] if not erp else ['Every system', 'Every report', 'Every tool', 'One ledger']
+    shown = chips[:6]; more = len(chips) - len(shown)
+    chip_h = ''.join(f'<li>{e(c)}</li>' for c in shown) + (f'<li class="more">+{more} more</li>' if more > 0 else '')
+    kind = 'Accounting system'
+    foot = f'<a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a><a class="btn sm ghost" href="{root}demo/{p["id"]}/">Live demo</a>'
+    return (f'<article class="pc sc live" data-id="{p["id"]}" style="--acc:{acc}"><a class="cover" href="{href}" aria-label="{e(p["name"])}"><span class="kind">{icon("chart")}{kind}</span>{mini(acc, "")}</a>'
+            f'<div class="pc-b"><span class="for">{e(p["audience"])}</span><h3><a href="{href}">{e(p["name"])}</a></h3><p>{e(p["tagline"])}</p>'
+            f'<ul class="chips2">{chip_h}</ul>'
+            f'<div class="pc-f"><div class="pc-p">{("<i>" + was(p) + off(p) + "</i>") if was(p) else ""}<b>{money(p["price"])}</b><span>pay once, keep it</span></div><div class="pc-a">{foot}</div></div></div></article>')
 
 GROUP_SUB = {'everyday': 'Invoices, banking and the records every business keeps.', 'trading': 'Buying, stock, the till and the factory floor.',
              'people': 'Payroll, expense claims, fixed assets and job costing.', 'reporting': 'Year-end statements and month-end reporting.',
@@ -123,10 +158,8 @@ def shop():
     body = f"""
 <section class="phead slim"><div class="wrap one"><div><h1>Shop</h1><p class="lead">Pick the system that does what your business does. Each is a complete program with its own menus and screens: a one-off purchase with a Windows installer, a licence key in your name and a live demo to try first.</p></div></div></section>
 <section class="blk shelf"><div class="wrap">
-<div class="grp-h"><h2>Systems by kind of business</h2><p>{len(sysl)} systems, each with everything that kind of business needs.</p></div>
-<div class="grid4">{''.join(card(p) for p in sysl)}</div>
-<div class="bundle" style="margin-top:34px"><div><span class="b-tag">For every kind of business</span><h2>{e(erp['name'])}</h2><p>Every page of every system in one program, on one ledger, for a business that does a bit of everything.</p></div>
-<div class="b-buy"><div class="b-price">{was(erp)}<b>{money(erp['price'])}</b><span>once-off</span></div><div class="b-acts"><a class="btn" href="checkout.html#erp">Buy the All-in-One</a><a class="btn ghost" href="demo/erp/">Live demo</a></div></div></div>
+<div class="grp-h"><h2>Systems by kind of business</h2><p>Each one is a complete accounting system: sales, purchases, cash, payroll, tax and financial statements, set up for how that business works.</p></div>
+<div class="grid4 sys">{''.join(card(p) for p in sysl + [erp])}</div>
 </div></section>"""
     return page('Shop | ' + ST['name'], 'The shop page of Accounting Software: a complete accounting system for each kind of business (trading and retail, manufacturing, contractors, services, accounting practices) and the All-in-One ERP, each a once-off purchase.', body)
 
