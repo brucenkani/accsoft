@@ -517,3 +517,26 @@ ul.plain{list-style:none;padding:0;margin:0;border:0;font-size:.94rem}.buy ul.pl
 @media(min-width:901px){.hero .wrap{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:40px}.hero .rp{max-width:none}.hero .rp-stack{aspect-ratio:1/1.02}.hero .rp-page{inset:0 9% 0 0}}
 /* hero: both sides the same height, platform strip at the bottom of the left side */
 @media(min-width:901px){.hero .wrap{align-items:stretch}.hero .hero-t{display:flex;flex-direction:column;justify-content:center}.hero .hero-t .plat{margin-top:auto;padding-top:34px}.hero .hero-t .trust{margin-bottom:34px}}
+/* hero: each real report is one scrollable document, cover to notes */
+.rp-doc{position:absolute;inset:0;display:none;flex-direction:column;transform:none!important;opacity:1!important;padding:3.4cqw 3.4cqw 0;font-size:2.5cqw;cursor:default;z-index:1}
+.rp-doc[data-pos="0"]{display:flex;z-index:4}
+.rp-doc header{flex-direction:row;align-items:baseline;justify-content:space-between;margin-bottom:1.4cqw;padding-bottom:1cqw}
+.rp-doc .rp-chips2,.rp-page:not([data-pos="0"]).rp-doc .rp-chips2{visibility:visible;margin:0 0 1.4cqw}
+.rp-doc .rp-body{opacity:1!important;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;background:#E9EFEB;border-radius:6px;padding:2cqw;scroll-behavior:smooth;box-shadow:inset 0 0 0 1px #DCE8E0}
+.rp-doc .rp-body:after{display:none}
+.rp-doc .rp-pg{margin:0 0 2cqw;background:#fff;box-shadow:0 6px 16px -8px rgba(0,0,0,.45)}
+.rp-doc .rp-pg:last-child{margin-bottom:0}
+.rp-doc .rp-pg img{display:block;width:100%;height:auto}
+.rp-doc .rp-body:focus-visible{outline:2px solid #1B7A62;outline-offset:2px}
+.rp-count{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:1.6cqw 0;font-weight:600;color:#12211C}
+.rp-count a{color:#1B7A62;text-decoration:underline}
+.hero .rp-stack{aspect-ratio:auto;height:min(78vh,760px);min-height:520px}
+.rp-stack{aspect-ratio:auto;height:min(78vh,760px);min-height:480px}
+.rp-doc{inset:0}
+.jump{margin:6px 0 4px;color:inherit}.jump a{display:inline-block;margin:0 8px 6px 0;padding:.25em .8em;border-radius:999px;border:1px solid currentColor;text-decoration:none;font-weight:600;font-size:.9rem}
+.real a{max-height:none}.real a:after{display:none}
+@media(max-width:900px){.rp-stack,.hero .rp-stack{height:min(80vh,640px);min-height:440px}.rp-doc{font-size:3.3cqw}}
+.hero .rp-stack,.rp-stack{height:min(64vh,620px);min-height:460px;margin-bottom:18px}
+.rp-doc header b{font-size:1.25em}
+@media(max-width:900px){.rp-stack,.hero .rp-stack{height:min(72vh,600px);min-height:440px}}
+.rp-doc .rp-body{position:relative}

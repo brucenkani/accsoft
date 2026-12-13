@@ -138,41 +138,44 @@ I_PHONE = SV('<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18
 I_SRV = SV('<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/>')
 
 REAL = [
- ('ifrs', 'IFRS AFS', 'IFRS financial statements', 'IFRS Accounting Standards, with the IFRS 18 categories', [('Cover', 'ifrs-cover'), ('Profit or loss', 'ifrs-pl'), ('Other comprehensive income', 'ifrs-oci'), ('Financial position', 'ifrs-sofp'), ('Changes in equity', 'ifrs-soce'), ('Cash flows', 'ifrs-cfs')]),
- ('us', 'US GAAP AFS', 'US GAAP financial statements', 'US GAAP, in the terms American readers expect', [('Cover', 'us-cover'), ('Income statement', 'us-pl'), ('Comprehensive income', 'us-oci'), ('Balance sheet', 'us-sofp'), ("Stockholders' equity", 'us-soce'), ('Cash flows', 'us-cfs')]),
- ('ma', 'Management accounts', 'Management accounts pack', 'For the owner, the manager and the bank', [('Dashboard', 'ma-dash'), ('Income statement', 'ma-is'), ('Cash flow', 'ma-cf'), ('Monthly', 'ma-month')]),
+ ('ifrs', 'IFRS AFS', 'IFRS annual financial statements', 'The full set, from the cover to the notes, under IFRS Accounting Standards with the IFRS 18 categories'),
+ ('us', 'US GAAP AFS', 'US GAAP annual financial statements', 'The full set, from the cover to the notes, in the terms American readers expect'),
+ ('ma', 'Management accounts', 'Management accounts pack', 'Dashboard, income statement, balance sheet, cash flow and the monthly view, for the owner, the manager and the bank'),
 ]
 REAL_NOTE = 'These are real reports. The program itself produced them from its sample company, Example Juices Ltd. Only the company and its figures are made up.'
 
-def real_img(f, alt, lazy=True):
-    from PIL import Image
-    w, h = Image.open(os.path.join(HERE, 'web', 'real', f + '.jpg')).size
-    return f'<img src="real/{f}.jpg" alt="{e(alt)}" width="{w}" height="{h}"{" loading=lazy" if lazy else ""}>'
+def real_meta():
+    import json
+    return json.load(open(os.path.join(HERE, 'web', 'real', 'pages.json')))
+
+def page_img(k, i, alt, thumb=False, lazy=True):
+    return f'<img src="real/{"t/" if thumb else ""}{k}-{i:02d}.jpg" alt="{e(alt)}" width="{"289" if thumb else "785"}" height="{"409" if thumb else "1111"}"{" loading=lazy decoding=async" if lazy else ""}>'
 
 def stage():
-    """The right side of the hero: the real report packs (IFRS AFS, US GAAP AFS, management accounts) as pages that fan out behind each other.
-    The tabs, or a click on a page behind, bring a pack forward; the chips on a page switch between the real statements in that pack."""
-    tabs = ''.join(f'<button type="button" role="tab" id="rpt-{k}" aria-controls="rpp-{k}" aria-selected="{"true" if i == 0 else "false"}" data-k="{k}">{e(tab)}</button>' for i, (k, tab, n, sub, sts) in enumerate(REAL))
+    """The right side of the hero: the three real report packs. Each pack is one document with every page, from the cover to the notes, that the visitor scrolls.
+    The tabs switch the pack; the chips jump to a statement; the counter shows the page."""
+    meta = real_meta()
+    tabs = ''.join(f'<button type="button" role="tab" id="rpt-{k}" aria-controls="rpp-{k}" aria-selected="{"true" if i == 0 else "false"}" data-k="{k}">{e(tab)}</button>' for i, (k, tab, n, sub) in enumerate(REAL))
     sheets = ''
-    for i, (k, tab, n, sub, sts) in enumerate(REAL):
-        off = 1 if sts[0][0] == 'Cover' else 0
-        hs = list(enumerate(sts))[off:]
-        chips = ''.join(f'<button type="button" class="rp-chip" aria-pressed="{"true" if j == off else "false"}" data-s="{j}">{e(t)}</button>' for j, (t, _) in hs)
-        body = ''.join(f'<section class="rp-st" data-s="{j}"{"" if j == off else " hidden"}>{real_img(f, n + ": " + t, j > off)}</section>' for j, (t, f) in hs)
-        sheets += f'<article class="rp-page rp-real" id="rpp-{k}" role="tabpanel" aria-labelledby="rpt-{k}" data-k="{k}" data-pos="{i}"><header><b>{e(n)}</b><small>Real report from the system</small></header><div class="rp-chips2">{chips}</div><div class="rp-body">{body}</div><a class="rp-big" href="sample-reports.html#{k}-{off}" data-k="{k}">Open this report full size</a></article>'
+    for i, (k, tab, n, sub) in enumerate(REAL):
+        m = meta[k]
+        chips = ''.join(f'<button type="button" class="rp-chip" data-p="{pg}">{e(lb)}</button>' for lb, pg in m['marks'])
+        pages = ''.join(f'<div class="rp-pg" data-n="{j}">{page_img(k, j, n + ", page " + str(j), lazy=j > 2)}</div>' for j in range(1, m['pages'] + 1))
+        sheets += f'<article class="rp-page rp-real rp-doc" id="rpp-{k}" role="tabpanel" aria-labelledby="rpt-{k}" data-k="{k}" data-pos="{i}" data-pages="{m["pages"]}"><header><b>{e(n)}</b><small>Real report from the system</small></header><div class="rp-chips2">{chips}</div><div class="rp-body" tabindex="0" aria-label="{e(n)}, scroll to read all {m["pages"]} pages">{pages}</div><div class="rp-count"><span><span class="rp-now">Page 1</span> of {m["pages"]}</span><a href="real/{k}.pdf" target="_blank" rel="noopener">Open the full PDF</a></div></article>'
     return f"""<div class="stage"><div class="rp" data-rp><div class="rp-tabs" role="tablist" aria-label="Real reports from the system">{tabs}</div><div class="rp-stack">{sheets}</div>
-<p class="rp-foot"><b>Real reports.</b> The program produced these itself from a sample company. Every plan comes with the full set.</p>
-<div class="rp-acts"><a class="btn" href="sample-reports.html">See all the reports</a><a class="btn ghost" href="sample-reports.pdf" download>Download the PDF pack</a></div></div>
-</div>"""
+<p class="rp-foot"><b>Real reports.</b> The program produced these itself from a sample company. Scroll the pages above to read each one, cover to notes.</p>
+<div class="rp-acts"><a class="btn" href="sample-reports.html">See all the pages</a><a class="btn ghost" href="sample-reports.pdf" download>Download the PDF pack</a></div></div></div>"""
 
 def sample_reports():
-    sec = ''
-    for k, tab, n, sub, sts in REAL:
-        pgs = ''.join(f'<figure class="real" id="{k}-{j}"><a href="real/{f}.jpg" target="_blank" rel="noopener">{real_img(f, n + ": " + t)}</a><figcaption>{e(t)}</figcaption></figure>' for j, (t, f) in enumerate(sts))
-        sec += f'<section class="blk{" tinted" if k == "us" else ""}" id="{k}"><div class="wrap"><h2>{e(n)}</h2><p class="sub">{e(sub)}.</p><div class="reals">{pgs}</div></div></section>'
-    body = f"""<section class="fhero"><div class="wrap"><h1>Real reports from the system</h1><p class="lead">{REAL_NOTE} Every plan comes with the full set. Select a report to open it full size.</p>
+    meta = real_meta(); sec = ''
+    for k, tab, n, sub in REAL:
+        m = meta[k]
+        pgs = ''.join(f'<figure class="real" id="{k}-{j}"><a href="real/{k}-{j:02d}.jpg" target="_blank" rel="noopener">{page_img(k, j, n + ", page " + str(j), thumb=True)}</a><figcaption>Page {j}</figcaption></figure>' for j in range(1, m['pages'] + 1))
+        jump = ''.join(f'<a href="#{k}-{pg}">{e(lb)}</a>' for lb, pg in m['marks'])
+        sec += f'<section class="blk{" tinted" if k == "us" else ""}" id="{k}"><div class="wrap"><h2>{e(n)}</h2><p class="sub">{e(sub)}.</p><p class="acts"><a class="btn" href="real/{k}.pdf" target="_blank" rel="noopener">Open the {m["pages"]}-page PDF</a></p><p class="jump">Go to: {jump}</p><div class="reals">{pgs}</div></div></section>'
+    body = f"""<section class="fhero"><div class="wrap"><h1>Real reports from the system</h1><p class="lead">{REAL_NOTE} Every plan comes with the full set. Select a page to open it full size.</p>
 <p class="acts"><a class="btn" href="sample-reports.pdf" download>Download the PDF pack</a><a class="btn ghost" href="shop.html">See all {len(PR)} systems</a></p></div></section>{sec}"""
-    return page('Real reports | ' + ST['name'], 'Real reports produced by the Accounting Software program from a sample company: IFRS financial statements, US GAAP financial statements and a management accounts pack, with a PDF pack to download.', body)
+    return page('Real reports | ' + ST['name'], 'Real IFRS and US GAAP financial statements and a management accounts pack, produced by the Accounting Software program from a sample company.', body)
 
 def index():
     feat = [next(p for p in PR if p['id'] == k) for k in FEATURED]; low = min(p['price'] for p in PR)
@@ -757,7 +760,7 @@ def main(out, shots=None):
         for p in PR:
             if os.path.exists(os.path.join(shots, p['id'] + '_dash.png')): SHOTS.add(p['id'])
         if os.path.exists(os.path.join(shots, 'hero_dash.png')): SHOTS.add('hero')
-    w('store.js', STORE_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index()); w('sample-reports.html', sample_reports()); shutil.copytree(os.path.join(HERE, 'web', 'real'), os.path.join(out, 'real'), dirs_exist_ok=True); shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('learn.html', learn_index()); [w('learn/' + a['slug'] + '.html', learn_article(a)) for a in __import__('learn').ARTICLES]; w('shop.html', shop()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('support.html', support()); w('portal.html', portal())
+    w('store.js', STORE_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index()); w('sample-reports.html', sample_reports()); shutil.copytree(os.path.join(HERE, 'web', 'real'), os.path.join(out, 'real'), dirs_exist_ok=True); [os.remove(os.path.join(out, 'real', x)) for x in ('pages.json',) if os.path.exists(os.path.join(out, 'real', x))]; shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('learn.html', learn_index()); [w('learn/' + a['slug'] + '.html', learn_article(a)) for a in __import__('learn').ARTICLES]; w('shop.html', shop()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('support.html', support()); w('portal.html', portal())
     for k, _ in LG.PAGES: w(k + '.html', legal_page(k))
     fd = os.path.join(out, 'fonts'); shutil.rmtree(fd, ignore_errors=True); shutil.copytree(os.path.join(HERE, 'web', 'fonts'), fd)
     w(AP['index'], guide_index()); os.makedirs(os.path.join(out, AP['dir']), exist_ok=True)

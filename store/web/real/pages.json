@@ -1,0 +1,85 @@
+{
+ "ifrs": {
+  "pages": 26,
+  "marks": [
+   [
+    "Cover",
+    1
+   ],
+   [
+    "Directors report",
+    6
+   ],
+   [
+    "Profit or loss",
+    7
+   ],
+   [
+    "Financial position",
+    10
+   ],
+   [
+    "Cash flows",
+    13
+   ],
+   [
+    "Notes",
+    15
+   ]
+  ]
+ },
+ "us": {
+  "pages": 25,
+  "marks": [
+   [
+    "Cover",
+    1
+   ],
+   [
+    "Review report",
+    5
+   ],
+   [
+    "Income statement",
+    6
+   ],
+   [
+    "Balance sheet",
+    9
+   ],
+   [
+    "Cash flows",
+    12
+   ],
+   [
+    "Notes",
+    14
+   ]
+  ]
+ },
+ "ma": {
+  "pages": 6,
+  "marks": [
+   [
+    "Dashboard",
+    1
+   ],
+   [
+    "Income statement",
+    2
+   ],
+   [
+    "Balance sheet",
+    3
+   ],
+   [
+    "Cash flow",
+    4
+   ],
+   [
+    "Monthly",
+    5
+   ]
+  ]
+ }
+}
