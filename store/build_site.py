@@ -163,7 +163,7 @@ def stage():
     return f"""<div class="stage"><div class="rp" data-rp><div class="rp-tabs" role="tablist" aria-label="Real reports from the system">{tabs}</div><div class="rp-stack">{sheets}</div>
 <p class="rp-foot"><b>Real reports.</b> The program produced these itself from a sample company. Every plan comes with the full set.</p>
 <div class="rp-acts"><a class="btn" href="sample-reports.html">See all the reports</a><a class="btn ghost" href="sample-reports.pdf" download>Download the PDF pack</a></div></div>
-<ul class="plat"><li>{I_OFF}<b>Offline</b><span>Runs with no internet at all</span></li><li>{I_PC}<b>Windows</b><span>Installs on Windows 10 and 11</span></li><li>{I_PHONE}<b>Mobile app</b><span>Android app for your team</span></li></ul></div>"""
+</div>"""
 
 def sample_reports():
     sec = ''
@@ -181,7 +181,8 @@ def index():
 <h1><span>Offline Accounting Software.</span> <span>Yours, forever.</span></h1>
 <p class="lead">Offline accounting software you can own for good or rent for {rent_now()} a month. No internet needed, and your books stay on your own computer.</p>
 <div class="acts"><a class="btn" href="shop.html">See all {len(PR)} systems</a><a class="btn ghost" href="features.html">See how it works</a></div>
-<ul class="trust"><li>Own it from <span data-pr="low">{money(low)}</span>, or rent for {rent_now()} a month</li><li>No account to create</li><li>Instant download</li></ul></div>
+<ul class="trust"><li>Own it from <span data-pr="low">{money(low)}</span>, or rent for {rent_now()} a month</li><li>No account to create</li><li>Instant download</li></ul>
+<ul class="plat"><li>{I_OFF}<b>Offline</b><span>Runs with no internet at all</span></li><li>{I_PC}<b>Windows</b><span>Installs on Windows 10 and 11</span></li><li>{I_PHONE}<b>Mobile app</b><span>Android app for your team</span></li></ul></div>
 {stage()}</div></section>
 
 <section class="blk shelf"><div class="wrap"><div class="shelf-h"><div><h2>A complete system for your kind of business</h2><p class="sub">Each one has the menus, screens and reports your business really uses, in one program on one set of books.</p></div><a class="more" href="shop.html">See all {len(PR)} systems</a></div>
