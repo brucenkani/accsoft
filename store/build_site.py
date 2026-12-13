@@ -138,30 +138,42 @@ I_PC = SV('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 
 I_PHONE = SV('<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/>')
 I_SRV = SV('<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/>')
 
+REAL = [
+ ('ifrs', 'IFRS AFS', 'IFRS financial statements', 'IFRS Accounting Standards, with the IFRS 18 categories', [('Cover', 'ifrs-cover'), ('Profit or loss', 'ifrs-pl'), ('Other comprehensive income', 'ifrs-oci'), ('Financial position', 'ifrs-sofp'), ('Changes in equity', 'ifrs-soce'), ('Cash flows', 'ifrs-cfs')]),
+ ('us', 'US GAAP AFS', 'US GAAP financial statements', 'US GAAP, in the terms American readers expect', [('Cover', 'us-cover'), ('Income statement', 'us-pl'), ('Comprehensive income', 'us-oci'), ('Balance sheet', 'us-sofp'), ("Stockholders' equity", 'us-soce'), ('Cash flows', 'us-cfs')]),
+ ('ma', 'Management accounts', 'Management accounts pack', 'For the owner, the manager and the bank', [('Dashboard', 'ma-dash'), ('Income statement', 'ma-is'), ('Cash flow', 'ma-cf'), ('Monthly', 'ma-month')]),
+]
+REAL_NOTE = 'These are real reports. The program itself produced them from its sample company, Example Juices Ltd. Only the company and its figures are made up.'
+
+def real_img(f, alt, lazy=True):
+    from PIL import Image
+    w, h = Image.open(os.path.join(HERE, 'web', 'real', f + '.jpg')).size
+    return f'<img src="real/{f}.jpg" alt="{e(alt)}" width="{w}" height="{h}"{" loading=lazy" if lazy else ""}>'
+
 def stage():
-    """The right side of the hero: the sample report packs (IFRS, US GAAP, management accounts) as paper pages that fan out behind each other.
-    The tabs, or a click on a page behind, bring a pack forward; the chips on a page switch between the statements in that pack."""
-    import samples
-    tabs = ''.join(f'<button type="button" role="tab" id="rpt-{k}" aria-controls="rpp-{k}" aria-selected="{"true" if i == 0 else "false"}" data-k="{k}">{ {"ifrs": "IFRS AFS", "us": "US GAAP AFS", "ma": "Management accounts"}[k] }</button>' for i, (k, n, _, _) in enumerate(samples.PACKS))
+    """The right side of the hero: the real report packs (IFRS AFS, US GAAP AFS, management accounts) as pages that fan out behind each other.
+    The tabs, or a click on a page behind, bring a pack forward; the chips on a page switch between the real statements in that pack."""
+    tabs = ''.join(f'<button type="button" role="tab" id="rpt-{k}" aria-controls="rpp-{k}" aria-selected="{"true" if i == 0 else "false"}" data-k="{k}">{e(tab)}</button>' for i, (k, tab, n, sub, sts) in enumerate(REAL))
     sheets = ''
-    for i, (k, n, sub, sts) in enumerate(samples.PACKS):
-        chips = ''.join(f'<button type="button" class="rp-chip" aria-pressed="{"true" if j == 0 else "false"}" data-s="{j}">{e(t.replace("Statement of ", "").replace("Management summary", "Summary").replace("Actual against budget", "Against budget").replace("Customers owe you, by age", "Debtors by age").capitalize())}</button>' for j, (t, _, _) in enumerate(sts))
-        body = ''.join(f'<section class="rp-st" data-s="{j}"{"" if j == 0 else " hidden"}><div class="rp-stt"><b>{e(t)}</b><small>{e(p)}</small></div>{h}</section>' for j, (t, p, h) in enumerate(sts))
-        sheets += f'<article class="rp-page" id="rpp-{k}" role="tabpanel" aria-labelledby="rpt-{k}" data-k="{k}" data-pos="{i}"><header><span>{samples.CO}</span><b>{e(n)}</b><small>{e(sub)}</small></header><div class="rp-chips2">{chips}</div><div class="rp-body">{body}</div><a class="rp-big" href="sample-reports.html#{k}-0" data-k="{k}">Open this statement full size</a></article>'
-    return f"""<div class="stage"><div class="rp" data-rp><div class="rp-tabs" role="tablist" aria-label="Sample reports">{tabs}</div><div class="rp-stack">{sheets}</div>
-<p class="rp-foot">Sample reports from a sample company. Every plan comes with the full set.</p>
-<div class="rp-acts"><a class="btn" href="sample-reports.html">See all the sample reports</a><a class="btn ghost" href="sample-reports.pdf" download>Download the PDF pack</a></div></div>
+    for i, (k, tab, n, sub, sts) in enumerate(REAL):
+        off = 1 if sts[0][0] == 'Cover' else 0
+        hs = list(enumerate(sts))[off:]
+        chips = ''.join(f'<button type="button" class="rp-chip" aria-pressed="{"true" if j == off else "false"}" data-s="{j}">{e(t)}</button>' for j, (t, _) in hs)
+        body = ''.join(f'<section class="rp-st" data-s="{j}"{"" if j == off else " hidden"}>{real_img(f, n + ": " + t, j > off)}</section>' for j, (t, f) in hs)
+        sheets += f'<article class="rp-page rp-real" id="rpp-{k}" role="tabpanel" aria-labelledby="rpt-{k}" data-k="{k}" data-pos="{i}"><header><b>{e(n)}</b><small>Real report from the system</small></header><div class="rp-chips2">{chips}</div><div class="rp-body">{body}</div><a class="rp-big" href="sample-reports.html#{k}-{off}" data-k="{k}">Open this report full size</a></article>'
+    return f"""<div class="stage"><div class="rp" data-rp><div class="rp-tabs" role="tablist" aria-label="Real reports from the system">{tabs}</div><div class="rp-stack">{sheets}</div>
+<p class="rp-foot"><b>Real reports.</b> The program produced these itself from a sample company. Every plan comes with the full set.</p>
+<div class="rp-acts"><a class="btn" href="sample-reports.html">See all the reports</a><a class="btn ghost" href="sample-reports.pdf" download>Download the PDF pack</a></div></div>
 <ul class="plat"><li>{I_OFF}<b>Offline</b><span>Runs with no internet at all</span></li><li>{I_PC}<b>Windows</b><span>Installs on Windows 10 and 11</span></li><li>{I_PHONE}<b>Mobile app</b><span>Android app for your team</span></li></ul></div>"""
 
 def sample_reports():
-    import samples
     sec = ''
-    for k, n, sub, sts in samples.PACKS:
-        pgs = ''.join(f'<article class="paper" id="{k}-{j}"><header><span>{samples.CO}</span><b>{e(t)}</b><small>{e(p)}</small></header>{h}<footer>Sample report. The company and every figure are made up.</footer></article>' for j, (t, p, h) in enumerate(sts))
-        sec += f'<section class="blk{" tinted" if k == "us" else ""}" id="{k}"><div class="wrap"><h2>{e(n)}</h2><p class="sub">{e(sub)}.</p><div class="papers">{pgs}</div></div></section>'
-    body = f"""<section class="fhero"><div class="wrap"><h1>Sample reports</h1><p class="lead">Every plan comes with the full set of reports. These are filled in for a sample company, so you can see what you get before you buy.</p>
+    for k, tab, n, sub, sts in REAL:
+        pgs = ''.join(f'<figure class="real" id="{k}-{j}"><a href="real/{f}.jpg" target="_blank" rel="noopener">{real_img(f, n + ": " + t)}</a><figcaption>{e(t)}</figcaption></figure>' for j, (t, f) in enumerate(sts))
+        sec += f'<section class="blk{" tinted" if k == "us" else ""}" id="{k}"><div class="wrap"><h2>{e(n)}</h2><p class="sub">{e(sub)}.</p><div class="reals">{pgs}</div></div></section>'
+    body = f"""<section class="fhero"><div class="wrap"><h1>Real reports from the system</h1><p class="lead">{REAL_NOTE} Every plan comes with the full set. Select a report to open it full size.</p>
 <p class="acts"><a class="btn" href="sample-reports.pdf" download>Download the PDF pack</a><a class="btn ghost" href="shop.html">See all {len(PR)} systems</a></p></div></section>{sec}"""
-    return page('Sample reports | ' + ST['name'], 'Sample reports from Accounting Software: IFRS financial statements, US GAAP financial statements and a management accounts pack, filled in for a sample company, with a PDF pack to download.', body)
+    return page('Real reports | ' + ST['name'], 'Real reports produced by the Accounting Software program from a sample company: IFRS financial statements, US GAAP financial statements and a management accounts pack, with a PDF pack to download.', body)
 
 def index():
     feat = [next(p for p in PR if p['id'] == k) for k in FEATURED]; low = min(p['price'] for p in PR)
@@ -666,7 +678,7 @@ def main(out, shots=None):
         for p in PR:
             if os.path.exists(os.path.join(shots, p['id'] + '_dash.png')): SHOTS.add(p['id'])
         if os.path.exists(os.path.join(shots, 'hero_dash.png')): SHOTS.add('hero')
-    w('store.js', STORE_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index()); w('sample-reports.html', sample_reports()); shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('shop.html', shop()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('support.html', support()); w('portal.html', portal())
+    w('store.js', STORE_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index()); w('sample-reports.html', sample_reports()); shutil.copytree(os.path.join(HERE, 'web', 'real'), os.path.join(out, 'real'), dirs_exist_ok=True); shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('shop.html', shop()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('support.html', support()); w('portal.html', portal())
     for k, _ in LG.PAGES: w(k + '.html', legal_page(k))
     fd = os.path.join(out, 'fonts'); shutil.rmtree(fd, ignore_errors=True); shutil.copytree(os.path.join(HERE, 'web', 'fonts'), fd)
     w(AP['index'], guide_index()); os.makedirs(os.path.join(out, AP['dir']), exist_ok=True)

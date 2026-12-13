@@ -492,3 +492,21 @@ ul.plain{list-style:none;padding:0;margin:0;border:0;font-size:.94rem}.buy ul.pl
 .rp-big{position:absolute;left:6cqw;bottom:3cqw;font-weight:700;font-size:.95em;color:#1B7A62;text-decoration:underline}.rp-page:not([data-pos="0"]) .rp-big{visibility:hidden}
 .paper:target{outline:3px solid #F2B84B;outline-offset:4px}
 .rp-page{padding-bottom:9cqw}
+/* real reports (captured from the program) */
+.rp-real{display:flex;flex-direction:column;padding:4cqw 4.5cqw 0;font-size:2.6cqw}
+.rp-real header{flex-direction:row;align-items:baseline;justify-content:space-between;gap:2cqw;margin-bottom:1.6cqw;padding-bottom:1.2cqw}
+.rp-real .rp-chips2{margin:0 0 1.6cqw}
+.rp-real .rp-body{position:relative;flex:1;min-height:0;overflow:hidden;border-radius:6px;box-shadow:0 0 0 1px #DCE8E0}
+.rp-real .rp-st img{display:block;width:100%;height:auto}
+.rp-real .rp-body:after{content:"";position:absolute;left:0;right:0;bottom:0;height:16cqw;background:linear-gradient(transparent,#fff 80%);pointer-events:none}
+.rp-real .rp-big{left:4.5cqw;bottom:2.4cqw;z-index:2;font-size:1em}
+.rp-real{padding-bottom:0}
+.rp-foot b{color:#F2F7F3}
+.reals{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:26px;margin-top:22px}
+.real{margin:0;background:#fff;border-radius:10px;box-shadow:0 20px 40px -26px rgba(0,0,0,.5),0 0 0 1px rgba(15,61,51,.14);overflow:hidden}
+.real a{display:block;max-height:560px;overflow:hidden;position:relative}.real img{display:block;width:100%;height:auto}
+.real a:after{content:"";position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(transparent,#fff)}
+.real figcaption{padding:12px 16px;font-weight:700;border-top:1px solid #E4ECE6}
+.real:target{outline:3px solid #F2B84B;outline-offset:4px}
+@media print{.reals{display:block}.real{box-shadow:none;border:1px solid #ccc;margin:0 0 18px;page-break-after:always}.real a{max-height:none}.real a:after{display:none}}
+.fhero .acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}.fhero .acts .btn{background:#F2F7F3;color:#0F3D33;border:1px solid #F2F7F3;padding:12px 20px;border-radius:10px;font-weight:700;text-decoration:none}.fhero .acts .btn.ghost{background:transparent;color:#F2F7F3;border-color:rgba(255,255,255,.5)}
