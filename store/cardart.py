@@ -74,6 +74,16 @@ def practices():
     return _wrap(body, 'An open ledger with a calculator and a magnifying glass')
 
 
+def npo():
+    hands = (f'<path d="M92 150c-20-4-34-18-34-36 0-12 9-22 21-22 9 0 15 4 21 12 6-8 12-12 21-12 12 0 21 10 21 22 0 18-14 32-34 36z" fill="{G}"/>'
+             f'<path d="M113 150c-20-4-34-18-34-36" fill="none" stroke="{W}" stroke-width="3" stroke-linecap="round" opacity=".5"/>')
+    bars = ''.join(f'<rect x="{x}" y="{154 - h}" width="16" height="{h}" rx="3" fill="{c}"/>' for x, h, c in ((236, 30, L), (258, 48, G), (280, 38, G), (302, 62, Y)))
+    body = (f'<rect x="222" y="66" width="104" height="96" rx="9" fill="{D}"/><rect x="230" y="74" width="88" height="80" rx="4" fill="{W}"/>{bars}<path d="M234 156h80" stroke="{L}" stroke-width="3"/>'
+            f'<circle cx="330" cy="62" r="20" fill="{Y}"/><path d="M322 62l6 6 11-12" fill="none" stroke="{D}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
+            f'<g transform="translate(-6 8)">{hands}</g><circle cx="84" cy="70" r="9" fill="{Y}"/><circle cx="130" cy="64" r="6" fill="{Y2}" opacity=".8"/>')
+    return _wrap(body, 'Open hands holding a heart beside a funds chart with a tick')
+
+
 def erp():
     cx, cy = 200, 106; pos = [(88, 56), (200, 34), (312, 56), (88, 156), (200, 178), (312, 156)]
     spokes = ''.join(f'<path d="M{cx} {cy}L{x} {y}" stroke="{G}" stroke-width="2.5" stroke-dasharray="2 6" stroke-linecap="round" opacity=".6"/>' for x, y in pos)
@@ -91,7 +101,7 @@ def erp():
     return _wrap(spokes + tiles + hub, 'Six linked parts of a business around one ledger', ground=False)
 
 
-ART = {'trading': trading, 'production': production, 'projects': projects, 'services': services, 'practices': practices, 'erp': erp}
+ART = {'trading': trading, 'production': production, 'projects': projects, 'services': services, 'npo': npo, 'practices': practices, 'erp': erp}
 
 
 def art(pid):

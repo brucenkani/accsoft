@@ -118,6 +118,7 @@ def syscard(p, root=''):
              'production': ['Bills of materials, work orders and quality control', 'Raw materials, finished goods and production costing', 'Quotes, invoices, purchases and suppliers', 'Payroll, tax returns and financial statements'],
              'projects': ['Quote, win and cost every job', 'Materials, suppliers and stock for site and store', 'Invoices, receipts and unbilled work', 'Payroll, tax, statements and management accounts'],
              'services': ['Quotes, invoices and collections', 'Cost and bill projects and engagements', 'Payroll, leave and expense claims', 'Tax, financial statements and management accounts'],
+             'npo': ['Donations, grants, memberships and sponsorships', 'Restricted and accumulated funds, programme costs', 'Payroll, expense claims, cashbook and bank', 'Statements with committee report, budgets and notes'],
              'practices': ['Clients, engagements, tasks and deadlines', 'Fee quotes, invoices and collections', 'Trial balance to financial statements, with notes', 'Group consolidation, tax workbench and audit files'],
              'erp': ['Every system and tool, on one ledger', 'One company file for the whole business', 'Opens files from any single tool', 'Offline, or shared on your own network or domain']}
     feats = ''.join(f'<li>{CK}<span>{e(f)}</span></li>' for f in FEAT4.get(p['id'], p['features'][:4]))
@@ -140,9 +141,10 @@ I_SRV = SV('<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" w
 REAL = [
  ('ifrs', 'IFRS AFS', 'IFRS annual financial statements', 'The full set, from the cover to the notes, under IFRS Accounting Standards with the IFRS 18 categories'),
  ('us', 'US GAAP AFS', 'US GAAP annual financial statements', 'The full set, from the cover to the notes, in the terms American readers expect'),
+ ('npo', 'Non-profit AFS', 'Non-profit annual financial statements', 'The full set for a non-profit organisation: committee report, statement of changes in funds and the notes'),
  ('ma', 'Management accounts', 'Management accounts pack', 'Dashboard, income statement, balance sheet, cash flow and the monthly view, for the owner, the manager and the bank'),
 ]
-REAL_NOTE = 'These are real reports. The program itself produced them from its sample company, Example Business. Only the company and its figures are made up.'
+REAL_NOTE = 'These are real reports. The program itself produced them from its sample companies. Only the companies and their figures are made up.'
 
 def real_meta():
     import json

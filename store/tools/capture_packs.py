@@ -5,7 +5,7 @@ import re
 RENAME = "(()=>{try{for(const a of (S.accounts||S.coa||[])){if(a&&typeof a.name==='string')a.name=a.name.replace('Sales tax (VAT)','Sales tax payable')}}catch(e){}})()"
 with sync_playwright() as p:
     b = p.chromium.launch()
-    jobs = [('ifrs', 'erp/', "afsDocPrintHTML()"), ('us', 'erp/?basis=usgaap', "afsDocPrintHTML()"), ('ma', 'erp/', "Promise.resolve(maDocHTML())")]
+    jobs = [('ifrs', 'erp/', "afsDocPrintHTML()"), ('us', 'erp/?basis=usgaap', "afsDocPrintHTML()"), ('npo', 'npo/', "afsDocPrintHTML()"), ('ma', 'erp/', "Promise.resolve(maDocHTML())")]
     for k, u, call in jobs:
         pg = b.new_page(viewport={'width': 1100, 'height': 1000}); errs = []; pg.on('pageerror', lambda x: errs.append(str(x)))
         pg.goto('http://localhost:8780/demo/' + u); pg.wait_for_timeout(3500)

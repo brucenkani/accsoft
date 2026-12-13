@@ -25,6 +25,7 @@ def edition(p, **extra):
         e['addonDefs'] = [{k: a[k] for k in ('id', 'name', 'pages', 'menu', 'reports', 'also', 'quick')} for a in mods]
         e['ops'] = sorted({o for a in mods for o in (a.get('ops') or [])}) or p['ops']
         if p.get('includes'): e['system'] = True
+    if p['id'] == 'npo': e['sample'] = json.load(open(os.path.join(HERE, 'npo_sample.json'), encoding='utf-8'))   # its demo company: a community care organisation
     e.update(extra); return e
 
 def pack(js):

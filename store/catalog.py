@@ -139,7 +139,7 @@ PRODUCTS = [
 VERSION = '1.0.' + (os.environ.get('AS_BUILD') or '0')   # major.minor is set here; the last number is the build number GitHub gives each release, so every release is newer than the last and installed apps offer it
 ACCENT = {'invoicing': '#1B4DB1', 'cashbook': '#0E7C66', 'registers': '#8A4B08', 'purchases': '#6B3FA0', 'stock': '#B3541E', 'pos': '#B4322A', 'manufacturing': '#37474F',
           'payroll': '#0B6E8E', 'claims': '#9A4A22', 'assets': '#4E6B1F', 'jobs': '#7A5C00', 'statements': '#0F3D33', 'consolidation': '#2F4A7A', 'management': '#8E2F5C',
-          'tax': '#5B4B8A', 'audit': '#1F5F5B', 'secretarial': '#6D4C41', 'practice': '#2E5E8C', 'erp': '#2E9E78', 'suite': '#0F3D33', 'trading': '#0F5C4A', 'production': '#8A4B14', 'projects': '#1F4E8C', 'services': '#5B3A8C', 'practices': '#8A2346'}
+          'tax': '#5B4B8A', 'audit': '#1F5F5B', 'secretarial': '#6D4C41', 'practice': '#2E5E8C', 'erp': '#2E9E78', 'suite': '#0F3D33', 'trading': '#0F5C4A', 'production': '#8A4B14', 'projects': '#1F4E8C', 'services': '#5B3A8C', 'practices': '#8A2346', 'npo': '#2E6B4F'}
 # ---- The business systems: what is sold. A system is the set of tools a kind of business really uses, delivered as one program on one
 # set of books. The tools above are its building blocks and are not sold one by one. A system's price is the bundle price of its tools:
 # 30% less than the same tools bought separately, then the launch offer on top.
@@ -164,16 +164,21 @@ SYSTEMS = [
    ['Quotes, invoices and collections', 'Cost and bill projects and engagements', 'Payroll, leave and expense claims', 'Cashbook and bank reconciliation', 'Contracts, insurance and licence register', 'Tax, financial statements and management accounts'],
    'Consultants, agencies, clinics, schools, law and engineering firms', 5, 0, 'person', [], available=True,
    includes=['invoicing', 'purchases', 'jobs', 'cashbook', 'payroll', 'claims', 'assets', 'registers', 'tax', 'statements', 'management']),
+ P('npo', 'Non-profit & NGO Accounting', 'The whole system for a non-profit organisation.',
+   'Donations, grants and memberships, restricted and accumulated funds, programme costing, payroll and expense claims, cash and bank, and the statements and reports a committee, a funder and an examiner expect, all on one set of books.',
+   ['Donations, grants, memberships and sponsorships', 'Restricted and accumulated funds, with the statement of changes in funds', 'Programme costs and budget against actual', 'Cashbook, bank reconciliation, payroll and expense claims', 'Financial statements with committee report and notes'],
+   'Charities, NGOs, associations, churches, clubs, schools and body corporates', 5, 0, 'users', [], available=True,
+   includes=['invoicing', 'purchases', 'cashbook', 'payroll', 'claims', 'assets', 'registers', 'statements', 'management']),
  P('practices', 'Accounting & Audit Practices', 'The whole system for a firm that keeps other people\'s books.',
    'Your clients, tasks and deadlines, your own fees and cash, and the tools you prepare client work with: financial statements, group consolidation, review and audit files, tax, company secretarial and management accounts.',
    ['Clients, engagements, tasks and deadlines', 'Fee quotes, invoices and collections', 'Trial balance to financial statements, with notes and policies', 'Group consolidation, review and audit files', 'Tax workbench and company secretarial', 'Management accounts, budgets and forecasts'],
    'Accounting, bookkeeping, audit and tax practices', 5, 0, 'users', [], available=True,
    includes=['practice', 'invoicing', 'cashbook', 'payroll', 'claims', 'statements', 'consolidation', 'audit', 'tax', 'secretarial', 'registers', 'management']),
 ]
-SOLD_ORDER = ['trading', 'production', 'projects', 'services', 'practices', 'erp']   # the shop shelf, in this order
+SOLD_ORDER = ['trading', 'production', 'projects', 'services', 'npo', 'practices', 'erp']   # the shop shelf, in this order
 
 PRICES = {'statements': 75, 'payroll': 60, 'manufacturing': 60, 'audit': 50, 'pos': 45, 'management': 45, 'purchases': 40, 'stock': 40, 'consolidation': 40, 'tax': 40,
-          'invoicing': 35, 'assets': 35, 'secretarial': 30, 'practice': 30, 'cashbook': 25, 'jobs': 25, 'claims': 20, 'registers': 15, 'erp': 495, 'suite': 0, 'trading': 0, 'production': 0, 'projects': 0, 'services': 0, 'practices': 0}
+          'invoicing': 35, 'assets': 35, 'secretarial': 30, 'practice': 30, 'cashbook': 25, 'jobs': 25, 'claims': 20, 'registers': 15, 'erp': 495, 'suite': 0, 'trading': 0, 'production': 0, 'projects': 0, 'services': 0, 'npo': 0, 'practices': 0, 'npo': 0}
 def safe(name): return name.replace('&', 'and').replace(',', '').strip()
 
 # The promotion. 'pct' is the discount on every list price in PRICES; set it to 0 to end the promotion. Nothing else changes.

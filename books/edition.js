@@ -15,9 +15,9 @@ const REP_OK=new Set(ED.reports||[]);
 const OWN=ED.owners||{};
 /* pages that belong to a module but are not in any menu */
 const MODULE_ONLY=['jobs','wht','tbimport','tbj','tasks','statrates','practice','pclient','onboard','stmtimport','accountant','opening','close','divs','fxrates','flows','approvals','pkgexp'];
-let RAW_ITEMS=null, BLOCK=null;
+let RAW_ITEMS=null, BLOCK=null, RAW_MODE=false;
 const _mmFull=menuModel;
-function rawItems(){ if(RAW_ITEMS) return RAW_ITEMS; const map={}; let M=[]; { const sv=(typeof S!=='undefined')?S:null; try{ if(typeof sampleBooksState==='function') S=sampleBooksState(); M=_mmFull(); }catch(e){} finally{ S=sv; } }
+function rawItems(){ if(RAW_ITEMS) return RAW_ITEMS; const map={}; let M=[]; { const sv=(typeof S!=='undefined')?S:null; try{ RAW_MODE=true; if(typeof sampleBooksState==='function') S=sampleBooksState(); M=_mmFull(); }catch(e){} finally{ RAW_MODE=false; S=sv; } }
   M.forEach(g=>{ if(g.link) map[g.link]=[g.link,g.label,'','info']; (g.cols||[]).forEach(c=>c.items.forEach(i=>{ if(!map[i[0]]) map[i[0]]=i; })); });
   if(Object.keys(map).length>20){ RAW_ITEMS=map; blockSet(); }
   return map; }
@@ -272,6 +272,40 @@ const DEMO_WORDS=[[/Orange juice 1L/g,'Product C'],[/Mixed fruit juice 1L/g,'Pro
 function demoWords(o,depth){ if(!o||typeof o!=='object'||(depth||0)>12) return; (Array.isArray(o)?o.map((_,i)=>i):Object.keys(o)).forEach(k=>{ const v=o[k]; if(typeof v==='string'){ let x=v; if(/juice|fruit|vegetable|bottl|concentrate|pulp|Farms|examplefarms|Vegetables/i.test(x)){ DEMO_WORDS.forEach(([r,t])=>{ x=x.replace(r,t); }); } if(x!==v) o[k]=x; } else if(v&&typeof v==='object') demoWords(v,(depth||0)+1); }); }
 try{ if(typeof SAMPLE==='object'&&SAMPLE&&ED.id!=='npo'){ demoWords(SAMPLE); SAMPLE.company.name=DEMO_NAMES[ED.id]||'Example Business'; (SAMPLE.group&&SAMPLE.group.elims||[]).forEach(e=>{ e.desc=String(e.desc||'').replace(/Example Juices/g,SAMPLE.company.name); }); } }catch(e){ console.error(e); }   /* the demo is an any-country company from the start, so the app's own "demo details are fixed" rule keeps it that way */
 if(ED.id!=='npo'&&typeof sampleBooksState==='function'){ const _sd=sampleBooksState; sampleBooksState=function(){ const s=_sd.apply(this,arguments); try{ demoWords(s); if(s.company) s.company.name=DEMO_NAMES[ED.id]||'Example Business'; }catch(e){ console.error(e); } return s; }; sampleState=sampleBooksState; }
+
+/* ===== A chart of accounts that fits the kind of business =====
+   Every system starts from the standard chart and adds, renames or drops accounts so the lines on the statements and the lists the books offer are the ones that kind of
+   business really uses. All of it is the buyer's to change afterwards (Customise > Chart of accounts): this only sets the starting point, for the demo and for each new company. */
+const X0=['IS-0220','Raw material purchases'];
+const CHART={
+ erp:{ren:{'IS-0105':'Sales - Goods','IS-0110':'Sales - Services','IS-0115':'Sales - Contract work','IS-0120':'Sales - Trading goods'}},
+ trading:{ren:{'IS-0105':'Sales - Retail','IS-0110':'Sales - Wholesale','IS-0115':'Delivery income','IS-0120':'Sales - Other goods','IS-0205':'Cost of sales - Retail','IS-0210':'Cost of sales - Wholesale','IS-0215':'Cost of sales - Other goods','IS-0220':'Purchases of goods for resale','IS-0225':'Freight in and import duties'},
+  rev:[['IS-0115','Delivery income'],['IS-0120','Sales - Other goods']], cos:[['IS-0215','Cost of sales - Other goods']], opex:[['IS-0326','Card and till fees'],['IS-0327','Stock losses and shrinkage'],['IS-0328','Shop fittings and display']], drop:['BS-1001','BS-1002']},
+ production:{ren:{'IS-0105':'Sales - Finished products','IS-0110':'Sales - By-products and scrap','IS-0115':'Contract manufacturing income','IS-0120':'Sales - Traded goods','IS-0205':'Cost of production - Materials','IS-0210':'Cost of production - Direct labour','IS-0215':'Cost of sales - Traded goods','IS-0299':'Production overheads','IS-0220':'Raw material purchases','IS-0225':'Freight in and import duties'},
+  rev:[['IS-0115','Contract manufacturing income'],['IS-0120','Sales - Traded goods']], cos:[['IS-0215','Cost of sales - Traded goods']], opex:[['IS-0326','Factory power and water'],['IS-0327','Machine repairs and spares'],['IS-0328','Quality control and testing'],['IS-0329','Waste and scrap written off']]},
+ projects:{ren:{'IS-0105':'Contract revenue','IS-0110':'Variations and extra work','IS-0115':'Plant and equipment hire income','IS-0120':'Materials supplied','IS-0205':'Contract costs - Materials','IS-0210':'Contract costs - Subcontractors','IS-0215':'Contract costs - Plant hire','IS-0299':'Contract costs - Site labour and overheads','IS-0220':'Materials bought for contracts'},
+  rev:[['IS-0115','Plant and equipment hire income'],['IS-0120','Materials supplied']], cos:[['IS-0215','Contract costs - Plant hire']], opex:[['IS-0326','Site establishment and safety'],['IS-0327','Small tools and equipment'],['IS-0328','Contract guarantees and bonds'],['IS-0329','Contract insurance']],
+  bs:[['BS-0920','Retentions receivable','B-0902G'],['BS-1325','Retentions payable','B-13G']]},
+ services:{ren:{'IS-0105':'Fees - Professional services','IS-0110':'Fees - Retainers and subscriptions','IS-0115':'Fees - Projects','IS-0120':'Reimbursed expenses','IS-0205':'Direct staff costs','IS-0210':'Subcontracted services','IS-0215':'Direct expenses','IS-0299':'Other direct costs'},
+  rev:[['IS-0115','Fees - Projects'],['IS-0120','Reimbursed expenses']], cos:[['IS-0215','Direct expenses']], opex:[['IS-0326','Professional indemnity insurance'],['IS-0327','Software and subscriptions'],['IS-0328','Business development'],['IS-0329','Recruitment']], drop:['BS-1001','BS-1002']},
+ practices:{ren:{'IS-0105':'Fees - Accounting and bookkeeping','IS-0110':'Fees - Audit and assurance','IS-0115':'Fees - Tax services','IS-0120':'Fees - Secretarial and advisory','IS-0205':'Direct staff costs','IS-0210':'Outsourced work','IS-0215':'Disbursements recharged','IS-0299':'Other direct costs'},
+  rev:[['IS-0115','Fees - Tax services'],['IS-0120','Fees - Secretarial and advisory']], cos:[['IS-0215','Disbursements recharged']], opex:[['IS-0326','Professional indemnity insurance'],['IS-0327','Practice management software'],['IS-0328','Practising certificates and body fees'],['IS-0329','Continuing professional development']], drop:['BS-1001','BS-1002']},
+ npo:{ren:{'IS-0105':'Sales of goods and services','IS-0110':'Hall hire and other services'}, opex:[['IS-0326','Programme transport'],['IS-0327','Volunteer insurance'],['IS-0328','Fundraising materials']], drop:['BS-1001','BS-1002','BS-1405','IS-1000']}
+};
+function edChart(s,fresh){ const X=CHART[ED.id]; if(!X||!s||!Array.isArray(s.accounts)||!Array.isArray(s.classes)) return; const by=a=>s.accounts.find(x=>x.acc===a);
+  Object.entries(X.ren||{}).forEach(([a,d])=>{ const ac=by(a); if(!ac) return; ac.desc=d; const c=s.classes.find(x=>x.code===ac.cls); if(c&&['revenue','opex','opinc'].includes(c.role)&&s.accounts.filter(x=>x.cls===ac.cls).length===1) c.desc=d; });
+  const add=(acc,desc,role,cls)=>{ if(by(acc)) return; let code=cls; if(!code){ code='I-S'+acc.slice(3)+'G'; if(!s.classes.some(c=>c.code===code)) s.classes.push(C(code,desc,role)); } s.accounts.push({acc,desc,cls:code}); };
+  (X.rev||[]).forEach(([a,d])=>add(a,d,'revenue')); (X.cos||[]).forEach(([a,d])=>add(a,d,'cos','I-02G')); (X.opex||[]).forEach(([a,d])=>add(a,d,'opex')); (X.bs||[]).forEach(([a,d,c])=>add(a,d,null,c));
+  if(fresh) (X.drop||[]).forEach(a=>{ const i=s.accounts.findIndex(x=>x.acc===a); if(i>=0) s.accounts.splice(i,1); }); }
+if(typeof bkNewCompanyState==='function'){ const _n3=bkNewCompanyState; bkNewCompanyState=function(){ const s=_n3.apply(this,arguments); try{ edChart(s,true); }catch(e){ console.error(e); } return s; }; }
+if(ED.id!=='npo'&&typeof sampleBooksState==='function'){ const _sc=sampleBooksState; sampleBooksState=function(){ const s=_sc.apply(this,arguments); try{ edChart(s,false); }catch(e){ console.error(e); } return s; }; sampleState=sampleBooksState; }
+
+/* The Non-profit system opens on a non-profit organisation: its demo company is a community care organisation, and a new company starts as a non-profit
+   (the entity list still offers the other types: non-profit company, body corporate, school, trust). */
+if(ED.id==='npo'){
+  if(ED.sample&&typeof sampleBooksState==='function'&&typeof bkNormalize==='function'){ const _sn=sampleBooksState; sampleBooksState=function(){ const s=_sn.apply(this,arguments); if(RAW_MODE) return s; try{ const n=bkNormalize(clone(ED.sample)); n.isSample=true; Object.keys(s).forEach(k=>{ delete s[k]; }); Object.assign(s,n); neutral(s); s.company.name='Example Non-profit'; s.company.regNo='NPO 204 118'; s.company.entityType='npo'; s.company.assurance='compilation'; s.books.vatRegistered=false; }catch(e){ console.error(e); } return s; }; sampleState=sampleBooksState; }
+  if(ACTS['co-new']){ const _cn=ACTS['co-new']; ACTS['co-new']=async function(){ const r=await _cn.apply(this,arguments); try{ if(typeof WZ!=='undefined'&&WZ&&WZ.etype==='pty'){ WZ.etype='npo'; WZ.vatReg=false; } }catch(e){} return r; }; }
+}
 
 /* ===== Desktop: a once-off licence, no account =====
    The buyer sets up a sign-in that exists only on their computer and enters the licence key from the purchase once.

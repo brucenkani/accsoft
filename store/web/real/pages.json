@@ -73,6 +73,47 @@
    399
   ]
  },
+ "npo": {
+  "pages": 18,
+  "marks": [
+   [
+    "Cover",
+    1
+   ],
+   [
+    "Committee report",
+    4
+   ],
+   [
+    "Surplus or deficit",
+    7
+   ],
+   [
+    "Financial position",
+    9
+   ],
+   [
+    "Funds",
+    10
+   ],
+   [
+    "Cash flows",
+    11
+   ],
+   [
+    "Notes",
+    12
+   ]
+  ],
+  "size": [
+   787,
+   1113
+  ],
+  "tsize": [
+   282,
+   399
+  ]
+ },
  "ma": {
   "pages": 5,
   "marks": [
