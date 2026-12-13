@@ -6,4 +6,5 @@ pg.forEach(function(p,n){p.addEventListener('click',function(){if(n!==cur)show(n
 [].forEach.call(R.querySelectorAll('.rp-bar'),function(b){var f=function(){if(cap)cap.textContent=b.getAttribute('data-t');};b.addEventListener('mouseenter',f);b.addEventListener('focus',f);});
 R.addEventListener('mouseenter',function(){touched=true;});
 if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)){timer=setInterval(function(){if(!touched&&!document.hidden)show((cur+1)%pg.length);},5000);}
+[].forEach.call(R.querySelectorAll('.rp-chip'),function(c){c.addEventListener('click',function(ev){ev.stopPropagation();var p=c.closest('.rp-page'),n=c.getAttribute('data-s');[].forEach.call(p.querySelectorAll('.rp-chip'),function(x){x.setAttribute('aria-pressed',x===c?'true':'false');});[].forEach.call(p.querySelectorAll('.rp-st'),function(x){x.hidden=x.getAttribute('data-s')!==n;});});});
 show(0);})();
