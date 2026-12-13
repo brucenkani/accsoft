@@ -48,7 +48,6 @@ def page(title, desc, body, root='', script='', here=''):
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title>
-<meta name="claude:search" content="{e(desc)}">
 <meta name="description" content="{e(desc)}">
 {FONTS}<link rel="stylesheet" href="{root}style.css"></head>
 <body><div class="sheet">
@@ -658,6 +657,48 @@ $('co-form').addEventListener('submit',function(ev){ ev.preventDefault();
 })();
 '''
 
+
+SEO = {
+ 'index.html': ('Offline accounting software to own or rent from $7 a month', 'Complete offline accounting software for retail, manufacturing, contractors, services and accounting firms. Own it once or rent from $7 a month. Try a live demo.'),
+ 'shop.html': ('Buy accounting software: a system for every business', 'Pick the accounting system for your business: retail, manufacturing, projects, services or an accounting practice, or the All-in-One ERP. Own it or rent it.'),
+ 'features.html': ('Offline accounting software features, to own or rent', 'Keep your books on your own computer or server, with no internet needed and no subscription lock-in. See how buying works, what you get and how it compares with online software.'),
+ 'sample-reports.html': ('Sample IFRS and US GAAP financial statements and management accounts', 'See real IFRS and US GAAP financial statements and a management accounts pack, produced by the software from a sample company. Download the PDF pack.'),
+}
+def _clip(t, n=158):
+    t = ' '.join(t.split()); return t if len(t) <= n else t[:n - 1].rsplit(' ', 1)[0].rstrip(',;:') + '.'
+def seo_for(n):
+    if n in SEO: return SEO[n]
+    if n.startswith('product/'):
+        pid = n[8:-5]; p = next((x for x in ALL if x['id'] == pid), None)
+        if p:
+            import sell
+            sl = sell.SELL.get(pid)
+            lead = sl['promise'] if sl else p['tagline']
+            return (_clip(f"{p['name']}: offline accounting software, own or rent", 62), _clip(lead + ' Own it or rent it. Live demo.'))
+    return None
+def jsonld(n, url, title=''):
+    import json as J
+    org = {'@type': 'Organization', '@id': ST['url'] + '/#org', 'name': ST['name'], 'url': ST['url'], 'logo': ST['url'] + '/favicon.svg', 'email': ST['email'], 'parentOrganization': {'@type': 'Organization', 'name': ST['owner']}}
+    out = []
+    if n == 'index.html':
+        out += [dict(org, **{'@context': 'https://schema.org'}), {'@context': 'https://schema.org', '@type': 'WebSite', 'name': ST['name'], 'url': ST['url'] + '/', 'publisher': {'@id': ST['url'] + '/#org'}}]
+    elif n not in ('checkout.html', 'portal.html', 'support.html'):
+        crumbs = [('Home', ST['url'] + '/')]
+        if n.startswith('product/'): crumbs += [('Shop', ST['url'] + '/shop.html')]
+        if n.startswith(AP['dir'] + '/'): crumbs += [('Applied IFRS & US GAAP', ST['url'] + '/' + AP['index'])]
+        crumbs.append((title, url))
+        out.append({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': nm, 'item': u} for i, (nm, u) in enumerate(crumbs)]})
+    if n.startswith('product/'):
+        pid = n[8:-5]; p = next((x for x in ALL if x['id'] == pid), None)
+        if p:
+            import sell
+            offers = [{'@type': 'Offer', 'name': 'Own it: pay once', 'price': str(p['price']), 'priceCurrency': ST['currency'], 'availability': 'https://schema.org/InStock', 'url': url}]
+            if not p.get('addonOf'): offers.append({'@type': 'Offer', 'name': 'Rent it: per month', 'price': '7', 'priceCurrency': ST['currency'], 'availability': 'https://schema.org/InStock', 'url': url, 'priceSpecification': {'@type': 'UnitPriceSpecification', 'price': '7', 'priceCurrency': ST['currency'], 'unitText': 'MON'}})
+            out.append({'@context': 'https://schema.org', '@type': 'SoftwareApplication', 'name': p['name'], 'description': p['blurb'], 'applicationCategory': 'BusinessApplication', 'operatingSystem': 'Windows 10, Windows 11, Android', 'url': url, 'publisher': {'@id': ST['url'] + '/#org'}, 'offers': offers})
+            sl = sell.SELL.get(pid)
+            if sl and sl.get('faq'): out.append({'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in sl['faq']]})
+    return out
+
 def main(out, shots=None):
     global HAS_DESIGNER; HAS_DESIGNER = bool(shots) and os.path.exists(os.path.join(shots, 'designer.png'))
     os.makedirs(os.path.join(out, 'product'), exist_ok=True)
@@ -665,9 +706,17 @@ def main(out, shots=None):
     def w(n, s):
         if n.endswith('.html'):   # every page says which address is its own, how it looks when shared, and carries the icon
             url = ST['url'] + '/' + ('' if n == 'index.html' else n); root = '../' * n.count('/')
+            ov = seo_for(n)
+            if ov:
+                s = re.sub(r'<title>.*?</title>', lambda m: f'<title>{e(ov[0])}</title>', s, count=1, flags=re.S); s = re.sub(r'<meta name="description" content=".*?">', lambda m: f'<meta name="description" content="{e(ov[1])}">', s, count=1, flags=re.S)
             t = re.search(r'<title>(.*?)</title>', s, re.S); d = re.search(r'<meta name="description" content="(.*?)"', s, re.S)
-            head = f'<link rel="canonical" href="{url}"><link rel="icon" href="{root}favicon.svg" type="image/svg+xml"><meta property="og:type" content="website"><meta property="og:site_name" content="{e(ST["name"])}"><meta property="og:url" content="{url}">' \
-                + (f'<meta property="og:title" content="{t.group(1)}">' if t else '') + (f'<meta property="og:description" content="{d.group(1)}">' if d else '') + ('<meta name="robots" content="noindex">' if n in NOINDEX else '')
+            import json as J
+            ld = ''.join('<script type="application/ld+json">' + J.dumps(x, ensure_ascii=False).replace('</', '<\\/') + '</script>' for x in jsonld(n, url, html.unescape(t.group(1).split(' | ')[0]) if t else n))
+            img = ST['url'] + '/og.png'
+            head = f'<link rel="canonical" href="{url}"><link rel="icon" href="{root}favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#0F3D33"><meta property="og:type" content="website"><meta property="og:locale" content="en"><meta property="og:site_name" content="{e(ST["name"])}"><meta property="og:url" content="{url}">' \
+                + (f'<meta property="og:title" content="{t.group(1)}">' if t else '') + (f'<meta property="og:description" content="{d.group(1)}">' if d else '') \
+                + f'<meta property="og:image" content="{img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Accounting Software: offline accounting systems to own or rent"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{img}">' \
+                + ('<meta name="robots" content="noindex">' if n in NOINDEX else '<meta name="robots" content="index,follow,max-image-preview:large">') + (ld if n not in NOINDEX else '')
             s = s.replace('</head>', head + '</head>', 1)
             if n not in NOINDEX: PAGES.append(url)
         open(os.path.join(out, n), 'w', encoding='utf-8').write(s)
@@ -697,10 +746,11 @@ def main(out, shots=None):
             f = os.path.join(shots, p['id'] + '_dash.png')
             if os.path.exists(f): Image.open(f).convert('RGB').save(os.path.join(out, 'shots', p['id'] + '.jpg'), quality=82, optimize=True)
         if os.path.exists(os.path.join(shots, 'hero_dash.png')): Image.open(os.path.join(shots, 'hero_dash.png')).convert('RGB').save(os.path.join(out, 'shots', 'hero.jpg'), quality=82, optimize=True)
+    shutil.copy(os.path.join(HERE, 'web', 'og.png'), out) if os.path.exists(os.path.join(HERE, 'web', 'og.png')) else None
     open(os.path.join(out, 'favicon.svg'), 'w').write(LOGO.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ', 1).replace(' aria-hidden="true"', ''))
     seen = []; [seen.append(u) for u in PAGES if u not in seen]
-    open(os.path.join(out, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc></url>\n' for u in seen) + '</urlset>\n')
-    open(os.path.join(out, 'robots.txt'), 'w').write('User-agent: *\nDisallow: /api/\nDisallow: /checkout.html\nDisallow: /portal.html\nSitemap: ' + ST['url'] + '/sitemap.xml\n')
+    open(os.path.join(out, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc><lastmod>{__import__("datetime").date.today().isoformat()}</lastmod></url>\n' for u in seen) + '</urlset>\n')
+    open(os.path.join(out, 'robots.txt'), 'w').write('User-agent: *\nDisallow: /api/\nDisallow: /demo/\nDisallow: /checkout.html\nDisallow: /portal.html\nSitemap: ' + ST['url'] + '/sitemap.xml\n')
     shutil.copy(os.path.join(HERE, 'web', 'htaccess'), os.path.join(out, '.htaccess'))
     print('site written to', out)
 
