@@ -142,7 +142,7 @@ REAL = [
  ('us', 'US GAAP AFS', 'US GAAP annual financial statements', 'The full set, from the cover to the notes, in the terms American readers expect'),
  ('ma', 'Management accounts', 'Management accounts pack', 'Dashboard, income statement, balance sheet, cash flow and the monthly view, for the owner, the manager and the bank'),
 ]
-REAL_NOTE = 'These are real reports. The program itself produced them from its sample company, Example Juices Ltd. Only the company and its figures are made up.'
+REAL_NOTE = 'These are real reports. The program itself produced them from its sample company, Example Business. Only the company and its figures are made up.'
 
 def real_meta():
     import json
