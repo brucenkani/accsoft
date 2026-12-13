@@ -147,7 +147,7 @@ def stage():
     for i, (k, n, sub, sts) in enumerate(samples.PACKS):
         chips = ''.join(f'<button type="button" class="rp-chip" aria-pressed="{"true" if j == 0 else "false"}" data-s="{j}">{e(t.replace("Statement of ", "").replace("Management summary", "Summary").replace("Actual against budget", "Against budget").replace("Customers owe you, by age", "Debtors by age").capitalize())}</button>' for j, (t, _, _) in enumerate(sts))
         body = ''.join(f'<section class="rp-st" data-s="{j}"{"" if j == 0 else " hidden"}><div class="rp-stt"><b>{e(t)}</b><small>{e(p)}</small></div>{h}</section>' for j, (t, p, h) in enumerate(sts))
-        sheets += f'<article class="rp-page" id="rpp-{k}" role="tabpanel" aria-labelledby="rpt-{k}" data-k="{k}" data-pos="{i}"><header><span>{samples.CO}</span><b>{e(n)}</b><small>{e(sub)}</small></header><div class="rp-chips2">{chips}</div><div class="rp-body">{body}</div></article>'
+        sheets += f'<article class="rp-page" id="rpp-{k}" role="tabpanel" aria-labelledby="rpt-{k}" data-k="{k}" data-pos="{i}"><header><span>{samples.CO}</span><b>{e(n)}</b><small>{e(sub)}</small></header><div class="rp-chips2">{chips}</div><div class="rp-body">{body}</div><a class="rp-big" href="sample-reports.html#{k}-0" data-k="{k}">Open this statement full size</a></article>'
     return f"""<div class="stage"><div class="rp" data-rp><div class="rp-tabs" role="tablist" aria-label="Sample reports">{tabs}</div><div class="rp-stack">{sheets}</div>
 <p class="rp-foot">Sample reports from a sample company. Every plan comes with the full set.</p>
 <div class="rp-acts"><a class="btn" href="sample-reports.html">See all the sample reports</a><a class="btn ghost" href="sample-reports.pdf" download>Download the PDF pack</a></div></div>
@@ -157,7 +157,7 @@ def sample_reports():
     import samples
     sec = ''
     for k, n, sub, sts in samples.PACKS:
-        pgs = ''.join(f'<article class="paper"><header><span>{samples.CO}</span><b>{e(t)}</b><small>{e(p)}</small></header>{h}<footer>Sample report. The company and every figure are made up.</footer></article>' for t, p, h in sts)
+        pgs = ''.join(f'<article class="paper" id="{k}-{j}"><header><span>{samples.CO}</span><b>{e(t)}</b><small>{e(p)}</small></header>{h}<footer>Sample report. The company and every figure are made up.</footer></article>' for j, (t, p, h) in enumerate(sts))
         sec += f'<section class="blk{" tinted" if k == "us" else ""}" id="{k}"><div class="wrap"><h2>{e(n)}</h2><p class="sub">{e(sub)}.</p><div class="papers">{pgs}</div></div></section>'
     body = f"""<section class="fhero"><div class="wrap"><h1>Sample reports</h1><p class="lead">Every plan comes with the full set of reports. These are filled in for a sample company, so you can see what you get before you buy.</p>
 <p class="acts"><a class="btn" href="sample-reports.pdf" download>Download the PDF pack</a><a class="btn ghost" href="shop.html">See all {len(PR)} systems</a></p></div></section>{sec}"""

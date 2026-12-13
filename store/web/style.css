@@ -452,7 +452,7 @@ ul.plain{list-style:none;padding:0;margin:0;border:0;font-size:.94rem}.buy ul.pl
 .rp-tabs button{font:600 .86rem var(--text);padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#D5E6DB;cursor:pointer}
 .rp-tabs button:hover{background:rgba(255,255,255,.1)}.rp-tabs button[aria-selected=true]{background:#F2F7F3;color:#0F3D33;border-color:#F2F7F3}
 .rp-tabs button:focus-visible{outline:2px solid #F2F7F3;outline-offset:2px}
-.rp-stack{position:relative;aspect-ratio:1/1.2;container-type:inline-size;margin-bottom:34px}
+.rp-stack{position:relative;aspect-ratio:1/1.29;container-type:inline-size;margin-bottom:34px}
 .rp-page{position:absolute;inset:0 12% 0 0;background:#fff;color:#12211C;border-radius:10px;padding:5.5cqw 6cqw;font-size:2.75cqw;line-height:1.35;box-shadow:0 30px 60px -28px rgba(0,0,0,.65),0 0 0 1px rgba(15,61,51,.12);cursor:pointer;transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .45s;transform-origin:0 100%;overflow:hidden}
 .rp-page[data-pos="0"]{transform:none;z-index:4;cursor:default}
 .rp-page[data-pos="1"]{transform:translate(4%,-1%) rotate(1.8deg);z-index:3;opacity:.97}
@@ -488,3 +488,7 @@ ul.plain{list-style:none;padding:0;margin:0;border:0;font-size:.94rem}.buy ul.pl
 .paper .rp-kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}.paper .rp-kpis div{background:#F1F7F3;border-radius:8px;padding:8px 10px}.paper .rp-kpis small{display:block;color:#5B6B63}.paper .rp-kpis b{font:700 1.25em var(--mono)}
 .paper .rp-sub{margin:12px 0 4px;font-weight:700}.paper .rp-chart{width:100%;height:auto}.paper .rp-bar{fill:#1B7A62}.paper .rp-cap{display:none}.paper .rp-note{margin-top:10px;color:#5B6B63}
 @media print{body::before,body::after,html::before{display:none!important}.pbar,header.top,body>footer,.fhero .acts,.fhero{display:none!important}body{background:#fff}.papers{display:block}.paper{box-shadow:none;border:1px solid #ccc;margin:0 0 18px;page-break-after:always}.paper:last-child{page-break-after:auto}section.blk{padding:0!important;background:#fff!important}}
+
+.rp-big{position:absolute;left:6cqw;bottom:3cqw;font-weight:700;font-size:.95em;color:#1B7A62;text-decoration:underline}.rp-page:not([data-pos="0"]) .rp-big{visibility:hidden}
+.paper:target{outline:3px solid #F2B84B;outline-offset:4px}
+.rp-page{padding-bottom:9cqw}
