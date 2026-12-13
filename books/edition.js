@@ -879,5 +879,36 @@ if(typeof asBlocks==='function'){ const _ab=asBlocks; asBlocks=function(S0){ con
  [/Directors' responsibilities and approval/g,"Management's responsibility and approval"],[/The directors' report/g,"Management's report"],[/Directors' report/g,"Management's report"],[/directors' report/g,"management's report"]].forEach(x=>US_TX.push(x));
 US_TX.push([/Independent accountant's compilation report/g,"Accountant's compilation report"]);
 
+
+/* ---- every statement on one A4 page ----
+   A statement (profit or loss, financial position, cash flows, a management accounts page) must never run over onto a second page, in the PDF,
+   on the printer or in the report pack. Before a document goes to the PDF or the printer, each page that is taller than the paper is shrunk until
+   it fits. Pages that already fit are left exactly as they are; the notes are meant to run over several pages and are left alone too. */
+const FIT={p:{w:688,h:955},l:{w:1015,h:645}};
+function fitPages(html,landscape){ try{
+  if(typeof document==='undefined'||!document.body||typeof html!=='string'||html.indexOf('<section class="page')<0) return html;
+  const K=landscape?FIT.l:FIT.p, doc=new DOMParser().parseFromString(html,'text/html');
+  const css=[...doc.querySelectorAll('style')].map(x=>x.textContent).join('\n').replace(/@font-face\s*\{[^}]*\}/g,'').replace(/@page[^{]*\{[^}]*\}/g,'').replace(/(^|[}\s,])body\s*\{/g,'$1.afs-fit{');
+  const host=document.createElement('div'); host.setAttribute('aria-hidden','true'); host.style.cssText='position:fixed;left:-30000px;top:0;visibility:hidden;pointer-events:none';
+  const sh=host.attachShadow({mode:'open'}); sh.innerHTML='<style>'+css+'.afs-fit .page{padding:0!important;margin:0!important;width:'+K.w+'px!important;max-width:none!important;box-sizing:border-box}</style><div class="afs-fit" style="width:'+K.w+'px;padding:0;margin:0">'+doc.body.innerHTML+'</div>';
+  document.body.appendChild(host);
+  const z=[];
+  try{ sh.querySelectorAll('section.page').forEach(s=>{ if(s.id==='afs-notes'){ z.push(0); return; } s.style.zoom='1'; let k=1;
+      for(let i=0;i<5;i++){ const h=s.getBoundingClientRect().height; if(h<=K.h) break; k=Math.max(0.55,+(k*K.h/h*0.995).toFixed(4)); s.style.zoom=String(k); if(k<=0.55) break; }
+      if(k<1) s.style.zoom='1';
+      z.push(k<1?{k,h:Math.round(s.getBoundingClientRect().height)}:0); }); }
+  finally{ host.remove(); }
+  if(!z.some(Boolean)) return html;
+  let i=-1; return html.replace(/<section class="page([^"]*)"([^>]*)>/g,(m,c,r)=>{ i++; const f=z[i]; if(!f||/style=/.test(r)) return m; return '<section class="page'+c+'"'+r+' style="zoom:'+f.k+'" data-fit="'+f.k+'/'+f.h+'">'; });
+}catch(e){ return html; } }
+if(typeof afsDocPrintHTML==='function'){ const _a=afsDocPrintHTML; afsDocPrintHTML=async function(){ return fitPages(await _a.apply(this,arguments),false); }; }
+if(typeof maDocHTML==='function'){ const _m=maDocHTML; maDocHTML=function(){ return fitPages(_m.apply(this,arguments),true); }; }
+/* The browser and the Android app turn each page into a picture, and a picture of CSS zoom loses the spaces between words: for them the shrunk page is scaled instead */
+function fitToScale(html){ if(typeof html!=='string'||html.indexOf('data-fit="')<0) return html; let wrap=false;
+  return html.replace(/<section class="page([^"]*)"([^>]*?) style="zoom:[\d.]+" data-fit="([\d.]+)\/(\d+)">|<\/section>/g,(m,c,r,k,h)=>{
+    if(m==='</section>'){ if(wrap){ wrap=false; return m+'</div>'; } return m; }
+    wrap=true; return '<div style="height:'+Math.round(h*k)+'px;page-break-after:always;break-after:page"><section class="page'+c+'"'+r+' style="box-sizing:border-box;width:'+(100/k).toFixed(3)+'%;transform:scale('+k+');transform-origin:0 0;page-break-after:auto;break-after:auto">'; }); }
+if(typeof webDocPDF==='function'){ const _w=webDocPDF; webDocPDF=function(html){ const a=[].slice.call(arguments); a[0]=fitToScale(html); return _w.apply(this,a); }; }
+
 window.AFS_ED_API={allowed,ED,region,term,ddGet,ddApply};
 })();

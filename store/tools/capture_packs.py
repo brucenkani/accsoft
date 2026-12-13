@@ -14,13 +14,9 @@ with sync_playwright() as p:
         bad = sorted(set(re.findall(r'VAT|Zambia|SARS|CIPC|mobile money|tax invoice', re.sub(r'<style.*?</style>', '', html, flags=re.S))))
         print(k, len(html), 'flags:', bad, errs)
         open(f'/tmp/packs/{k}.html', 'w').write(html)
-        d = b.new_page(viewport={'width': 673, 'height': 1000}); d.emulate_media(media='print'); d.set_content(html); d.wait_for_timeout(800)
-        # every statement must sit whole on one A4 page: shrink a section that is taller than the page body (A4 less 16 mm margins) until it fits
-        fit = d.evaluate('''() => { const H = 262 / 25.4 * 96, out = [];
-          for (const s of document.querySelectorAll('section.page')) { if (s.id === 'afs-notes') continue; s.style.zoom = 1;
-            for (let i = 0; i < 4; i++) { const h = s.getBoundingClientRect().height; if (h <= H) break; s.style.zoom = (parseFloat(s.style.zoom) * H / h * 0.995).toFixed(4); }
-            out.push([s.id, s.style.zoom, Math.round(s.getBoundingClientRect().height)]); }
-          return out; }''')
-        print(k, fit)
-        d.pdf(path=f'/tmp/packs/{k}.pdf', format='A4', margin={'top': '16mm', 'bottom': '16mm', 'left': '16mm', 'right': '16mm'}, print_background=True)
+        ls = (k == 'ma')  # the management accounts pack is a landscape A4 pack, as the system builds it
+        d = b.new_page(viewport={'width': 1015 if ls else 688, 'height': 800}); d.emulate_media(media='print'); d.set_content(html); d.wait_for_timeout(800)
+        # the same paper settings as the desktop program: A4, 0.55in sides, 0.55in top, 0.7in bottom
+        d.pdf(path=f'/tmp/packs/{k}.pdf', format='A4', landscape=ls, margin={'top': '0.55in', 'bottom': '0.7in', 'left': '0.55in', 'right': '0.55in'}, print_background=True)
+        print(k, 'zoomed pages:', re.findall(r'<section class="page[^"]*"[^>]*style="zoom:([\d.]+)"', html))
     b.close()

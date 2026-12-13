@@ -19,7 +19,8 @@ for k in ('ifrs', 'us', 'ma'):
     for label, pat in FIND[k]:
         pg = next((i + 1 for i, t in enumerate(texts) if re.search(pat, t) and (k != 'ifrs' and k != 'us' or label in ('Cover',) or 'Contents' not in t[:200])), 1)
         marks.append([label, pg])
-    meta[k] = {'pages': n, 'marks': marks}
+    from PIL import Image
+    meta[k] = {'pages': n, 'marks': marks, 'size': list(Image.open(f'{R}/{k}-01.jpg').size), 'tsize': list(Image.open(f'{R}/t/{k}-01.jpg').size)}
     subprocess.run(['cp', src, f'{R}/{k}.pdf']); [w.add_page(p) for p in PdfReader(src).pages]
 w.write(os.path.join(ST, 'web', 'sample-reports.pdf'))
 json.dump(meta, open(R + '/pages.json', 'w'), indent=1); print(json.dumps(meta))

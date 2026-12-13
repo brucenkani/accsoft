@@ -149,7 +149,8 @@ def real_meta():
     return json.load(open(os.path.join(HERE, 'web', 'real', 'pages.json')))
 
 def page_img(k, i, alt, thumb=False, lazy=True):
-    return f'<img src="real/{"t/" if thumb else ""}{k}-{i:02d}.jpg" alt="{e(alt)}" width="{"289" if thumb else "785"}" height="{"409" if thumb else "1111"}"{" loading=lazy decoding=async" if lazy else ""}>'
+    w, h = real_meta()[k]['tsize' if thumb else 'size']
+    return f'<img src="real/{"t/" if thumb else ""}{k}-{i:02d}.jpg" alt="{e(alt)}" width="{w}" height="{h}"{" loading=lazy decoding=async" if lazy else ""}>'
 
 def stage():
     """The right side of the hero: the three real report packs. Each pack is one document with every page, from the cover to the notes, that the visitor scrolls.
