@@ -1,7 +1,7 @@
 """The Learn articles: plain answers to the questions people type into a search engine. Not in the first person; no competitor is named.
 Each article: slug, title (page title), desc (search description), h1, lead, parts [(heading, html)], links [(label, href)]."""
 ARTICLES = [
- {'slug': 'ifrs-18-for-small-companies', 'title': 'IFRS 18 explained: what changes in your income statement', 'desc': 'IFRS 18 replaces IAS 1 from 1 January 2027. See the new operating, investing and financing categories, the new subtotals and what to prepare now.',
+ {'slug': 'ifrs-18-for-small-companies', 'examples': [('Laying out the income statement','../applied/laying-out-the-income-statement.html'),('Where did the cash go','../applied/where-did-the-cash-go.html'),('Earnings per share','../applied/earnings-per-share.html')], 'title': 'IFRS 18 explained: what changes in your income statement', 'desc': 'IFRS 18 replaces IAS 1 from 1 January 2027. See the new operating, investing and financing categories, the new subtotals and what to prepare now.',
   'h1': 'IFRS 18 for smaller companies: what changes in your income statement',
   'lead': 'IFRS 18 Presentation and Disclosure in Financial Statements replaces IAS 1 for annual periods beginning on or after 1 January 2027. The profit or loss statement is the part most companies will notice first.',
   'parts': [
@@ -14,7 +14,7 @@ ARTICLES = [
    ('What to prepare now', '<ol><li>Map every account in the chart of accounts to operating, investing, financing or income taxes.</li><li>Decide how the operating profit subtotal will be shown and check any covenants or bonus schemes that refer to the old number.</li><li>List any internal measures that lenders or shareholders see, and decide whether they need the new note.</li><li>Restate the comparative year in the new format, because comparatives have to be presented on the same basis.</li></ol><p>Accounting Software puts each account in its IFRS 18 category when it builds the statements, as the <a href="../sample-reports.html#ifrs-1">real IFRS statements</a> on the sample reports page show.</p>')],
   'links': [('See the real IFRS statements', '../sample-reports.html#ifrs-1'), ('Applied IFRS and US GAAP guides', '../applied.html'), ('Shop all systems', '../shop.html')]},
 
- {'slug': 'ifrs-vs-us-gaap-financial-statements', 'title': 'IFRS vs US GAAP: key differences in financial statements', 'desc': 'The main differences between IFRS and US GAAP financial statements: inventory, development costs, revaluation, impairment, leases and cash flows.',
+ {'slug': 'ifrs-vs-us-gaap-financial-statements', 'examples': [('Leasing a vehicle','../applied/lease-a-vehicle.html'),('Stock that will not sell','../applied/stock-that-will-not-sell.html'),('Developing a product','../applied/developing-a-product.html'),('A machine that no longer earns its keep','../applied/a-machine-that-no-longer-earns-its-keep.html')], 'title': 'IFRS vs US GAAP: key differences in financial statements', 'desc': 'The main differences between IFRS and US GAAP financial statements: inventory, development costs, revaluation, impairment, leases and cash flows.',
   'h1': 'IFRS vs US GAAP: the differences that show up in your financial statements',
   'lead': 'Both frameworks produce a statement of profit or loss, a balance sheet, a cash flow statement and a statement of changes in equity. The numbers behind them differ in a handful of well-known places.',
   'parts': [
@@ -28,7 +28,7 @@ ARTICLES = [
    ('Running both from one set of books', '<p>The practical need is usually one set of books that can show either basis. Accounting Software keeps one ledger and builds the IFRS or the US GAAP statements from it, with the basis chosen on the demo and in the program. The <a href="../sample-reports.html#us-1">US GAAP sample reports</a> show the result.</p>')],
   'links': [('Real US GAAP statements', '../sample-reports.html#us-1'), ('Real IFRS statements', '../sample-reports.html#ifrs-1'), ('Applied IFRS and US GAAP guides', '../applied.html')]},
 
- {'slug': 'offline-vs-online-accounting-software', 'title': 'Offline vs online accounting software: how to choose', 'desc': 'Offline accounting software keeps your books on your own computer. Compare control, cost, speed, backups, remote access and bank feeds before you choose.',
+ {'slug': 'offline-vs-online-accounting-software', 'examples': [('Where did the cash go','../applied/where-did-the-cash-go.html')], 'title': 'Offline vs online accounting software: how to choose', 'desc': 'Offline accounting software keeps your books on your own computer. Compare control, cost, speed, backups, remote access and bank feeds before you choose.',
   'h1': 'Offline vs online accounting software: how to choose',
   'lead': 'Online accounting software lives on a provider\'s servers and is paid for by subscription. Offline software installs on your own computer or server. Each suits a different business.',
   'parts': [
@@ -41,7 +41,7 @@ ARTICLES = [
    ('A quick guide', '<ul><li>Choose offline if the connection is unreliable, the data is sensitive, or paying every month for years feels wrong.</li><li>Choose online if the team is spread across places and needs live bank feeds above all.</li></ul><p>Accounting Software is offline: <a href="../shop.html">own it for a once-off price, or rent it by the month</a>, and open the <a href="../shop.html">live demo</a> of any system before paying.</p>')],
   'links': [('How buying works', '../features.html#how'), ('Shop all systems', '../shop.html'), ('See real reports', '../sample-reports.html')]},
 
- {'slug': 'management-accounts-pack', 'title': 'Management accounts pack: what to include each month', 'desc': 'What a good monthly management accounts pack contains: dashboard, income statement against budget, balance sheet, cash flow and debtor ageing. With real examples.',
+ {'slug': 'management-accounts-pack', 'examples': [('Slow-paying customers','../applied/slow-paying-customers.html'),('Where did the cash go','../applied/where-did-the-cash-go.html'),('Stock that will not sell','../applied/stock-that-will-not-sell.html')], 'title': 'Management accounts pack: what to include each month', 'desc': 'What a good monthly management accounts pack contains: dashboard, income statement against budget, balance sheet, cash flow and debtor ageing. With real examples.',
   'h1': 'The monthly management accounts pack: what to include',
   'lead': 'Management accounts are the reports an owner, a manager or a bank reads each month to decide what to do next. They differ from annual financial statements: they are faster, more detailed and compare results with a budget.',
   'parts': [
@@ -54,7 +54,7 @@ ARTICLES = [
    ('See a real one', '<p>The <a href="../sample-reports.html#ma-0">management accounts pack</a> on the sample reports page was produced by the program from a sample company. Every report in it is a real page of the system, and the whole set can be saved as a PDF pack.</p>')],
   'links': [('See the real management accounts', '../sample-reports.html#ma-0'), ('Download the PDF pack', '../sample-reports.pdf'), ('Shop all systems', '../shop.html')]},
 
- {'slug': 'buy-or-rent-accounting-software', 'title': 'Buy or rent accounting software? Work out the break-even', 'desc': 'A simple way to decide between owning accounting software for a once-off price and renting it by the month: the break-even point, with an example.',
+ {'slug': 'buy-or-rent-accounting-software', 'examples': [('Buying a machine','../applied/buying-a-machine.html')], 'title': 'Buy or rent accounting software? Work out the break-even', 'desc': 'A simple way to decide between owning accounting software for a once-off price and renting it by the month: the break-even point, with an example.',
   'h1': 'Buy or rent accounting software: how to decide',
   'lead': 'Owning costs more on the first day and nothing afterwards. Renting costs less on the first day and carries on every month. The break-even point shows which is cheaper for your case.',
   'parts': [

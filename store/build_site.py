@@ -433,11 +433,11 @@ def guide_topic(t):
 <h2>US GAAP against IFRS in detail</h2>{sbs(('US GAAP', 'IFRS'), g['compare'])}
 <h2>What it does to the statements</h2><p>{e(t['effect'])}</p>{f'<p class="fw"><b>US GAAP</b> {e(g["effect"])}</p>' if diff('effect') else ''}
 <h2>What to disclose</h2><p>{e(t['disclose'])}</p>{f'<p class="fw"><b>US GAAP</b> {e(g["disclose"])}</p>' if diff('disclose') else ''}
-<p class="basis">{e(APPLIED_NOTE)}</p></div>
+<p class="basis">{e(APPLIED_NOTE)}</p><div class="prose-cta"><b>Run this in your own books</b><p>The tools on the right post these entries and build the IFRS or US GAAP statements from one ledger. Open a live demo with a sample company before paying anything.</p><p class="acts"><a class="btn" href="../shop.html">Shop the systems</a><a class="btn ghost" href="../sample-reports.html">See real reports</a><a class="btn ghost" href="../learn.html">Read the Learn guides</a></p></div></div>
 <aside class="it-s"><div class="buy"><h3>The authority</h3><dl><dt>Full IFRS</dt><dd>{e(t['refs'][0])}</dd><dt>IFRS for SMEs</dt><dd>{e(t['refs'][1])}</dd><dt>US GAAP</dt><dd>{e(g['refs'][0])}</dd></dl></div>
 <div class="buy"><h3>Do it in the tools</h3>{tools}</div>{f'<div class="buy"><h3>More on {e(grp.lower())}</h3><ul class="plain">{more}</ul></div>' if more else ''}</aside></div></section>"""
     script = '<script>' + IFRS_JS + '</script>' if calc else ''
-    return page(t['short'] + ' | ' + AP['name'] + ' | ' + ST['name'], 'An applied accounting guide from Accounting Software: ' + t['title'] + '. The situation, the decisions, worked numbers and journal entries, with full IFRS, IFRS for SMEs and US GAAP side by side.', body, root='../', script=script, here='applied')
+    return page(_clip(t['short'] + ' under IFRS and US GAAP: worked example', 62), _clip(t['ask'] + ' Worked numbers and journal entries under IFRS, IFRS for SMEs and US GAAP.', 165), body, root='../', script=script, here='applied')
 
 def guide_index():
     short = lambda r: 'IAS 16' if r.startswith('IAS 16,') else ' '.join(r.replace(';', ' ').split(' ')[:2])
@@ -450,7 +450,7 @@ def guide_index():
 <section class="blk shelf"><div class="wrap">
 <div class="how4"><div><b>The situation</b>What happened, in business words.</div><div><b>Side by side</b>The answer under full IFRS, IFRS for SMEs and US GAAP.</div><div><b>The numbers and journals</b>Worked through, first day and after.</div><div><b>Where it gets difficult</b>The judgements, exceptions and traps, and how to work each one.</div></div>
 {groups}<p class="basis" style="margin-top:44px">{e(APPLIED_NOTE)}</p></div></section>"""
-    return page(AP['name'] + ' | ' + ST['name'], 'Applied IFRS and US GAAP on Accounting Software: free working guides that start from a business transaction and give the decisions, numbers and journal entries under full IFRS, IFRS for SMEs and US GAAP side by side.', body, here='applied')
+    return page('Applied IFRS and US GAAP: worked examples and journal entries', 'Free guides for 31 business situations, from leases to group accounts, with numbers and journal entries under IFRS, IFRS for SMEs and US GAAP.', body, here='applied')
 
 IFRS_JS = r"""(function(){
 var box=document.querySelector('.calc'); if(!box) return; var k=box.dataset.calc, out=document.getElementById('c-out');
@@ -662,9 +662,11 @@ def learn_article(a):
     import learn
     parts = ''.join(f'<h2>{e(h)}</h2>{b}' for h, b in a['parts'])
     links = ''.join(f'<a class="btn ghost" href="{h}">{e(l)}</a>' for l, h in a['links'])
+    exs = ''.join(f'<li><a href="{h}">{e(l)}</a></li>' for l, h in a.get('examples', []))
+    exs = f'<h2>Worked examples</h2><p>Each of these starts from a real business situation and ends in journal entries under IFRS, IFRS for SMEs and US GAAP.</p><ul>{exs}</ul>' if exs else ''
     others = ''.join(f'<li><a href="{x["slug"]}.html">{e(x["h1"])}</a></li>' for x in learn.ARTICLES if x['slug'] != a['slug'])
     body = f"""<section class="fhero"><div class="wrap"><p class="crumb"><a href="../index.html">Home</a> / <a href="../learn.html">Learn</a></p><h1>{e(a['h1'])}</h1><p class="lead">{e(a['lead'])}</p></div></section>
-<section class="blk"><div class="wrap"><article class="prose">{parts}<div class="prose-cta"><b>Try it yourself</b><p>Every system opens as a live demo with a sample company, before you pay anything.</p><p class="acts">{links}</p></div><h2>More guides</h2><ul>{others}</ul></article></div></section>"""
+<section class="blk"><div class="wrap"><article class="prose">{parts}{exs}<div class="prose-cta"><b>Try it yourself</b><p>Every system opens as a live demo with a sample company, before you pay anything.</p><p class="acts">{links}</p></div><h2>More guides</h2><ul>{others}</ul></article></div></section>"""
     return page(a['title'], a['desc'], body, root='../')
 
 def learn_index():
@@ -705,6 +707,12 @@ def jsonld(n, url, title=''):
         if n.startswith(AP['dir'] + '/'): crumbs += [('Applied IFRS & US GAAP', ST['url'] + '/' + AP['index'])]
         crumbs.append((title, url))
         out.append({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': nm, 'item': u} for i, (nm, u) in enumerate(crumbs)]})
+    if n.startswith(AP['dir'] + '/'):
+        t = next((x for x in IF.TOPICS if x['slug'] == n.split('/')[1][:-5]), None)
+        if t:
+            out.append({'@context': 'https://schema.org', '@type': 'Article', 'headline': t['title'], 'description': t['ask'], 'about': t['short'], 'dateModified': __import__('datetime').date.today().isoformat(), 'mainEntityOfPage': url, 'author': {'@id': ST['url'] + '/#org'}, 'publisher': {'@id': ST['url'] + '/#org'}, 'image': ST['url'] + '/og.png'})
+            hp = HARD.get(t['slug']) or []
+            if hp: out.append({'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': p['h'], 'acceptedAnswer': {'@type': 'Answer', 'text': p['why'] + ' ' + p['how']}} for p in hp]})
     if n.startswith('learn/'):
         import learn
         a = next((x for x in learn.ARTICLES if x['slug'] == n[6:-5]), None)
