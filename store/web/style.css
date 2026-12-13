@@ -513,3 +513,5 @@ ul.plain{list-style:none;padding:0;margin:0;border:0;font-size:.94rem}.buy ul.pl
 
 .prose{max-width:70ch}.prose h2{font-size:1.55rem;margin:38px 0 10px}.prose p,.prose li{font-size:1.06rem;line-height:1.7}.prose ul,.prose ol{padding-left:1.3em;margin:10px 0}.prose li{margin:6px 0}.prose a{color:var(--g,#1B7A62);text-decoration:underline}
 .prose-cta{margin:40px 0 10px;padding:22px 24px;background:#F1F7F3;border:1px solid #DCE8E0;border-radius:12px}.prose-cta p{margin:6px 0}.prose-cta .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.prose-cta .btn,.prose-cta .btn.ghost{text-decoration:none}
+/* hero: give the real reports more room */
+@media(min-width:901px){.hero .wrap{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:40px}.hero .rp{max-width:none}.hero .rp-stack{aspect-ratio:1/1.02}.hero .rp-page{inset:0 9% 0 0}}
