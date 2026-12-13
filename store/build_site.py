@@ -55,7 +55,7 @@ def page(title, desc, body, root='', script='', here=''):
 <nav aria-label="Main">{nav('shop', 'shop.html', 'Shop')}{nav('features', 'features.html', 'Features')}{nav('applied', 'applied.html', '<span class="lg">Applied </span>IFRS &amp; US GAAP')}<a class="btn sm" href="{root}portal.html"{' aria-current="page"' if here == 'portal' else ''}>Portal</a></nav></div></header>
 {body}
 <footer><div class="wrap"><div class="f-brand"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a><p>Offline accounting software to own for good or rent by the month. Your data stays on your own computer.</p></div>
-<div><b>Store</b><a href="{root}shop.html">Shop all products</a><a href="{root}product/erp.html">All-in-One ERP</a><a href="{root}features.html">Features</a><a href="{root}applied.html">Applied IFRS &amp; US GAAP</a></div>
+<div><b>Store</b><a href="{root}shop.html">Shop all products</a><a href="{root}product/erp.html">All-in-One ERP</a><a href="{root}features.html">Features</a><a href="{root}applied.html">Applied IFRS &amp; US GAAP</a><a href="{root}learn.html">Learn</a></div>
 <div><b>Buying</b><a href="{root}features.html#how">How buying works</a><a href="{root}features.html#faq">Questions</a><a href="{root}portal.html">Portal</a><a href="{root}support.html">Support</a><a href="{root}refunds.html">Refund policy</a></div>
 <div><b>Contact</b><a href="mailto:{e(ST['email'])}">{e(ST['email'])}</a><span>A store of {e(ST['owner'])}</span></div></div>
 <div class="wrap f-low"><span>Prices are in US dollars: pay once to own, or rent by the month. Payments are handled by Paystack.</span><span class="f-legal"><a href="{root}terms.html">Terms of use</a><a href="{root}licence.html">Licence terms</a><a href="{root}privacy.html">Privacy policy</a><a href="{root}cookies.html">Cookie policy</a></span></div></footer>
@@ -658,6 +658,22 @@ $('co-form').addEventListener('submit',function(ev){ ev.preventDefault();
 '''
 
 
+def learn_article(a):
+    import learn
+    parts = ''.join(f'<h2>{e(h)}</h2>{b}' for h, b in a['parts'])
+    links = ''.join(f'<a class="btn ghost" href="{h}">{e(l)}</a>' for l, h in a['links'])
+    others = ''.join(f'<li><a href="{x["slug"]}.html">{e(x["h1"])}</a></li>' for x in learn.ARTICLES if x['slug'] != a['slug'])
+    body = f"""<section class="fhero"><div class="wrap"><p class="crumb"><a href="../index.html">Home</a> / <a href="../learn.html">Learn</a></p><h1>{e(a['h1'])}</h1><p class="lead">{e(a['lead'])}</p></div></section>
+<section class="blk"><div class="wrap"><article class="prose">{parts}<div class="prose-cta"><b>Try it yourself</b><p>Every system opens as a live demo with a sample company, before you pay anything.</p><p class="acts">{links}</p></div><h2>More guides</h2><ul>{others}</ul></article></div></section>"""
+    return page(a['title'], a['desc'], body, root='../')
+
+def learn_index():
+    import learn
+    cards = ''.join(f'<a class="ifc" href="learn/{a["slug"]}.html"><b>{e(a["h1"])}</b><span>{e(a["desc"])}</span></a>' for a in learn.ARTICLES)
+    body = f"""<section class="fhero"><div class="wrap"><h1>Learn</h1><p class="lead">Plain answers on IFRS 18, IFRS and US GAAP, management accounts, and choosing accounting software.</p></div></section>
+<section class="blk"><div class="wrap"><div class="ifg">{cards}</div><p class="sub" style="margin-top:26px">Looking for worked examples and journal entries? See the <a href="{AP['index']}">Applied IFRS and US GAAP guides</a>.</p></div></section>"""
+    return page('Learn: IFRS, US GAAP and accounting software guides', 'Plain guides on IFRS 18, IFRS versus US GAAP, management accounts packs, and choosing between offline and online accounting software.', body)
+
 SEO = {
  'index.html': ('Offline accounting software to own or rent from $7 a month', 'Complete offline accounting software for retail, manufacturing, contractors, services and accounting firms. Own it once or rent from $7 a month. Try a live demo.'),
  'shop.html': ('Buy accounting software: a system for every business', 'Pick the accounting system for your business: retail, manufacturing, projects, services or an accounting practice, or the All-in-One ERP. Own it or rent it.'),
@@ -685,9 +701,14 @@ def jsonld(n, url, title=''):
     elif n not in ('checkout.html', 'portal.html', 'support.html'):
         crumbs = [('Home', ST['url'] + '/')]
         if n.startswith('product/'): crumbs += [('Shop', ST['url'] + '/shop.html')]
+        if n.startswith('learn/'): crumbs += [('Learn', ST['url'] + '/learn.html')]
         if n.startswith(AP['dir'] + '/'): crumbs += [('Applied IFRS & US GAAP', ST['url'] + '/' + AP['index'])]
         crumbs.append((title, url))
         out.append({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': nm, 'item': u} for i, (nm, u) in enumerate(crumbs)]})
+    if n.startswith('learn/'):
+        import learn
+        a = next((x for x in learn.ARTICLES if x['slug'] == n[6:-5]), None)
+        if a: out.append({'@context': 'https://schema.org', '@type': 'Article', 'headline': a['h1'], 'description': a['desc'], 'dateModified': __import__('datetime').date.today().isoformat(), 'mainEntityOfPage': url, 'author': {'@id': ST['url'] + '/#org'}, 'publisher': {'@id': ST['url'] + '/#org'}, 'image': ST['url'] + '/og.png'})
     if n.startswith('product/'):
         pid = n[8:-5]; p = next((x for x in ALL if x['id'] == pid), None)
         if p:
@@ -701,7 +722,7 @@ def jsonld(n, url, title=''):
 
 def main(out, shots=None):
     global HAS_DESIGNER; HAS_DESIGNER = bool(shots) and os.path.exists(os.path.join(shots, 'designer.png'))
-    os.makedirs(os.path.join(out, 'product'), exist_ok=True)
+    os.makedirs(os.path.join(out, 'product'), exist_ok=True); os.makedirs(os.path.join(out, 'learn'), exist_ok=True)
     PAGES = []; NOINDEX = ('checkout.html', 'portal.html', 'support.html')
     def w(n, s):
         if n.endswith('.html'):   # every page says which address is its own, how it looks when shared, and carries the icon
@@ -727,7 +748,7 @@ def main(out, shots=None):
         for p in PR:
             if os.path.exists(os.path.join(shots, p['id'] + '_dash.png')): SHOTS.add(p['id'])
         if os.path.exists(os.path.join(shots, 'hero_dash.png')): SHOTS.add('hero')
-    w('store.js', STORE_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index()); w('sample-reports.html', sample_reports()); shutil.copytree(os.path.join(HERE, 'web', 'real'), os.path.join(out, 'real'), dirs_exist_ok=True); shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('shop.html', shop()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('support.html', support()); w('portal.html', portal())
+    w('store.js', STORE_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index()); w('sample-reports.html', sample_reports()); shutil.copytree(os.path.join(HERE, 'web', 'real'), os.path.join(out, 'real'), dirs_exist_ok=True); shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('learn.html', learn_index()); [w('learn/' + a['slug'] + '.html', learn_article(a)) for a in __import__('learn').ARTICLES]; w('shop.html', shop()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('support.html', support()); w('portal.html', portal())
     for k, _ in LG.PAGES: w(k + '.html', legal_page(k))
     fd = os.path.join(out, 'fonts'); shutil.rmtree(fd, ignore_errors=True); shutil.copytree(os.path.join(HERE, 'web', 'fonts'), fd)
     w(AP['index'], guide_index()); os.makedirs(os.path.join(out, AP['dir']), exist_ok=True)
