@@ -1,6 +1,6 @@
 {
  "ifrs": {
-  "pages": 26,
+  "pages": 23,
   "marks": [
    [
     "Cover",
@@ -16,20 +16,20 @@
    ],
    [
     "Financial position",
-    10
+    9
    ],
    [
     "Cash flows",
-    13
+    11
    ],
    [
     "Notes",
-    15
+    12
    ]
   ]
  },
  "us": {
-  "pages": 25,
+  "pages": 22,
   "marks": [
    [
     "Cover",
@@ -45,20 +45,20 @@
    ],
    [
     "Balance sheet",
-    9
+    8
    ],
    [
     "Cash flows",
-    12
+    10
    ],
    [
     "Notes",
-    14
+    11
    ]
   ]
  },
  "ma": {
-  "pages": 6,
+  "pages": 5,
   "marks": [
    [
     "Dashboard",
