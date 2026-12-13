@@ -139,18 +139,21 @@ I_PHONE = SV('<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18
 I_SRV = SV('<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/>')
 
 def stage():
-    """The right side of the hero: a real screenshot of a complete system (Trading) running offline in a Windows window, and the same books on a phone."""
-    view = '<img src="shots/hero.jpg" alt="" width="1550" height="919">' if 'hero' in SHOTS else '<span class="glyph">' + icon('chart') + '</span>'
-    ph = [('Sales', '248,310'), ('Stock value', '96,540'), ('Owed to you', '61,480'), ('Cash at bank', '187,925')]
-    ph_h = ''.join(f'<div class="ph-r"><span><b>{k}</b><small>This month</small></span><span class="amt">{v}</span></div>' for k, v in ph)
-    return f"""<div class="stage"><div class="scene" role="img" aria-label="Trading and Retail, a complete accounting system with sales, purchases, banking, inventory, payroll and reports, running in a Windows window with no internet connection, and the same figures on an Android phone">
-<div class="win"><div class="win-bar"><span class="win-n">{icon('chart')}Trading and Retail: Accounting Software</span><span class="win-c"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg><svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7"/></svg><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></span></div>
-<div class="win-v">{view}</div>
-<div class="win-s"><span class="net">{I_OFF}No internet. Still working.</span><span>Saved on this PC</span></div></div>
-<div class="phone"><div class="ph"><div class="ph-top"><small>Your business, on your phone</small><b>Overview</b></div>
-{ph_h}
-<div class="ph-btn">Scan a receipt</div></div></div>
-<span class="stamp">Works offline</span></div>
+    """The right side of the hero: sample reports from a sample company, drawn as paper pages that fan out behind each other. Tabs or a click bring one to the front."""
+    def row(l, v, cls=''): return f'<tr class="{cls}"><td>{l}</td><td>{v}</td></tr>'
+    months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    vals = [88, 92, 96, 101, 104, 108, 112, 118, 121, 126, 131, 144.2]
+    bars = ''.join(f'<rect class="rp-bar" x="{i*22+4}" y="{70-v*0.45:.1f}" width="15" height="{v*0.45:.1f}" rx="2" tabindex="0" data-t="{m}: {v*1000:,.0f}"/>' for i, (m, v) in enumerate(zip(months, vals)))
+    kp = ''.join(f'<div><small>{k}</small><b>{v}</b></div>' for k, v in [('Revenue', '1,341,200'), ('Gross profit', '538,900'), ('Net profit', '214,600'), ('Cash', '187,925')])
+    dash = f'<div class="rp-kpis">{kp}</div><div class="rp-sub">Revenue by month</div><svg class="rp-chart" viewBox="0 0 268 74" role="img" aria-label="Revenue by month, rising from 88 thousand in January to 144 thousand in December">{bars}</svg><div class="rp-cap" aria-live="polite">Point at a bar to read the month.</div><div class="rp-sub">Needs your attention</div><div class="rp-chips"><span>12 invoices due this week</span><span>3 items low in stock</span><span>Bank reconciled to 30 Nov</span></div>'
+    pl = '<table>' + row('Revenue', '1,341,200') + row('Cost of sales', '(802,300)') + row('Gross profit', '538,900', 't') + row('Salaries and wages', '(188,000)') + row('Rent and utilities', '(54,000)') + row('Marketing', '(31,500)') + row('Other expenses', '(28,800)') + row('Operating profit', '236,600', 't') + row('Finance costs', '(22,000)') + row('Net profit', '214,600', 't g') + '</table><div class="rp-note">Compared with last year: revenue up 18%.</div>'
+    bs = '<table>' + row('Property and equipment', '412,000') + row('Inventory', '96,540') + row('Customers owe you', '61,480') + row('Cash at bank', '187,925') + row('Total assets', '757,945', 't') + row('You owe suppliers', '74,300') + row('Loan', '180,000') + row('Total liabilities', '254,300', 't') + row('Share capital', '100,000') + row('Retained earnings', '403,645') + row('Total equity', '503,645', 't g') + '</table><div class="rp-note">Assets equal liabilities plus equity.</div>'
+    ps = '<div class="rp-who"><b>Chanda Mwila</b><span>Sales assistant, December</span></div><table>' + row('Basic salary', '18,500') + row('Allowance', '1,500') + row('Gross pay', '20,000', 't') + row('Income tax', '(3,100)') + row('Pension', '(1,000)') + row('Total deductions', '(4,100)', 't') + row('Net pay', '15,900', 't g') + '</table><div class="rp-note">Paid to the bank on the last working day.</div>'
+    pages = [('dash', 'Dashboard', 'Your business at a glance', dash), ('pl', 'Profit and loss', 'For the year ended 31 December', pl), ('bs', 'Balance sheet', 'As at 31 December', bs), ('ps', 'Payslip', 'Example Juices Ltd', ps)]
+    tabs = ''.join(f'<button type="button" role="tab" id="rpt-{k}" aria-controls="rpp-{k}" aria-selected="{"true" if i == 0 else "false"}" data-k="{k}">{n}</button>' for i, (k, n, _, _) in enumerate(pages))
+    sheets = ''.join(f'<article class="rp-page" id="rpp-{k}" role="tabpanel" aria-labelledby="rpt-{k}" data-k="{k}" data-pos="{i}"><header><span>Example Juices Ltd</span><b>{n}</b><small>{sub}</small></header><div class="rp-body">{body}</div></article>' for i, (k, n, sub, body) in enumerate(pages))
+    return f"""<div class="stage"><div class="rp" data-rp><div class="rp-tabs" role="tablist" aria-label="Sample reports">{tabs}</div><div class="rp-stack">{sheets}</div>
+<p class="rp-foot">Sample reports from a sample company. <a href="demo/trading/">Open the live demo and click through the real thing</a></p></div>
 <ul class="plat"><li>{I_OFF}<b>Offline</b><span>Runs with no internet at all</span></li><li>{I_PC}<b>Windows</b><span>Installs on Windows 10 and 11</span></li><li>{I_PHONE}<b>Mobile app</b><span>Android app for your team</span></li></ul></div>"""
 
 def index():
@@ -166,8 +169,8 @@ def index():
 <section class="blk shelf"><div class="wrap"><div class="shelf-h"><div><h2>A complete system for your kind of business</h2><p class="sub">Each one has the menus, screens and reports your business really uses, in one program on one set of books.</p></div><a class="more" href="shop.html">See all {len(PR)} systems</a></div>
 <div class="grid3" id="feat">{''.join(card(p) for p in feat)}{''.join(card(p).replace('<article class="pc', '<article hidden class="pc', 1) for p in PR if p['id'] not in FEATURED and p['status'] == 'available')}</div></div></section>"""
     # the three shown are the ones ticked in the admin area; the build's own three show until the answer arrives, and if it never does
-    script = """<script>(function(){var C=window.STORE_CONFIG||{};if(!C.paystackKey||!window.fetch)return;fetch((C.api||'/api/')+'featured.php').then(function(r){return r.ok?r.json():null;}).then(function(j){if(!j||!j.featured||j.featured.length!==3)return;var g=document.getElementById('feat'),m={};g.querySelectorAll('.pc').forEach(function(c){m[c.dataset.id]=c;});if(!j.featured.every(function(id){return m[id];}))return;Object.keys(m).forEach(function(id){m[id].hidden=true;});j.featured.forEach(function(id){m[id].hidden=false;g.appendChild(m[id]);});}).catch(function(){});})();</script>"""
-    return page(ST['name'] + ': offline accounting software to own or rent', 'Accounting Software is an online store for complete offline accounting systems, one for each kind of business, to own with a single payment or rent by the month. The home page has a dark green hero showing a tool running offline in a Windows window beside the Android app, and three featured product cards with covers, prices and buy buttons.', body, script=script)
+    script = '<script src="reports.js"></script>' + """<script>(function(){var C=window.STORE_CONFIG||{};if(!C.paystackKey||!window.fetch)return;fetch((C.api||'/api/')+'featured.php').then(function(r){return r.ok?r.json():null;}).then(function(j){if(!j||!j.featured||j.featured.length!==3)return;var g=document.getElementById('feat'),m={};g.querySelectorAll('.pc').forEach(function(c){m[c.dataset.id]=c;});if(!j.featured.every(function(id){return m[id];}))return;Object.keys(m).forEach(function(id){m[id].hidden=true;});j.featured.forEach(function(id){m[id].hidden=false;g.appendChild(m[id]);});}).catch(function(){});})();</script>"""
+    return page(ST['name'] + ': offline accounting software to own or rent', 'Accounting Software is an online store for complete offline accounting systems, one for each kind of business, to own with a single payment or rent by the month. The home page has a dark green hero with sample reports (dashboard, profit and loss, balance sheet, payslip) as fanned pages you can switch between, and three featured product cards with covers, prices and buy buttons.', body, script=script)
 
 def shop():
     erp = next(p for p in PR if p['id'] == 'erp'); sysl = [p for p in PR if p['id'] != 'erp']
@@ -656,7 +659,7 @@ def main(out, shots=None):
         for p in PR:
             if os.path.exists(os.path.join(shots, p['id'] + '_dash.png')): SHOTS.add(p['id'])
         if os.path.exists(os.path.join(shots, 'hero_dash.png')): SHOTS.add('hero')
-    w('store.js', STORE_JS); w('prices.js', PRICES_JS); w('index.html', index()); w('shop.html', shop()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('support.html', support()); w('portal.html', portal())
+    w('store.js', STORE_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index()); w('shop.html', shop()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('support.html', support()); w('portal.html', portal())
     for k, _ in LG.PAGES: w(k + '.html', legal_page(k))
     fd = os.path.join(out, 'fonts'); shutil.rmtree(fd, ignore_errors=True); shutil.copytree(os.path.join(HERE, 'web', 'fonts'), fd)
     w(AP['index'], guide_index()); os.makedirs(os.path.join(out, AP['dir']), exist_ok=True)
