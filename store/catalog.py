@@ -236,5 +236,8 @@ def build():
 
 if __name__ == '__main__':
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'catalog.json')
-    json.dump(build(), open(out, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
+    cat = build()
+    json.dump(cat, open(out, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
+    # the order service and the admin panel read their own copy, so it is written every time and cannot fall behind
+    json.dump(cat, open(os.path.join(os.path.dirname(out), 'api', 'catalog.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
     print('catalog:', len(PRODUCTS), 'products,', sum(1 for p in PRODUCTS if p['status'] == 'available'), 'available')
