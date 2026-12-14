@@ -307,6 +307,82 @@ if(ED.id==='npo'){
   if(ACTS['co-new']){ const _cn=ACTS['co-new']; ACTS['co-new']=async function(){ const r=await _cn.apply(this,arguments); try{ if(typeof WZ!=='undefined'&&WZ&&WZ.etype==='pty'){ WZ.etype='npo'; WZ.vatReg=false; } }catch(e){} return r; }; }
 }
 
+/* ===== Non-profit: grants and transfers between funds =====
+   A grant (or programme) is a division of the books: documents and bank lines carry it, so what each grant received and spent comes straight from the ledger.
+   A transfer between restricted and accumulated funds is a journal marked as a fund transfer; the statement of changes in funds shows it as its own line. */
+if(ED.id==='npo'){
+  const INC=new Set(['revenue','opinc','invinc']);
+  const roleOfAcc=a=>{ const c=S.classes.find(x=>x.code===a.cls); return c?c.role:''; };
+  const fundAcc=S0=>{ const f=r=>{ const cs=new Set((S0.classes||[]).filter(c=>c.role===r).map(c=>c.code)); return ((S0.accounts||[]).find(a=>cs.has(a.cls))||{}).acc; }; return {restricted:f('sharecap'),accumulated:f('re')}; };
+  const kindName=d=>d.kind==='grant'?(d.restricted?'Restricted grant':'Unrestricted grant'):'Programme';
+  /* ---- grant fields on a division ---- */
+  ACTS['div-edit']=a=>{ const d=bkDivs(S).find(x=>x.id===a.dataset.id)||{id:'',code:'',name:'',active:true,kind:a.dataset.kind||'grant',restricted:true};
+    modal(d.id?'Grant or programme '+esc(d.code):'New grant or programme',`<form class="form" id="dv-f" novalidate>
+      <div class="field"><label for="dv-code">Code</label><input class="inp" id="dv-code" name="code" value="${esc(d.code)}" placeholder="e.g. FOOD"></div>
+      <div class="field wide"><label for="dv-name">Name</label><input class="inp" id="dv-name" name="name" value="${esc(d.name)}" placeholder="e.g. Food relief"></div>
+      <div class="field"><label for="dv-kind">Type</label><select class="inp" id="dv-kind" name="kind"><option value="grant"${d.kind!=='programme'?' selected':''}>Grant or donation for a purpose</option><option value="programme"${d.kind==='programme'?' selected':''}>Programme funded from general funds</option></select></div>
+      <div class="field"><label for="dv-funder">Funder</label><input class="inp" id="dv-funder" name="funder" value="${esc(d.funder||'')}" placeholder="Who gave the money"></div>
+      <div class="field"><label for="dv-award">Amount awarded</label><input class="inp" id="dv-award" name="award" inputmode="decimal" value="${d.award||''}" placeholder="0.00"></div>
+      <div class="field"><label for="dv-start">Starts</label><input class="inp" type="date" id="dv-start" name="start" value="${esc(d.start||'')}"></div>
+      <div class="field"><label for="dv-end">Ends</label><input class="inp" type="date" id="dv-end" name="end" value="${esc(d.end||'')}"></div>
+      <label class="chk"><input type="checkbox" name="restricted" ${d.restricted!==false?'checked':''}> Restricted: the money may only be used for the purpose the funder set</label>
+      <label class="chk"><input type="checkbox" name="active" ${d.active!==false?'checked':''}> Active (a finished grant keeps its history but is not offered on new documents)</label></form>`,
+      `<button class="btn" data-act="close-modal">Cancel</button><button class="btn pri" data-act="div-save" data-id="${esc(d.id)}">Save</button>`); };
+  ACTS['div-save']=a=>{ const D=bkDivs(S); const f=$('#dv-f'); const v=Object.fromEntries(new FormData(f)); const code=String(v.code||'').trim().toUpperCase(), name=String(v.name||'').trim();
+    if(!code||!name) return formErr(f,'Enter a code and a name.'); if(D.some(x=>x.code===code&&x.id!==a.dataset.id)) return formErr(f,'Another grant or programme has that code.');
+    const award=Math.round((parseFloat(String(v.award||'0').replace(/[^0-9.\-]/g,''))||0)*100)/100; if(award<0) return formErr(f,'The amount awarded cannot be negative.'); if(v.start&&v.end&&v.end<v.start) return formErr(f,'The end date is before the start date.');
+    let d=D.find(x=>x.id===a.dataset.id); if(!d){ d={id:bkNewId('DV')}; D.push(d); }
+    Object.assign(d,{code,name,kind:v.kind==='programme'?'programme':'grant',funder:String(v.funder||'').trim(),award,start:v.start||'',end:v.end||'',restricted:!!f.querySelector('[name=restricted]').checked,active:!!f.querySelector('[name=active]').checked});
+    bkAudit('division','div',{no:code,id:d.id}); dirty(); bkInvalidate(); closeModal(); rerender(); toast('Saved.'); };
+  /* ---- the grants and funds page ---- */
+  const figures=()=>{ const L=bkLedgerCached(S), M=new Map(S.accounts.map(a=>[a.acc,a])), out={}; L.lines.forEach(l=>{ const a=M.get(l.acc); if(!a) return; const r=roleOfAcc(a); if(!IS_ROLES.includes(r)) return; const o=out[l.div||'']=out[l.div||'']||{rec:0,sp:0}; if(INC.has(r)) o.rec-=l.amt; else o.sp+=l.amt; }); return out; };
+  const transfers=()=>((S.books&&S.books.docs&&S.books.docs.jnl)||[]).filter(d=>d.fundTransfer&&d.status!=='void').slice().sort((x,y)=>x.date<y.date?1:-1);
+  PAGES.funds=main=>{ const F=figures(), D=bkDivs(S).slice(), unal=F['']; const rows=D.concat(unal&&(unal.rec||unal.sp)?[{id:'',code:'-',name:'Not tagged to a grant or programme',virtual:true,kind:'programme',active:true}]:[]);
+    const fx=id=>F[id]||{rec:0,sp:0};
+    listPage(main,{eyebrow:'Non-profit',title:'Grants and funds',sub:'What each grant has received and spent, from the books. Give a bank line, invoice, supplier invoice or journal a grant or programme and it is counted here. Restricted grants that are not yet spent are moved to restricted funds with a fund transfer.',
+      tools:`<button class="btn" data-act="fund-transfer">Transfer between funds</button><button class="btn pri" data-act="div-edit">New grant or programme</button>`,rows,text:d=>d.code+' '+d.name+' '+(d.funder||''),href:()=>'funds',
+      cols:[{h:'Code',f:d=>`<span class="code">${esc(d.code)}</span>`},
+        {h:'Grant or programme',f:d=>`<b>${esc(d.name)}</b>${d.funder?`<div class="small muted">${esc(d.funder)}</div>`:''}`},
+        {h:'Type',f:d=>d.virtual?'':esc(kindName(d))},
+        {h:'Period',f:d=>d.start||d.end?`<span class="small">${esc(d.start?fmtD(d.start):'')} to ${esc(d.end?fmtD(d.end):'open')}</span>`:''},
+        {h:'Awarded',n:1,v:d=>d.award||0,f:d=>d.award?fmtM(d.award):''},
+        {h:'Received',n:1,v:d=>fx(d.id).rec,f:d=>fmtM(fx(d.id).rec)},
+        {h:'Spent',n:1,v:d=>fx(d.id).sp,f:d=>fmtM(fx(d.id).sp)},
+        {h:'Unspent',n:1,v:d=>fx(d.id).rec-fx(d.id).sp,f:d=>{ const u=fx(d.id).rec-fx(d.id).sp; return d.kind==='grant'?`<b${u<0?' class="neg"':''}>${fmtM(u)}</b>`:''; }},
+        {h:'Awarded, not yet received',n:1,v:d=>Math.max(0,(d.award||0)-fx(d.id).rec),f:d=>d.award?fmtM(Math.max(0,d.award-fx(d.id).rec)):''},
+        {h:'Used',n:1,v:d=>d.award?fx(d.id).sp/d.award:0,f:d=>d.award?Math.round(100*fx(d.id).sp/d.award)+'%':''},
+        {h:'',f:d=>d.virtual?'':`<button class="btn sm ghost" data-act="div-edit" data-id="${esc(d.id)}">Edit</button>`}],
+      emptyTitle:'No grants or programmes yet',emptyBody:'Add a grant for each funder who gives for a purpose, and a programme for each activity you run from general funds. Give income and spending the grant or programme and this page shows where each grant stands.',emptyBtn:'<button class="btn pri" data-act="div-edit">New grant or programme</button>'});
+    const T=transfers(); main.insertAdjacentHTML('beforeend',`<section class="card" style="margin-top:18px"><h2 style="margin-top:0">Transfers between funds</h2><p class="small muted">Money moved between restricted funds and accumulated funds. Each one is a journal, and the statement of changes in funds shows them on their own line.</p>${T.length?`<div class="tablewrap"><table class="tbl"><thead><tr><th>Date</th><th>Reference</th><th>Grant or programme</th><th class="n">Moved to restricted funds</th></tr></thead><tbody>${T.map(d=>{ const F2=fundAcc(S); const v=(d.lines||[]).filter(l=>l.acc===F2.restricted).reduce((s,l)=>s+num(l.cr)-num(l.dr),0); return `<tr><td>${esc(fmtD(d.date))}</td><td>${esc(d.ref||'')} <span class="small muted">${esc(d.no||'')}</span></td><td>${esc(divName(d.div||''))}</td><td class="n">${v<0?'('+fmtM(-v)+')':fmtM(v)}</td></tr>`; }).join('')}</tbody></table></div>`:'<p class="muted">No transfers yet.</p>'}</section>`); };
+  /* ---- transfer between funds ---- */
+  ACTS['fund-transfer']=()=>{ const F=fundAcc(S); if(!F.restricted||!F.accumulated) return toast('This company has no restricted funds or accumulated funds account yet.'); const D=bkDivs(S).filter(d=>d.active!==false);
+    modal('Transfer between funds',`<form class="form" id="ft-f" novalidate>
+      <div class="field"><label for="ft-date">Date</label><input class="inp" type="date" id="ft-date" name="date" value="${new Date().toISOString().slice(0,10)}"></div>
+      <div class="field wide"><label for="ft-dir">Direction</label><select class="inp" id="ft-dir" name="dir"><option value="in">Accumulated funds to restricted funds (money set aside for a purpose)</option><option value="out">Restricted funds to accumulated funds (money released because it was spent)</option></select></div>
+      <div class="field"><label for="ft-amt">Amount</label><input class="inp" id="ft-amt" name="amount" inputmode="decimal" placeholder="0.00"></div>
+      <div class="field"><label for="ft-div">Grant or programme</label><select class="inp" id="ft-div" name="div"><option value="">None</option>${D.map(d=>`<option value="${esc(d.id)}">${esc(d.code+' '+d.name)}</option>`).join('')}</select></div>
+      <div class="field wide"><label for="ft-ref">Reason</label><input class="inp" id="ft-ref" name="ref" placeholder="e.g. Unspent grant set aside for next year"></div></form>`,
+      `<button class="btn" data-act="close-modal">Cancel</button><button class="btn pri" data-act="fund-transfer-save">Post transfer</button>`); };
+  ACTS['fund-transfer-save']=()=>{ const f=$('#ft-f'); const v=Object.fromEntries(new FormData(f)); const F=fundAcc(S); const amt=Math.round((parseFloat(String(v.amount||'0').replace(/[^0-9.\-]/g,''))||0)*100)/100;
+    if(!v.date) return formErr(f,'Enter the date.'); if(!(amt>0)) return formErr(f,'Enter an amount above zero.'); if(!String(v.ref||'').trim()) return formErr(f,'Enter the reason.'); if(bkLocked(v.date)) return formErr(f,'That date is in a locked period.');
+    const into=v.dir==='in'; const d={id:bkNewId('jnl'),no:bkTakeNo('jnl'),date:v.date,ref:'Fund transfer: '+String(v.ref).trim(),status:'posted',fundTransfer:true,div:v.div||'',
+      lines:[{acc:F.accumulated,desc:String(v.ref).trim(),dr:into?amt:0,cr:into?0:amt,tax:''},{acc:F.restricted,desc:String(v.ref).trim(),dr:into?0:amt,cr:into?amt:0,tax:''}]};
+    docsOf('jnl').push(d); bkAudit('add','jnl',d,amt); bkInvalidate(); dirty(); closeModal(); rerender(); toast('Transfer posted.'); };
+  /* ---- the statements: leave the transfers out of the engine's working, then show them as their own line ---- */
+  { const _ca=computeAnnual; computeAnnual=function(S0){ const J=S0&&S0.books&&S0.books.docs&&S0.books.docs.jnl; const P0=periodInfo(S0.company), pd=e=>`${e.y}-${String(e.m).padStart(2,'0')}-${String(e.d).padStart(2,'0')}`, to=pd(P0.ends[0]), fr=pd(P0.ends[1]);
+      const ts=(J||[]).filter(d=>d.fundTransfer&&d.status!=='void'&&d.date<=to&&d.date>fr); if(!ts.length) return _ca.apply(this,arguments);
+      const F=fundAcc(S0); const tb={}; Object.keys(S0.tb).forEach(k=>tb[k]=Object.assign({},S0.tb[k]));
+      ts.forEach(d=>(d.lines||[]).forEach(l=>{ if(tb[l.acc]) tb[l.acc].cy=Math.round(((+tb[l.acc].cy||0)-(num(l.dr)-num(l.cr)))*100)/100; }));
+      const m=_ca.call(this,Object.assign({},S0,{tb}));
+      const R=+(S0.company&&S0.company.rounding)||1; let T=0; ts.forEach(d=>(d.lines||[]).forEach(l=>{ if(l.acc===F.restricted) T+=num(l.cr)-num(l.dr); })); T=Math.round(T/R); if(!T||!m) return m;
+      (m.sofp||[]).forEach(r=>{ if(!r.v) return; if(r.label==='Share capital'&&r.note==='sharecap') r.v[0]+=T; else if(r.label==='Retained earnings') r.v[0]-=T; });
+      const so=m.soce; if(so&&so.cols){ const iR=so.cols.indexOf('Share capital'), iA=so.cols.indexOf('Retained earnings'); const last=so.rows.map((x,k)=>/^Balance at/.test(x.label)?k:-1).filter(k=>k>=0).pop();
+        if(iR>=0&&iA>=0&&last>0){ const v=new Array(so.cols.length).fill(0); v[iR]=T; v[iA]=-T; so.rows.splice(last,0,{t:'line',label:'Transfers between funds',v}); const b=so.rows[last+1]; b.v[iR]+=T; b.v[iA]-=T; } }
+      return m; }; }
+  /* ---- menu ---- */
+  { const _mg=menuModel; menuModel=function(){ const M=_mg.apply(this,arguments); try{ if(S&&S.books&&S.books.enabled&&!M.some(g=>g.id==='edfunds')){ const g={id:'edfunds',label:'Grants & funds',link:'funds'}; const i=M.findIndex(x=>x.id==='edcust'); if(i>=0) M.splice(i,0,g); else M.push(g); } }catch(e){} return M; }; }
+}
+
 /* ===== Desktop: a once-off licence, no account =====
    The buyer sets up a sign-in that exists only on their computer and enters the licence key from the purchase once.
    The key is exchanged for a licence made for this computer; after that the tool never needs the store again. */

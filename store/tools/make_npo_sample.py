@@ -72,7 +72,7 @@ staff = [('Naomi', 'Adeyemi', 'Executive director', 'IS-0410', 4200), ('Samuel',
          ('David', 'Kamau', 'Social worker', 'IS-0405', 2300), ('Ruth', 'Banda', 'Community coordinator', 'IS-0405', 2000), ('Peter', 'Osei', 'Driver and logistics', 'IS-0405', 1500)]
 for i, (f, l, t, acc, bas) in enumerate(staff):
     employees.append({'id': 'E%d' % (i + 1), 'code': 'EMP%02d' % (i + 1), 'first': f, 'last': l, 'title': t, 'dob': '198%d-0%d-15' % (i, i + 1), 'idNo': '', 'taxNo': '', 'start': '202%d-03-01' % (i % 4), 'costAcc': acc,
-                      'pensionEe': 0, 'pensionEr': 0, 'medicalMembers': 0, 'medicalEe': 0, 'medicalEr': 0, 'bank': {'name': 'AAA Bank', 'account': '1400010%02d' % i}, 'active': True, 'basic': bas, 'div': 'DV%d' % (1 + i % 3)})
+                      'pensionEe': 0, 'pensionEr': 0, 'medicalMembers': 0, 'medicalEe': 0, 'medicalEr': 0, 'bank': {'name': 'AAA Bank', 'account': '1400010%02d' % i}, 'active': True, 'basic': bas, 'div': 'DV4'})
 banks = copy.deepcopy(src['books']['banks'])
 counter = {'n': 100}
 def nid(p): counter['n'] += 1; return p + str(counter['n'])
@@ -104,15 +104,15 @@ seqn['obc'] = 1; seqn['obs'] = 1
 # receipts / payments of the open items
 add('rcp', {'date': D(1, 22), 'cust': 'C3', 'bank': 'B1', 'amount': 8000, 'ref': 'EFT grant instalment', 'alloc': [{'doc': 'obc1', 'amount': 8000}]})
 add('spay', {'date': D(1, 25), 'supp': 'S1', 'bank': 'B1', 'amount': 9000, 'ref': 'EFT balance brought forward', 'alloc': [{'doc': 'obs1', 'amount': 9000}]})
-def bank(m, d, dr, acc, amt, payee, ref, tax='N'):
-    return add('bank', {'date': D(m, d), 'bank': 'B1', 'dir': dr, 'payee': payee, 'ref': ref, 'lines': [{'acc': acc, 'desc': ref, 'amount': r2(amt), 'tax': tax}]})
+def bank(m, d, dr, acc, amt, payee, ref, tax='N', div='DV4'):
+    return add('bank', {'date': D(m, d), 'bank': 'B1', 'dir': dr, 'payee': payee, 'ref': ref, 'div': div, 'lines': [{'acc': acc, 'desc': ref, 'amount': r2(amt), 'tax': tax}]})
 don = [19400, 17800, 21400, 18400, 22000, 19300, 18800, 20600, 20200, 23300, 25800, 63000]
 for m in range(1, 13):
     bank(m, 12, 'in', 'IS-E301', don[m - 1], 'Individual donors', 'Donations received ' + str(m) + '/2026')
     bank(m, 28, 'in', 'IS-0915', 330 + m * 6, 'AAA Bank', 'Interest on savings')
-bank(2, 18, 'in', 'IS-E302', 60000, 'Greenfield Foundation', 'Grant: food relief programme (restricted)')
-bank(6, 20, 'in', 'IS-E302', 70000, 'Regional Education Department', 'Grant: education support (restricted)')
-bank(9, 15, 'in', 'IS-E302', 50000, 'Skills Development Trust', 'Grant: skills training (restricted)')
+bank(2, 18, 'in', 'IS-E302', 60000, 'Greenfield Foundation', 'Grant: food relief programme (restricted)', div='DV1')
+bank(6, 20, 'in', 'IS-E302', 70000, 'Regional Education Department', 'Grant: education support (restricted)', div='DV2')
+bank(9, 15, 'in', 'IS-E302', 50000, 'Skills Development Trust', 'Grant: skills training (restricted)', div='DV3')
 bank(5, 24, 'in', 'IS-E304', 12400, 'Charity fun run', 'Fundraising: charity fun run')
 bank(10, 23, 'in', 'IS-E304', 39800, 'Annual gala dinner', 'Fundraising: annual gala dinner')
 bank(3, 10, 'in', 'IS-E306', 0.01, 'x', 'x') if False else None
@@ -124,13 +124,13 @@ def inv(m, d, cu, item, qty, price, ref, div):
     return add('inv', {'date': D(m, d), 'cust': cu, 'lines': [{'item': item, 'desc': it['desc'], 'qty': qty, 'price': price, 'tax': 'N'}], 'due': pdate(m, d), 'ref': ref, 'div': div})
 def rcp(i, m, d, amt=None):
     amt = amt or sum(l['qty'] * l['price'] for l in i['lines']); add('rcp', {'date': D(m, d), 'cust': i['cust'], 'bank': 'B1', 'amount': amt, 'ref': 'EFT ' + i['no'], 'alloc': [{'doc': i['id'], 'amount': amt}]})
-i1 = inv(1, 8, 'C2', 'I3', 1, 600, 'Group membership 2026', 'DV1'); rcp(i1, 2, 3)
-i2 = inv(1, 8, 'C6', 'I3', 1, 600, 'Group membership 2026', 'DV2'); rcp(i2, 2, 11)
+i1 = inv(1, 8, 'C2', 'I3', 1, 600, 'Group membership 2026', 'DV4'); rcp(i1, 2, 3)
+i2 = inv(1, 8, 'C6', 'I3', 1, 600, 'Group membership 2026', 'DV4'); rcp(i2, 2, 11)
 for k, (m, cu, q, dv) in enumerate([(2, 'C1', 1, 'DV1'), (4, 'C4', 1, 'DV2'), (6, 'C5', 1, 'DV3'), (9, 'C1', 1, 'DV1'), (11, 'C5', 1, 'DV3')]):
-    ii = inv(m, 5, cu, 'I2', q, 4000, 'Sponsorship ' + ('Q%d' % ((m - 1) // 3 + 1)), dv)
+    ii = inv(m, 5, cu, 'I2', q, 4000, 'Sponsorship ' + ('Q%d' % ((m - 1) // 3 + 1)), 'DV4')
     if m < 11: rcp(ii, m + 1, 9)
 for k, m in enumerate([1, 3, 5, 7, 9, 11]):
-    ii = inv(m, 14, 'C2' if k % 2 == 0 else 'C6', 'I1', 24 + k * 3, 40, 'Individual memberships', 'DV%d' % (1 + k % 3)); rcp(ii, m + 1, 6)
+    ii = inv(m, 14, 'C2' if k % 2 == 0 else 'C6', 'I1', 24 + k * 3, 40, 'Individual memberships', 'DV4'); rcp(ii, m + 1, 6)
 # paid by a funder outstanding at year end
 add('quote', {'date': D(12, 10), 'expiry': '2027-01-09', 'cust': 'C1', 'ref': 'Sponsorship 2027', 'status': 'sent', 'lines': [{'item': 'I2', 'desc': 'Corporate sponsorship package', 'qty': 2, 'price': 4000, 'tax': 'N'}]})
 # purchases
@@ -141,17 +141,17 @@ def sinv(m, d, su, acc, amt, ref, desc, div=None):
 def spay(i, m, d):
     amt = i['lines'][0]['price']; add('spay', {'date': D(m, d), 'supp': i['supp'], 'bank': 'B1', 'amount': amt, 'ref': 'EFT ' + i['ref'], 'alloc': [{'doc': i['id'], 'amount': amt}]})
 for m in range(1, 13):
-    f = sinv(m, 4, 'S1', 'IS-E310', 9600 + (m % 4) * 450 + (2400 if m == 12 else 0), 'Inv F%d' % (7000 + m), 'Food for relief parcels', 'DV1'); spay(f, m + 1 if m < 12 else 12, 20 if m < 12 else 29)
+    f = sinv(m, 4, 'S1', 'IS-E310', 9600 + (m % 4) * 450 + (2400 if m == 12 else 0), 'Inv F%d' % (7000 + m), 'Food for relief parcels', 'DV1' if m <= 5 else 'DV4'); spay(f, m + 1 if m < 12 else 12, 20 if m < 12 else 29)
     r = sinv(m, 2, 'S2', 'IS-0350', 2000, 'Rent %d/2026' % m, 'Office and store rent'); spay(r, m, 27) if m < 12 else None
     u = sinv(m, 9, 'S4', 'IS-0390', 560 + (m % 3) * 40, 'Account %d' % m, 'Electricity and water'); spay(u, m, 28) if m < 12 else None
 for m, a in [(2, 5200), (7, 5800)]:
     x = sinv(m, 12, 'S3', 'IS-E310', a, 'School packs %d' % m, 'School stationery and uniforms', 'DV2'); spay(x, m + 1, 18)
 x = sinv(3, 15, 'S5', 'IS-0340', 5600, 'Policy 2026', 'Annual insurance'); spay(x, 3, 30)
 x = sinv(4, 6, 'S8', 'IS-0345', 2800, 'Office supplies', 'Office supplies'); spay(x, 4, 28)
-x = sinv(5, 8, 'S6', 'IS-E313', 3400, 'Run posters and race numbers', 'Fun run printing and race numbers', 'DV1'); spay(x, 5, 28)
-x = sinv(10, 8, 'S6', 'IS-E313', 9800, 'Gala dinner costs', 'Gala dinner venue, printing and catering', 'DV1'); spay(x, 11, 12)
+x = sinv(5, 8, 'S6', 'IS-E313', 3400, 'Run posters and race numbers', 'Fun run printing and race numbers', 'DV4'); spay(x, 5, 28)
+x = sinv(10, 8, 'S6', 'IS-E313', 9800, 'Gala dinner costs', 'Gala dinner venue, printing and catering', 'DV4'); spay(x, 11, 12)
 for m in range(1, 13):
-    sinv(m, 16, 'S7', 'IS-0385', 700 + (m % 5) * 90, 'Transport %d' % m, 'Programme transport and travel', 'DV%d' % (1 + m % 3))
+    sinv(m, 16, 'S7', 'IS-0385', 700 + (m % 5) * 90, 'Transport %d' % m, 'Programme transport and travel', 'DV4')
 for m in range(1, 12): spay(docs['sinv'][-12 + m - 1], m + 1, 24)
 # cash payments
 for m in range(1, 13):
@@ -159,13 +159,13 @@ for m in range(1, 13):
     bank(m, 17, 'out', 'IS-E314', 560 + (m % 4) * 30, 'Volunteers', 'Volunteer meals and transport')
     bank(m, 29, 'out', 'IS-0315', 96 + m, 'AAA Bank', 'Bank charges')
     bank(m, 20, 'out', 'IS-0375', 360, 'Telecoms', 'Telephone and internet')
-bank(1, 19, 'out', 'IS-E312', 7500, 'School bursaries', 'Bursaries: first term')
-bank(7, 19, 'out', 'IS-E312', 7500, 'School bursaries', 'Bursaries: second semester')
+bank(1, 19, 'out', 'IS-E312', 7500, 'School bursaries', 'Bursaries: first term', div='DV4')
+bank(7, 19, 'out', 'IS-E312', 7500, 'School bursaries', 'Bursaries: second semester', div='DV2')
 bank(4, 25, 'out', 'IS-E311', 15000, 'Partner clinic', 'Donation to partner clinic: child health project')
 bank(10, 25, 'out', 'IS-E311', 9000, 'Reading circle', 'Grant to partner organisation: reading circle')
 bank(11, 3, 'out', 'IS-0305', 4500, 'Independent examiner', 'Independent examination fee')
-bank(3, 20, 'out', 'IS-0380', 2900, 'Training provider', 'Staff and volunteer training')
-bank(8, 20, 'out', 'IS-0380', 1100, 'Training provider', 'First aid course')
+bank(3, 20, 'out', 'IS-0380', 2900, 'Training provider', 'Staff and volunteer training', div='DV4')
+bank(8, 20, 'out', 'IS-0380', 1100, 'Training provider', 'First aid course', div='DV3')
 bank(2, 22, 'out', 'IS-0365', 1450, 'Stationery shop', 'Stationery')
 bank(8, 22, 'out', 'IS-0365', 1100, 'Stationery shop', 'Stationery')
 bank(5, 5, 'out', 'IS-0310', 2400, 'Local radio', 'Awareness campaign')
@@ -179,6 +179,8 @@ bank(2, 10, 'out', 'IS-0355', 640, 'Post office', 'Postage')
 bank(3, 12, 'out', 'IS-0370', 1500, 'Association of NPOs', 'Annual subscription')
 bank(3, 26, 'out', 'BS-0025', 6200, 'Computer shop', 'Two laptops')
 bank(9, 26, 'out', 'BS-0015', 3800, 'Furniture shop', 'Tables and chairs for the hall')
+bank(10, 12, 'out', 'IS-E310', 6200, 'Workshop suppliers', 'Skills workshop materials', div='DV3')
+bank(11, 16, 'out', 'IS-E310', 3800, 'Trainers', 'Skills workshop facilitators', div='DV3')
 # stock of food parcels: counted at year end
 add('adj', {'date': eom(12), 'ref': 'Year-end count of food and supplies', 'lines': []}) if False else None
 # payroll: monthly pay runs
@@ -203,6 +205,8 @@ add('jnl', {'date': eom(12), 'ref': 'Year-end accruals and prepayments', 'lines'
 add('jnl', {'date': eom(12), 'ref': 'Grant income released: restricted grants spent in the year', 'lines': [{'acc': 'BS-E301', 'dr': 30000}, {'acc': 'IS-E302', 'cr': 30000, 'desc': 'Grants received in advance released'}]})
 add('jnl', {'date': eom(12), 'ref': 'Grants received for a later year', 'lines': [{'acc': 'IS-E302', 'dr': 24000, 'desc': 'Grant for 2027 deferred'}, {'acc': 'BS-E301', 'cr': 24000}]})
 bank(10, 30, 'in', 'BS-2000', 9000, 'Hillcrest Community Club', 'Restricted gift: hall repair fund')
+add('jnl', {'date': eom(12), 'ref': 'Fund transfer: unspent skills training grant moved to restricted funds', 'fundTransfer': True, 'div': 'DV3', 'lines': [{'acc': 'BS-RTG', 'dr': 38000, 'desc': 'Unspent grant'}, {'acc': 'BS-2000', 'cr': 38000}]})
+add('jnl', {'date': eom(12), 'ref': 'Fund transfer: hall repair fund spent, released to accumulated funds', 'fundTransfer': True, 'div': 'DV4', 'lines': [{'acc': 'BS-2000', 'dr': 12000, 'desc': 'Released'}, {'acc': 'BS-RTG', 'cr': 12000}]})
 # bank feed for reconciliation
 feed = {'B1': [{'id': 'F%d' % (i + 1), 'date': '2026-12-%02d' % d, 'desc': t, 'amount': a, 'status': 'new'} for i, (d, t, a) in enumerate([
     (1, 'Receipt: Hillcrest Community Club', 600.0), (2, 'Payment: Fresh Produce Wholesalers', -9800.0), (3, 'Payment: Lakeside Property Rentals', -2000.0), (5, 'Receipt: Individual donors', 8200.0),
@@ -211,7 +215,10 @@ feed = {'B1': [{'id': 'F%d' % (i + 1), 'date': '2026-12-%02d' % d, 'desc': t, 'a
 books = copy.deepcopy(src['books'])
 books.update({'customers': customers, 'suppliers': suppliers, 'items': items, 'banks': banks, 'employees': employees, 'docs': docs, 'feed': feed, 'rules': [{'contains': 'AAA Bank', 'acc': 'IS-0315', 'tax': 'N'}],
               'recs': [], 'vatRegistered': False, 'vatNo': '', 'seq': counter['n'] + 50,
-              'divisions': [{'id': 'DV1', 'code': 'FOOD', 'name': 'Food relief', 'active': True}, {'id': 'DV2', 'code': 'EDU', 'name': 'Education support', 'active': True}, {'id': 'DV3', 'code': 'SKL', 'name': 'Skills training', 'active': True}],
+              'divisions': [{'id': 'DV1', 'code': 'FOOD', 'name': 'Food relief', 'active': True, 'kind': 'grant', 'funder': 'Greenfield Foundation', 'restricted': True, 'award': 60000, 'start': '2026-02-01', 'end': '2026-12-31'},
+                            {'id': 'DV2', 'code': 'EDU', 'name': 'Education support', 'active': True, 'kind': 'grant', 'funder': 'Regional Education Department', 'restricted': True, 'award': 70000, 'start': '2026-06-01', 'end': '2027-05-31'},
+                            {'id': 'DV3', 'code': 'SKL', 'name': 'Skills training', 'active': True, 'kind': 'grant', 'funder': 'Skills Development Trust', 'restricted': True, 'award': 50000, 'start': '2026-09-01', 'end': '2027-08-31'},
+                            {'id': 'DV4', 'code': 'GEN', 'name': 'General programmes and administration', 'active': True, 'kind': 'programme', 'funder': '', 'restricted': False, 'award': 0, 'start': '', 'end': ''}],
               'whs': [], 'whDefault': '', 'mfg': {}})
 books['controls'].update({'sales': 'IS-E301', 'cos': 'IS-0205', 'purchases': 'IS-0299', 'inventory': 'BS-STG', 'debtors': 'BS-RCG', 'creditors': 'BS-PAG', 'salaries': 'IS-0405', 'employerCosts': 'IS-0415', 'vat': 'BS-1700'})
 books['numbering'] = {k: {'prefix': v['prefix'], 'next': seqn.get(k, 0) + 1} for k, v in src['books']['numbering'].items()}
