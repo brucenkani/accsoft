@@ -383,6 +383,59 @@ if(ED.id==='npo'){
   { const _mg=menuModel; menuModel=function(){ const M=_mg.apply(this,arguments); try{ if(S&&S.books&&S.books.enabled&&!M.some(g=>g.id==='edfunds')){ const g={id:'edfunds',label:'Grants & funds',link:'funds'}; const i=M.findIndex(x=>x.id==='edcust'); if(i>=0) M.splice(i,0,g); else M.push(g); } }catch(e){} return M; }; }
 }
 
+if(ED.id==='npo'){
+/* ===== Non-profit wording in the statements =====
+   Load AFTER the program's main script (and after npo-grants-and-funds.js), in the same global scope, once.
+   Needs these program functions: ET, S, afsSections, maDocHTML, entTaxPolicy.
+   For every non-profit kind of organisation (ET().nonprofit: non-profit company, non-profit organisation, body corporate, school) the
+   financial statements say "income and expenditure" and "surplus or deficit" where a business says "profit or loss":
+   - the statement is titled "Statement of income and expenditure"; its subtotals are "Operating surplus / (deficit)" and so on;
+   - "Gross profit" is left out when there is no cost of sales (it only repeated the income line);
+   - an organisation that is not a taxpayer, with no tax in its books, has no "Income taxes" heading, no "before tax" subtotal and no
+     tax-rate reconciliation: the income tax note gives the tax position in one paragraph;
+   - an empty "Financing" category is left out with the subtotal before it, which only repeated the surplus for the year;
+   - notes, policies, the committee's report and the accountant's or auditor's report use the same words.
+   The figures are not touched: only words, and rows that repeated another row. The on-screen statements, the PDF, the printout, the
+   report pack and the Word file all come from afsSections, so they all agree. The management accounts pack gets the same words. */
+{
+  const on=()=>{ try{ return !!(S&&S.company&&ET().nonprofit); }catch(e){ return false; } };
+  const cap=(from,to)=>/^[A-Z]/.test(from)?to.charAt(0).toUpperCase()+to.slice(1):to;
+  /* labels that stand alone in a table cell or a heading */
+  const CELL={'Operating profit':'Operating surplus / (deficit)','Gross profit':'Gross surplus','Profit before financing and income taxes':'Surplus / (deficit) before financing and income taxes','Profit before tax':'Surplus / (deficit) before tax',
+    'Net profit':'Net surplus / (deficit)','Net profit / (loss)':'Net surplus / (deficit)','Profit or loss':'Income and expenditure','Revenue':'Income','Net profit margin':'Net surplus margin','Gross profit margin':'Gross surplus margin','Operating profit margin':'Operating surplus margin'};
+  /* running text, in this order */
+  const PROSE=[[/statements? of profit or loss/gi,m=>cap(m,/^statements/i.test(m)?'statements of income and expenditure':'statement of income and expenditure')],
+    [/main business activit(y|ies)/gi,m=>cap(m,/ies$/i.test(m)?'main objectives':'main objective')],[/operating profit/gi,m=>cap(m,'operating surplus or deficit')],[/gross profit/gi,m=>cap(m,'gross surplus')],[/profit before tax/gi,m=>cap(m,'surplus or deficit before tax')],
+    [/profits? or loss(es)?/gi,m=>cap(m,'surplus or deficit')],[/profit \/ \(loss\)/gi,m=>cap(m,'surplus / (deficit)')],[/profit or equity/gi,m=>cap(m,'surplus or funds')],
+    [/(?<![-\w])(?<!taxable )(?<!for )profits?(?![-\w])/gi,m=>cap(m,'surplus')]];
+  const words=(t,E)=>{ if(!t||!/profit|company|revenue|business activit/i.test(t)) return t; const k=t.trim(); if(CELL[k]) return t.replace(k,CELL[k]);
+    const nm=S.company&&S.company.name?String(S.company.name):''; const parts=nm&&t.includes(nm)?t.split(nm):[t];   // the organisation's own name is never reworded
+    return parts.map(p=>{ PROSE.forEach(([re,f])=>{ p=p.replace(re,f); }); if(E.word&&E.word!=='company') p=p.replace(/\b([Tt])he company\b/g,(m,a)=>a+'he '+E.word).replace(/^(\d+\.\s*)?Revenue$/,'$1Income'); return p; }).join(nm); };
+  const walk=(n,E)=>{ for(let c=n.firstChild;c;c=c.nextSibling){ if(c.nodeType===3){ const v=words(c.nodeValue,E); if(v!==c.nodeValue) c.nodeValue=v; } else if(c.nodeType===1&&!/^(STYLE|SCRIPT)$/.test(c.nodeName)) walk(c,E); } };
+  const label=tr=>{ const td=tr&&tr.querySelector('td.lb'); return td?td.textContent.trim():''; };
+  const isLine=tr=>!!tr&&/\bline\b/.test(tr.className);
+  /* the statement of income and expenditure: take out rows that only repeat another row */
+  const trimPL=(root,E)=>{ const tb=root.querySelector('#afs-pl table.fs tbody'); if(!tb) return; const rows=()=>[...tb.children]; const find=l=>rows().find(r=>label(r)===l);
+    const gp=find('Gross profit'); if(gp&&!find('Cost of sales')) gp.remove();
+    const untaxed=E.taxStatus&&E.taxStatus!=='taxable'&&!rows().some(r=>isLine(r)&&/tax/i.test(label(r)));
+    const emptyCat=name=>{ const R=rows(); const i=R.findIndex(r=>/\bcatrow\b/.test(r.className)&&new RegExp('^'+name,'i').test(label(r))); if(i<0) return null; let j=i+1; while(j<R.length&&/\bsp\b/.test(R[j].className)) j++; return isLine(R[j])?null:R[i]; };
+    if(untaxed){ const c=emptyCat('Income taxes'); if(c){ c.remove(); const pbt=find('Profit before tax'); if(pbt) pbt.remove(); const t=find('Profit before financing and income taxes'); if(t) t.querySelector('td.lb').textContent='Surplus / (deficit) before financing';
+        const f=emptyCat('Financing'); if(f){ f.remove(); const b=find('Surplus / (deficit) before financing'); if(b) b.remove(); } } } };
+  /* the income tax note of an organisation that is not a taxpayer and has no tax in its books */
+  const taxNote=(root,E)=>{ const n=root.querySelector('#note-tax'); if(!n||!E.taxStatus||E.taxStatus==='taxable') return; const nums=[...n.querySelectorAll('td.v')].map(td=>td.textContent.replace(/[^0-9]/g,''));
+    const cur=[...n.querySelectorAll('tr')].filter(r=>/^(Current tax|Deferred tax)$/.test(label(r)||((r.cells[0]||{}).textContent||'').trim())); if(cur.some(r=>/[1-9]/.test(r.textContent.replace(/^[^0-9]*/,'')))) return;
+    const txt=(typeof entTaxPolicy==='function'&&entTaxPolicy())||`The ${E.word} is not liable for income tax. No provision for income tax has been made.`;
+    const hd=n.querySelector('.notehd'); const h3=hd&&hd.querySelector('h3'); if(h3) h3.textContent='Income tax'; [...n.children].forEach(c=>{ if(c!==hd) c.remove(); }); const p=n.ownerDocument.createElement('p'); p.textContent=txt; n.appendChild(p); };
+  const fixHTML=(html,E)=>{ try{ const d=new DOMParser().parseFromString('<div id="npw">'+html+'</div>','text/html'); const x=d.getElementById('npw'); trimPL(x,E); taxNote(x,E); walk(x,E); return x.innerHTML.replace(/The following person was (members|trustees|directors|office bearers|governors)\b/g,'The following persons were $1'); }catch(e){ return html; } };
+  { const _s=afsSections; afsSections=function(){ const r=_s.apply(this,arguments); if(!on()||!r||!r.out) return r; const E=ET();
+      return Object.assign({},r,{out:r.out.map(s=>Object.assign({},s,{html:fixHTML(s.html,E),toc:words(s.toc,E),title:s.title?words(s.title,E):s.title})),
+        notes:(r.notes||[]).map(n=>Object.assign({},n,{title:n.key==='tax'&&E.taxStatus&&E.taxStatus!=='taxable'?'Income tax':words(n.title,E)}))}); }; }
+  if(typeof maDocHTML==='function'){ const _m=maDocHTML; maDocHTML=function(){ const h=_m.apply(this,arguments); if(!on()) return h; const E=ET();
+      try{ return h.split(/(<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>)/).map((p,i)=>i%2?p:p.replace(/>([^<>]+)</g,(m,t)=>'>'+words(t,E)+'<')).join(''); }catch(e){ return h; } }; }
+}
+
+}
+
 /* ===== Desktop: a once-off licence, no account =====
    The buyer sets up a sign-in that exists only on their computer and enters the licence key from the purchase once.
    The key is exchanged for a licence made for this computer; after that the tool never needs the store again. */
