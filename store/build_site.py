@@ -703,7 +703,7 @@ def seo_for(n):
     return None
 def jsonld(n, url, title=''):
     import json as J
-    org = {'@type': 'Organization', '@id': ST['url'] + '/#org', 'name': ST['name'], 'url': ST['url'], 'logo': ST['url'] + '/favicon.svg', 'email': ST['email'], 'parentOrganization': {'@type': 'Organization', 'name': ST['owner']}}
+    org = {'@type': 'Organization', '@id': ST['url'] + '/#org', 'name': ST['name'], 'url': ST['url'], 'logo': ST['url'] + '/logo.png', 'image': ST['url'] + '/og.png', 'description': 'Offline accounting software for Windows that you can own or rent from $7 a month, with a system made for each type of business: general business, trading, production, projects, services, professional practices and non-profits.', 'contactPoint': {'@type': 'ContactPoint', 'contactType': 'customer support', 'email': ST['email']}, 'email': ST['email'], 'parentOrganization': {'@type': 'Organization', 'name': ST['owner']}}
     out = []
     if n == 'index.html':
         out += [dict(org, **{'@context': 'https://schema.org'}), {'@context': 'https://schema.org', '@type': 'WebSite', 'name': ST['name'], 'url': ST['url'] + '/', 'publisher': {'@id': ST['url'] + '/#org'}}]
@@ -783,6 +783,7 @@ def main(out, shots=None):
             if os.path.exists(f): Image.open(f).convert('RGB').save(os.path.join(out, 'shots', p['id'] + '.jpg'), quality=82, optimize=True)
         if os.path.exists(os.path.join(shots, 'hero_dash.png')): Image.open(os.path.join(shots, 'hero_dash.png')).convert('RGB').save(os.path.join(out, 'shots', 'hero.jpg'), quality=82, optimize=True)
     shutil.copy(os.path.join(HERE, 'web', 'og.png'), out) if os.path.exists(os.path.join(HERE, 'web', 'og.png')) else None
+    shutil.copy(os.path.join(HERE, 'web', 'logo.png'), out) if os.path.exists(os.path.join(HERE, 'web', 'logo.png')) else None
     open(os.path.join(out, 'favicon.svg'), 'w').write(LOGO.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ', 1).replace(' aria-hidden="true"', ''))
     seen = []; [seen.append(u) for u in PAGES if u not in seen]
     open(os.path.join(out, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc><lastmod>{__import__("datetime").date.today().isoformat()}</lastmod></url>\n' for u in seen) + '</urlset>\n')
