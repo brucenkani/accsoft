@@ -129,8 +129,8 @@ PRODUCTS = [
          {'label': 'Tasks', 'link': 'tasks'},
          {'label': 'Reports', 'cols': [{'h': 'Fee reports', 'items': ['reports.aged-debtors', 'reports.salescust', 'reports']}]}],
    reports=['aged-debtors', 'salescust'], quick=[['inv.new', 'New invoice'], ['tasks', 'Tasks']], also=['quote', 'inv', 'crn', 'rcp', 'customers', 'items', 'banks'], demo=False),
- P('erp', 'All-in-One ERP', 'Everything, on one ledger.', 'Every tool in the store working together on one set of books: sales, purchases, banking, stock, manufacturing, payroll, assets, tax, financial statements and more.',
-   ['Every tool in the store', 'One ledger, one company file', 'Opens files from any single tool', 'Offline, or shared on your office network'], 'Businesses that want it all', 5, 14900, 'book', [], available=True),
+ P('erp', 'All-in-One ERP', 'Everything, on one ledger.', 'Every tool in the store working together on one set of books: sales, purchases, banking, stock, manufacturing, payroll, assets, tax, financial statements and more. Healthcare, Trust accounting, Hotels, Schools and Non-profit screens switch on per company.',
+   ['Every tool in the store, specialist modules included', 'One ledger, one company file', 'Opens files from any single tool', 'Offline, or shared on your office network'], 'Businesses that want it all', 5, 14900, 'book', [], available=True),
  # One program that holds whichever tools and add-ons the buyer picked in the builder: the licence lists the modules.
  P('suite', 'Accounting Software Suite', 'Your own system, from the tools you choose.', 'Pick the tools and add-ons you want and get them as one program on one set of books. Add more whenever you need them.',
    ['Only the tools you choose', 'One program, one ledger, one company file', 'Add more tools later without reinstalling', 'Offline, or shared on your office network'], 'Businesses that want their own mix', 5, 0, 'book', [], demo=False, available=True),

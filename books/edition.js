@@ -358,13 +358,16 @@ try{ if((ED.id==='npo'||OWNS)&&ED.sample&&typeof _demoFresh==='function'&&typeof
 /* ===== Non-profit: grants and transfers between funds =====
    A grant (or programme) is a division of the books: documents and bank lines carry it, so what each grant received and spent comes straight from the ledger.
    A transfer between restricted and accumulated funds is a journal marked as a fund transfer; the statement of changes in funds shows it as its own line. */
-if(ED.id==='npo'){
+if(ED.id==='npo'||FULL){
+  /* In the Non-profit system the grants and funds layer is always on. In the All-in-One ERP it is on for a company whose type is a non-profit, or that has switched it on (Specialist modules). */
+  const NPO_ON=()=>ED.id==='npo'||!!(window.AFS_VERT&&window.AFS_VERT.on('npo'));
+  const _de0=ACTS['div-edit'], _ds0=ACTS['div-save'];
   const INC=new Set(['revenue','opinc','invinc']);
   const roleOfAcc=a=>{ const c=S.classes.find(x=>x.code===a.cls); return c?c.role:''; };
   const fundAcc=S0=>{ const f=r=>{ const cs=new Set((S0.classes||[]).filter(c=>c.role===r).map(c=>c.code)); return ((S0.accounts||[]).find(a=>cs.has(a.cls))||{}).acc; }; return {restricted:f('sharecap'),accumulated:f('re')}; };
   const kindName=d=>d.kind==='grant'?(d.restricted?'Restricted grant':'Unrestricted grant'):'Programme';
   /* ---- grant fields on a division ---- */
-  ACTS['div-edit']=a=>{ const d=bkDivs(S).find(x=>x.id===a.dataset.id)||{id:'',code:'',name:'',active:true,kind:a.dataset.kind||'grant',restricted:true};
+  const npoDivEdit=a=>{ const d=bkDivs(S).find(x=>x.id===a.dataset.id)||{id:'',code:'',name:'',active:true,kind:a.dataset.kind||'grant',restricted:true};
     modal(d.id?'Grant or programme '+esc(d.code):'New grant or programme',`<form class="form" id="dv-f" novalidate>
       <div class="field"><label for="dv-code">Code</label><input class="inp" id="dv-code" name="code" value="${esc(d.code)}" placeholder="e.g. FOOD"></div>
       <div class="field wide"><label for="dv-name">Name</label><input class="inp" id="dv-name" name="name" value="${esc(d.name)}" placeholder="e.g. Food relief"></div>
@@ -376,7 +379,7 @@ if(ED.id==='npo'){
       <label class="chk"><input type="checkbox" name="restricted" ${d.restricted!==false?'checked':''}> Restricted: the money may only be used for the purpose the funder set</label>
       <label class="chk"><input type="checkbox" name="active" ${d.active!==false?'checked':''}> Active (a finished grant keeps its history but is not offered on new documents)</label></form>`,
       `<button class="btn" data-act="close-modal">Cancel</button><button class="btn pri" data-act="div-save" data-id="${esc(d.id)}">Save</button>`); };
-  ACTS['div-save']=a=>{ const D=bkDivs(S); const f=$('#dv-f'); const v=Object.fromEntries(new FormData(f)); const code=String(v.code||'').trim().toUpperCase(), name=String(v.name||'').trim();
+  const npoDivSave=a=>{ const D=bkDivs(S); const f=$('#dv-f'); const v=Object.fromEntries(new FormData(f)); const code=String(v.code||'').trim().toUpperCase(), name=String(v.name||'').trim();
     if(!code||!name) return formErr(f,'Enter a code and a name.'); if(D.some(x=>x.code===code&&x.id!==a.dataset.id)) return formErr(f,'Another grant or programme has that code.');
     const award=Math.round((parseFloat(String(v.award||'0').replace(/[^0-9.\-]/g,''))||0)*100)/100; if(award<0) return formErr(f,'The amount awarded cannot be negative.'); if(v.start&&v.end&&v.end<v.start) return formErr(f,'The end date is before the start date.');
     let d=D.find(x=>x.id===a.dataset.id); if(!d){ d={id:bkNewId('DV')}; D.push(d); }
@@ -427,11 +430,13 @@ if(ED.id==='npo'){
       const so=m.soce; if(so&&so.cols){ const iR=so.cols.indexOf('Share capital'), iA=so.cols.indexOf('Retained earnings'); const last=so.rows.map((x,k)=>/^Balance at/.test(x.label)?k:-1).filter(k=>k>=0).pop();
         if(iR>=0&&iA>=0&&last>0){ const v=new Array(so.cols.length).fill(0); v[iR]=T; v[iA]=-T; so.rows.splice(last,0,{t:'line',label:'Transfers between funds',v}); const b=so.rows[last+1]; b.v[iR]+=T; b.v[iA]-=T; } }
       return m; }; }
+  ACTS['div-edit']=function(a){ return NPO_ON()||!_de0?npoDivEdit.apply(this,arguments):_de0.apply(this,arguments); };
+  ACTS['div-save']=function(a){ return NPO_ON()||!_ds0?npoDivSave.apply(this,arguments):_ds0.apply(this,arguments); };
   /* ---- menu ---- */
-  { const _mg=menuModel; menuModel=function(){ const M=_mg.apply(this,arguments); try{ if(S&&S.books&&S.books.enabled&&!M.some(g=>g.id==='edfunds')){ const g={id:'edfunds',label:'Grants & funds',link:'funds'}; const i=M.findIndex(x=>x.id==='edcust'); if(i>=0) M.splice(i,0,g); else M.push(g); } }catch(e){} return M; }; }
+  { const _mg=menuModel; menuModel=function(){ const M=_mg.apply(this,arguments); try{ if(NPO_ON()&&S&&S.books&&S.books.enabled&&!M.some(g=>g.id==='edfunds')){ const g={id:'edfunds',label:'Grants & funds',link:'funds'}; const i=M.findIndex(x=>x.id==='edcust'); if(i>=0) M.splice(i,0,g); else M.push(g); } }catch(e){} return M; }; }
 }
 
-if(ED.id==='npo'){
+if(ED.id==='npo'||FULL){
 /* ===== Non-profit wording in the statements =====
    Load AFTER the program's main script (and after npo-grants-and-funds.js), in the same global scope, once.
    Needs these program functions: ET, S, afsSections, maDocHTML, entTaxPolicy.

@@ -7,7 +7,9 @@
    Patients and payers ARE customers of the books, so invoices, receipts, statements, ageing and the report builder work on them as usual;
    the clinic data (S.books.clinic) sits beside them. */
 (function(){
-const ED=window.AFS_EDITION; if(!ED||ED.id!=='clinic') return;
+const ED=window.AFS_EDITION; const VID='clinic'; if(!ED||(ED.id!==VID&&ED.id!=='erp')) return;
+/* In the clinic system this layer is always on. In the All-in-One ERP it is on for a company that has switched it on (Specialist modules), and off everywhere else. */
+const ON=()=>ED.id===VID||!!(window.AFS_VERT&&window.AFS_VERT.on(VID));
 
 /* ---------- data ---------- */
 const DEF={payer:'Medical aid or insurer',payers:'Medical aids and insurers',prac:'Practitioner',pracs:'Practitioners',reg:'Registration number',dxl:'Diagnosis',defPct:80,expiryDays:90,basis:'collected',shareAcc:'',woAcc:'',bank:'',seq:{vis:0,clm:0,stm:0}};
@@ -386,9 +388,9 @@ ACTS['bt-wo']=a=>{ const C=CL(), B=BKS(); const b=byId(C.batches,a.dataset.id); 
    Reports
    ===================================================================================================================== */
 const REP={from:'',to:''}; const repRange=()=>{ if(!REP.to) REP.to=today(); if(!REP.from) REP.from=monthStart(today()); return REP; };
-const repBar=()=>{ const r=repRange(); return `<div class="card" style="margin-bottom:14px"><div class="bd form" style="padding:12px 22px;display:flex;gap:12px;align-items:end;flex-wrap:wrap"><div class="field"><label for="rp-f">From</label><input class="inp" type="date" id="rp-f" value="${esc(r.from)}"></div><div class="field"><label for="rp-t">To</label><input class="inp" type="date" id="rp-t" value="${esc(r.to)}"></div><button class="btn" data-act="rp-today">Today</button><button class="btn" data-act="rp-month">This month</button></div></div>`; };
+const repBar=()=>{ const r=repRange(); return `<div class="card" style="margin-bottom:14px"><div class="bd form" style="padding:12px 22px;display:flex;gap:12px;align-items:end;flex-wrap:wrap"><div class="field"><label for="rp-f">From</label><input class="inp" type="date" id="rp-f" value="${esc(r.from)}"></div><div class="field"><label for="rp-t">To</label><input class="inp" type="date" id="rp-t" value="${esc(r.to)}"></div><button class="btn" data-act="rp-today">Today</button><button class="btn" data-act="cl-rp-month">This month</button></div></div>`; };
 document.addEventListener('change',e=>{ const el=e.target; if(el&&(el.id==='rp-f'||el.id==='rp-t')){ if(el.id==='rp-f') REP.from=el.value; else REP.to=el.value; rerender(); } });
-ACTS['rp-today']=()=>{ REP.from=today(); REP.to=today(); rerender(); }; ACTS['rp-month']=()=>{ REP.from=monthStart(today()); REP.to=today(); rerender(); };
+ACTS['rp-today']=()=>{ REP.from=today(); REP.to=today(); rerender(); }; ACTS['cl-rp-month']=()=>{ REP.from=monthStart(today()); REP.to=today(); rerender(); };
 const tbl=(heads,rows,foot)=>`<div class="tblwrap"><table class="grid"><thead><tr>${heads.map(h=>`<th class="${h[1]?'n':''}">${esc(h[0])}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td colspan="${heads.length}" class="muted">Nothing in this period.</td></tr>`}${foot||''}</tbody></table></div>`;
 PAGES['clinic-takings']=main=>{ const r=repRange(), C=CL(), W=CFG(); resetOpen();
   const vs=C.visits.filter(v=>v.status==='billed'&&v.date>=r.from&&v.date<=r.to); const payerIds=new Set(C.payers.map(p=>p.id)); let billedP=0,billedY=0; vs.forEach(v=>billedDocs(v).forEach(d=>{ const g=bkDocTotals(BKS(),d).gross; if(payerIds.has(d.cust)) billedY+=g; else billedP+=g; }));
@@ -416,10 +418,10 @@ const strip=()=>{ if(!needBooks()) return ''; const C=CL(), W=CFG(); resetOpen()
   let owed=0,late=0; C.claims.filter(c=>!c.void).forEach(c=>{ const o=claimOpen(c); owed+=o; if(o>0.004&&diffDays(t,c.date)>30) late+=o; }); const rej=C.claims.filter(c=>!c.void&&claimRejected(c)>0.004).length; const bs=C.batches.filter(b=>['expired','soon'].includes(bState(b))); const pa=openByContact('c'); const owing=C.patients.filter(p=>(pa[p.id]||0)>0.004).length;
   const tile=(h,big,small,cls)=>`<a class="ed-tile" href="#${h}" style="text-decoration:none"><span class="ed-tt"><b style="font-size:1.4em"${cls?` class="${cls}"`:''}>${big}</b><small>${esc(small)}</small></span></a>`;
   return `<div class="ed-tiles" style="margin:0 0 18px">${tile('clinic-appts',ap.length,'appointments today'+(wait?', '+wait+' waiting':''))}${tile('clinic-visits',unb,'visits not yet billed',unb?'neg':'')}${tile('clinic-claims',fmtM(owed),'owed on claims'+(late>0?', '+fmtM(late)+' over 30 days':''))}${tile('clinic-claims',rej,'refused claims to decide',rej?'neg':'')}${tile('clinic-batches',bs.length,'medicine batches expired or expiring',bs.length?'neg':'')}${tile('clinic-patients',owing,'patients owe the clinic')}</div>`; };
-if(typeof PAGES!=='undefined'&&PAGES.dash){ const _d=PAGES.dash; PAGES.dash=function(main){ const r=_d.apply(this,arguments); try{ const h=strip(); if(h){ const first=main.querySelector('.ed-wel,.page-head,h1'); const host=document.createElement('div'); host.innerHTML=h; const anchor=main.firstElementChild; if(anchor) anchor.after(host); else main.appendChild(host); } }catch(e){ console.error(e); } return r; }; }
+if(typeof PAGES!=='undefined'&&PAGES.dash){ const _d=PAGES.dash; PAGES.dash=function(main){ const r=_d.apply(this,arguments); try{ const h=ON()?strip():''; if(h){ const first=main.querySelector('.ed-wel,.page-head,h1'); const host=document.createElement('div'); host.innerHTML=h; const anchor=main.firstElementChild; if(anchor) anchor.after(host); else main.appendChild(host); } }catch(e){ console.error(e); } return r; }; }
 
 /* ---------- menu, access and the report builder ---------- */
-{ const _mg=menuModel; menuModel=function(){ const M=_mg.apply(this,arguments); try{ if(S&&S.books&&S.books.enabled&&!M.some(g=>g.id==='clfront')){ const W=CFG(); const g=[
+{ const _mg=menuModel; menuModel=function(){ const M=_mg.apply(this,arguments); try{ if(ON()&&S&&S.books&&S.books.enabled&&!M.some(g=>g.id==='clfront')){ const W=CFG(); const g=[
     {id:'clfront',label:'Front desk',cols:[{h:'Patients and visits',items:[['clinic-appts','Appointments','Bookings, arrivals and the day list','doc'],['clinic-patients','Patients','The register and what each owes','users'],['clinic-visits','Visits and billing','Record a visit and bill it','receipt']]}]},
     {id:'clclaims',label:'Claims',cols:[{h:'Money from '+W.payers.toLowerCase(),items:[['clinic-claims','Claims','Sent, paid and refused','check'],['clinic-payers',W.payers,'Who you claim from','bank']]}]},
     {id:'clclinic',label:'Clinic',cols:[{h:'Your clinic',items:[['clinic-practitioners',W.pracs,'Who sees patients and their fee shares','person'],['clinic-batches','Medicine batches','Expiry and first-expired-first-out','box'],['clinic-codes','Code lists','Your diagnosis and procedure codes','book'],['clinic-settings','Clinic settings','Your words, defaults and accounts','gear']]}]},

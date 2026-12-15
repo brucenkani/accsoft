@@ -7,8 +7,8 @@
   var STOP = {}; ('a an the my our your for i we you of to in on at and or is are am do does did need want run own have has with using use ' +
     'accounting software system app program package solution business company small new get looking find help ' +
     'that this it its as by from be can will would like some any all').split(' ').forEach(function (w) { STOP[w] = 1; });
-  // the systems the All-in-One covers; Healthcare and Non-profit have screens of their own that it does not
-  var ERP_COVERS = { trading: 1, production: 1, projects: 1, services: 1, practices: 1, group: 1 };
+  // the systems the All-in-One covers: every one of them (the specialist ones are switched on per company under Specialist modules)
+  var ERP_COVERS = { trading: 1, production: 1, projects: 1, services: 1, clinic: 1, trust: 1, hotel: 1, school: 1, npo: 1, practices: 1, group: 1 };
   var FITRANK = { full: 0, good: 1, partial: 2 };
 
   function norm(s) {

@@ -58,7 +58,7 @@
    }
   },
   "promo": {
-   "pct": 90,
+   "pct": 89,
    "name": "Launch promotion"
   },
   "typeDiscount": 30
@@ -1242,7 +1242,7 @@
    ],
    "audience": "Accountants and finance managers",
    "stage": 4,
-   "price": 7,
+   "price": 8,
    "icon": "book",
    "pages": [
     "home",
@@ -1810,9 +1810,9 @@
    "id": "erp",
    "name": "All-in-One ERP",
    "tagline": "Everything, on one ledger.",
-   "blurb": "Every tool in the store working together on one set of books: sales, purchases, banking, stock, manufacturing, payroll, assets, tax, financial statements and more.",
+   "blurb": "Every tool in the store working together on one set of books: sales, purchases, banking, stock, manufacturing, payroll, assets, tax, financial statements and more. Healthcare, Trust accounting, Hotels, Schools and Non-profit screens switch on per company.",
    "features": [
-    "Every tool in the store",
+    "Every tool in the store, specialist modules included",
     "One ledger, one company file",
     "Opens files from any single tool",
     "Offline, or shared on your office network"
@@ -3496,6 +3496,6 @@
   "group",
   "erp"
  ],
- "toolsTotal": 67,
+ "toolsTotal": 68,
  "toolsList": 199
 }

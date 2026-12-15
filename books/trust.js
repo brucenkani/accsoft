@@ -8,7 +8,9 @@
    Everything is generic: no country, law society, rule book or tax is built in. The words (client, matter, fee earner), the kinds of matter,
    the time unit, the rates, the taxes and the extra fields are all the firm's own, from Customise and Trust settings. */
 (function(){
-const ED=window.AFS_EDITION; if(!ED||ED.id!=='trust') return;
+const ED=window.AFS_EDITION; const VID='trust'; if(!ED||(ED.id!==VID&&ED.id!=='erp')) return;
+/* In the trust system this layer is always on. In the All-in-One ERP it is on for a company that has switched it on (Specialist modules), and off everywhere else. */
+const ON=()=>ED.id===VID||!!(window.AFS_VERT&&window.AFS_VERT.on(VID));
 
 /* ---------- data ---------- */
 const KINDS0='Conveyancing\nLitigation\nCommercial\nEstates and wills\nFamily\nOther';
@@ -277,9 +279,9 @@ ACTS['rc-save']=()=>{ const r=RC, C=CL(); const bank=glBank(r.date), owed=glOwed
    Reports
    ===================================================================================================================== */
 const REP={from:'',to:''}; const repRange=()=>{ if(!REP.to) REP.to=today(); if(!REP.from) REP.from=monthStart(today()); return REP; };
-const repBar=()=>{ const r=repRange(); return `<div class="card" style="margin-bottom:14px"><div class="bd form" style="padding:12px 22px;display:flex;gap:12px;align-items:end;flex-wrap:wrap"><div class="field"><label for="rp-f">From</label><input class="inp" type="date" id="rp-f" value="${esc(r.from)}"></div><div class="field"><label for="rp-t">To</label><input class="inp" type="date" id="rp-t" value="${esc(r.to)}"></div><button class="btn sm" data-act="rp-month">This month</button></div></div>`; };
+const repBar=()=>{ const r=repRange(); return `<div class="card" style="margin-bottom:14px"><div class="bd form" style="padding:12px 22px;display:flex;gap:12px;align-items:end;flex-wrap:wrap"><div class="field"><label for="rp-f">From</label><input class="inp" type="date" id="rp-f" value="${esc(r.from)}"></div><div class="field"><label for="rp-t">To</label><input class="inp" type="date" id="rp-t" value="${esc(r.to)}"></div><button class="btn sm" data-act="tr-rp-month">This month</button></div></div>`; };
 document.addEventListener('change',e=>{ const el=e.target; if(el&&(el.id==='rp-f'||el.id==='rp-t')&&/^trust-/.test(cur)){ if(el.id==='rp-f') REP.from=el.value; else REP.to=el.value; rerender(); } });
-ACTS['rp-month']=()=>{ REP.from=monthStart(today()); REP.to=today(); rerender(); };
+ACTS['tr-rp-month']=()=>{ REP.from=monthStart(today()); REP.to=today(); rerender(); };
 const tbl=(heads,rows,foot)=>`<div class="tblwrap"><table class="grid"><thead><tr>${heads.map(h=>`<th class="${h[1]?'n':''}">${esc(h[0])}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td colspan="${heads.length}" class="muted">Nothing to show.</td></tr>`}${foot||''}</tbody></table></div>`;
 const AS={d:''}; document.addEventListener('change',e=>{ const el=e.target; if(el&&el.id==='rp-as'&&/^trust-/.test(cur)){ AS.d=el.value; rerender(); } });
 PAGES['trust-balances']=main=>{ if(needSetup(main)) return; const W=W_(), c=CFG(); const d=AS.d||today(); const rows=CL().matters.map(m=>({m,bal:balOf(m.id,d),last:(entriesOf(m.id,d).sort((a,b)=>a.date<b.date?1:-1)[0]||{}).date||''})).filter(x=>Math.abs(x.bal)>0.004).sort((a,b)=>(cust(a.m.client)||{}).name.localeCompare((cust(b.m.client)||{}).name));
@@ -302,8 +304,8 @@ const strip=()=>{ if(!needBooks()||!setupOK()) return ''; const C=CL(), W=W_(); 
   const rc=C.recons.slice().sort((a,b)=>a.date<b.date?1:-1)[0]; const age=rc?diffDays(t,rc.date):null; const dorm=C.matters.filter(m=>{ const b=balOf(m.id); const l=lastMove(m.id); return b>0.004&&l&&diffDays(t,l)>C.cfg.dormant; }).length;
   const tile=(h,big,small,cls)=>`<a class="ed-tile" href="#${h}" style="text-decoration:none"><span class="ed-tt"><b style="font-size:1.4em"${cls?` class="${cls}"`:''}>${big}</b><small>${esc(small)}</small></span></a>`;
   return `<div class="ed-tiles" style="margin:0 0 18px">${tile('trust-balances',fmtM(held),'held in trust for clients')}${tile('trust-matters',open,W.ms.toLowerCase()+' open')}${tile('trust-work',fmtM(ub),'work not yet billed')}${tile('trust-fees',fmtM(owed),'fees still owed')}${tile('trust-recon',rc?(rc.ok?'Agreed':'Difference'):'None',rc?'last reconciled '+age+' days ago':'no reconciliation yet',(!rc||age>35||!rc.ok)?'neg':'')}${tile('trust-balances',dorm,'dormant balances',dorm?'neg':'')}</div>`; };
-if(typeof PAGES!=='undefined'&&PAGES.dash){ const _d=PAGES.dash; PAGES.dash=function(main){ const r=_d.apply(this,arguments); try{ const h=strip(); if(h){ const host=document.createElement('div'); host.innerHTML=h; const anchor=main.firstElementChild; if(anchor) anchor.after(host); else main.appendChild(host); } }catch(e){ console.error(e); } return r; }; }
-{ const _mg=menuModel; menuModel=function(){ const M=_mg.apply(this,arguments); try{ if(S&&S.books&&S.books.enabled&&!M.some(g=>g.id==='trmat')){ const W=W_(); const g=[
+if(typeof PAGES!=='undefined'&&PAGES.dash){ const _d=PAGES.dash; PAGES.dash=function(main){ const r=_d.apply(this,arguments); try{ const h=ON()?strip():''; if(h){ const host=document.createElement('div'); host.innerHTML=h; const anchor=main.firstElementChild; if(anchor) anchor.after(host); else main.appendChild(host); } }catch(e){ console.error(e); } return r; }; }
+{ const _mg=menuModel; menuModel=function(){ const M=_mg.apply(this,arguments); try{ if(ON()&&S&&S.books&&S.books.enabled&&!M.some(g=>g.id==='trmat')){ const W=W_(); const g=[
     {id:'trmat',label:W.ms,cols:[{h:W.ms+' and fees',items:[['trust-matters',W.ms,'Each piece of work and what is held for it','doc'],['trust-work','Time and costs','Record, then bill','receipt'],['trust-fees','Fee notes','Billed and still owed','check']]}]},
     {id:'trtrust',label:'Trust account',cols:[{h:'Client money',items:[['trust-ledger','Trust ledger','Every receipt, payment and fee transfer','bank'],['trust-recon','Reconciliation','Bank, books and clients agree','check'],['trust-balances','Client balances','What is held for each client','table']]}]},
     {id:'trfirm',label:'Firm',cols:[{h:'Your firm',items:[['trust-earners',W.fes,'Who records time and their rates','person'],['trust-settings','Trust settings','Your words, accounts and defaults','gear']]}]},

@@ -33,11 +33,11 @@ const eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) fail(m + 
 eq(A('trading', []).system, 'trading', 'one kind');
 eq(A('trading', ['production']).system, 'erp', 'two kinds the All-in-One covers');
 eq(A('services', ['trading', 'projects']).kind, 'erp', 'three kinds');
-eq([A('clinic', ['trading']).system, A('clinic', ['trading']).kind, A('clinic', ['trading']).extra], ['clinic', 'addkinds', ['trading']], 'clinic plus trading');
-eq([A('trading', ['clinic']).system, A('trading', ['clinic']).extra], ['clinic', ['trading']], 'trading plus clinic starts from clinic');
-eq([A('npo', ['services']).system, A('npo', ['services']).extra], ['npo', ['services']], 'non-profit plus services');
+eq([A('clinic', ['trading']).system, A('clinic', ['trading']).kind], ['erp', 'erp'], 'clinic plus trading goes to the All-in-One, which now carries the clinic screens');
+eq(A('trading', ['clinic']).system, 'erp', 'trading plus clinic goes to the All-in-One');
+eq(A('npo', ['services']).system, 'erp', 'non-profit plus services goes to the All-in-One');
 eq(A('trading', ['trading']).kind, 'one', 'an extra equal to the main one is ignored');
-eq(A('clinic', ['npo']).system, 'clinic', 'clinic and non-profit start from the main one');
+eq(A('clinic', ['npo']).system, 'erp', 'clinic and non-profit go to the All-in-One');
 
 console.log(n + ' types, ' + ASK.length + ' questions checked');
 console.log(bad ? 'FAILED: ' + bad : 'ALL OK'); process.exit(bad ? 1 : 0);

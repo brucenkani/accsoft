@@ -5,7 +5,9 @@
    the oldest fee first, and the list of who owes what. Parents ARE customers of the books, so invoices, receipts, statements and ageing work on them as usual.
    Everything is generic: no country, curriculum, grading or levy is built in. The words, the terms, the fees and the extra fields are the school's own. */
 (function(){
-const ED=window.AFS_EDITION; if(!ED||ED.id!=='school') return;
+const ED=window.AFS_EDITION; const VID='school'; if(!ED||(ED.id!==VID&&ED.id!=='erp')) return;
+/* In the school system this layer is always on. In the All-in-One ERP it is on for a company that has switched it on (Specialist modules), and off everywhere else. */
+const ON=()=>ED.id===VID||!!(window.AFS_VERT&&window.AFS_VERT.on(VID));
 
 /* ---------- data ---------- */
 const DEF={student:'Student',parent:'Parent or guardian',cls:'Class',term:'Term',tax:'',bank:'',feeAcc:'',sibling:0,dueDays:14,seq:{adm:0}};
@@ -144,8 +146,8 @@ PAGES['school-roll']=main=>{ const C=CL(), W=CFG(); const L=openList(); const o=
 const strip=()=>{ if(!needBooks()||!CL().students.length) return ''; const C=CL(), W=CFG(); const rows=payRows(); const owed=r2(rows.reduce((t,r)=>t+r.owed,0)); const late=rows.filter(r=>r.late>0).length; const ms=monthStart(today()); const nw=C.students.filter(s=>s.status!=='left'&&(s.joined||'')>=ms).length;
   const tile=(h,big,small,cls)=>`<a class="ed-tile" href="#${h}" style="text-decoration:none"><span class="ed-tt"><b style="font-size:1.4em"${cls?` class="${cls}"`:''}>${big}</b><small>${esc(small)}</small></span></a>`;
   return `<div class="ed-tiles" style="margin:0 0 18px">${tile('school-students',live().length,W.student.toLowerCase()+'s enrolled')}${tile('school-students',nw,'joined this month')}${tile('school-owed',fmtM(owed),'fees owed')}${tile('school-owed',late,W.parent.toLowerCase()+'s overdue',late?'neg':'')}${tile('school-bill','Bill','a '+W.term.toLowerCase())}</div>`; };
-if(typeof PAGES!=='undefined'&&PAGES.dash){ const _d=PAGES.dash; PAGES.dash=function(main){ const r=_d.apply(this,arguments); try{ const h=strip(); if(h){ const host=document.createElement('div'); host.innerHTML=h; const anchor=main.firstElementChild; if(anchor) anchor.after(host); else main.appendChild(host); } }catch(e){ console.error(e); } return r; }; }
-{ const _mg=menuModel; menuModel=function(){ const M=_mg.apply(this,arguments); try{ if(S&&S.books&&S.books.enabled&&!M.some(g=>g.id==='scpeople')){ const W=CFG(); const g=[
+if(typeof PAGES!=='undefined'&&PAGES.dash){ const _d=PAGES.dash; PAGES.dash=function(main){ const r=_d.apply(this,arguments); try{ const h=ON()?strip():''; if(h){ const host=document.createElement('div'); host.innerHTML=h; const anchor=main.firstElementChild; if(anchor) anchor.after(host); else main.appendChild(host); } }catch(e){ console.error(e); } return r; }; }
+{ const _mg=menuModel; menuModel=function(){ const M=_mg.apply(this,arguments); try{ if(ON()&&S&&S.books&&S.books.enabled&&!M.some(g=>g.id==='scpeople')){ const W=CFG(); const g=[
     {id:'scpeople',label:W.student+'s',cols:[{h:'People',items:[['school-students',W.student+'s','Enrol and look after records','user'],['school-classes',W.cls+'es and fees','Classes and the fee schedule','box'],['school-terms',W.term+'s','The periods you bill for','doc']]}]},
     {id:'scfees',label:'School fees',cols:[{h:'Fees',items:[['school-bill','Bill a '+W.term.toLowerCase(),'One invoice for each parent','receipt'],['school-owed','Fees owed','Who owes, oldest first','table'],['school-settings','School settings','Words, tax, accounts, discounts','gear']]}]},
     {id:'screps',label:'School reports',cols:[{h:'Reports',items:[['school-roll','Roll and collection','Students by class; fees paid by term','chart']]}]}];
