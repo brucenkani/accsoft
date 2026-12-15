@@ -30,11 +30,14 @@ function price_overrides(): array {
 }
 /* the prices the pages show and the order service charges: the built ones, or the ones an admin set */
 function live_prices(): array {
-    $c = catalog(); $o = []; 
-    foreach ($c['products'] ?? [] as $p) { if (empty($p['sold']) || $p['id'] === 'suite') continue; $o[$p['id']] = ['price' => (int)$p['price'], 'list' => (int)($p['id'] === 'erp' && !isset(price_overrides()['products']['erp']) ? ($c['toolsList'] ?? $p['list']) : $p['list'])]; }
+    $c = catalog(); $o = []; $pc = [];
+    foreach ($c['products'] ?? [] as $p) { if (empty($p['sold']) || $p['id'] === 'suite') continue; $lst = (int)($p['id'] === 'erp' && !isset(price_overrides()['products']['erp']) ? ($c['toolsList'] ?? $p['list']) : $p['list']); $o[$p['id']] = ['price' => (int)$p['price'], 'list' => $lst]; if ($lst > (int)$p['price']) $pc[] = (int)floor(($lst - (int)$p['price']) * 100 / $lst); }
     $r = $c['store']['rent'] ?? ['price' => 7, 'list' => 15];
     $ov = price_overrides();
-    return ['symbol' => (string)($c['store']['symbol'] ?? '$'), 'products' => $o, 'rent' => ['price' => (int)$r['price'], 'list' => (int)$r['list']], 'promo' => array_key_exists('promo', $ov) ? (string)$ov['promo'] : null];
+    /* the offer bar: the name is the admin's; the percentage is never typed, it is worked out from the original price and the price now of each system */
+    $name = isset($ov['offer']['name']) ? (string)$ov['offer']['name'] : (string)($c['store']['promo']['name'] ?? 'Offer'); $on = !isset($ov['offer']['on']) || !empty($ov['offer']['on']);
+    $text = ''; if ($on && $pc) { $lo = min($pc); $hi = max($pc); $text = ($lo === $hi && count($pc) === count($o)) ? $hi . '% off every product.' : 'Up to ' . $hi . '% off.'; }
+    return ['symbol' => (string)($c['store']['symbol'] ?? '$'), 'products' => $o, 'rent' => ['price' => (int)$r['price'], 'list' => (int)$r['list']], 'promo' => $text === '' ? '' : trim($name . ' ' . $text), 'offer' => ['name' => $name, 'on' => $on, 'text' => $text], 'pcts' => $pc];
 }
 function product(string $id): ?array { foreach (catalog()['products'] ?? [] as $p) if ($p['id'] === $id) return $p; foreach (catalog()['types'] ?? [] as $p) if ($p['id'] === $id) return $p; return null; }
 function db(): PDO {

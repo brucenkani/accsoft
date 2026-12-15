@@ -17,9 +17,9 @@ ref = lambda p: CAT['toolsList'] if BUNDLE(p) else p['list']
 # Every price on a page is wrapped in a tag that names it (data-pr), so prices.js can swap in the figures an admin sets under Products.
 # What is written here is only what shows until those figures arrive, and if they never do.
 pnow = lambda p: f'<span data-pr="{p["id"]}:now">{money(p["price"])}</span>'
-_sale = lambda p: ref(p) > p['price'] and bool(PROMO or BUNDLE(p))
+_sale = lambda p: ref(p) > p['price']
 was = lambda p: f'<s data-pr="{p["id"]}:list"{"" if _sale(p) else " hidden"}>{money(ref(p))}</s>'
-off = lambda p: f'<em class="off" data-pr="{p["id"]}:off"{"" if _sale(p) else " hidden"}>' + (f'Save {money(ref(p) - p["price"])}' if BUNDLE(p) else f'{(PROMO or {"pct": 0})["pct"]}% off') + '</em>'
+off = lambda p: f'<em class="off" data-pr="{p["id"]}:off"{"" if _sale(p) else " hidden"}>' + f'{(ref(p) - p["price"]) * 100 // max(1, ref(p))}% off' + '</em>'
 FONTS = ''   # fonts are served from the site itself (web/fonts, @font-face in style.css): nothing is fetched from a font host
 LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="#0F3D33"/><path d="M9 8v16M9 12h14M9 16h14M9 20h14" stroke="#E6F1E8" stroke-width="1.6" stroke-linecap="round"/><path d="M13 8v16" stroke="#F0766B" stroke-width="1.6" stroke-linecap="round"/></svg>'
 
@@ -43,7 +43,7 @@ DESIGN = set()  # products with a designer screenshot (filled in main)
 icon = lambda k: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC.get(k, IC['doc']) + '</svg>'
 
 def page(title, desc, body, root='', script='', here=''):
-    PBAR = f'<a class="pbar" data-pr="promo" href="{root}shop.html"><b>{e(PROMO["name"])}</b> {PROMO["pct"]}% off every product.</a>' if PROMO else ''
+    PBAR = f'<a class="pbar" data-pr="promo" href="{root}shop.html"{"" if PROMO else " hidden"}><b>{e((PROMO or {"name": "Offer"})["name"])}</b> {(PROMO or {"pct": 0})["pct"]}% off every product.</a>'
     nav = lambda k, href, label: f'<a href="{root}{href}"{" aria-current=\"page\"" if here == k else ""}>{label}</a>'
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -585,13 +585,13 @@ fetch((C.api||'/api/')+'prices.php',{cache:'no-store'}).then(function(r){return 
   Array.prototype.forEach.call(document.querySelectorAll('[data-pr]'),function(el){
     var k=el.getAttribute('data-pr'), a=k.split(':'), pr=j.products[a[0]];
     if(k==='low'){ el.textContent=f(low); return; }
-    if(k==='promo'){ if(j.promo===null||j.promo===undefined) return; if(j.promo===''){ el.hidden=true; } else { el.textContent=j.promo; el.hidden=false; } return; }
+    if(k==='promo'){ if(j.promo===null||j.promo===undefined) return; if(j.promo===''){ el.hidden=true; } else { var o=j.offer; el.textContent=''; if(o&&o.name){ var bb=document.createElement('b'); bb.textContent=o.name; el.appendChild(bb); el.appendChild(document.createTextNode(' '+o.text)); } else el.textContent=j.promo; el.hidden=false; } return; }
     if(a[0]==='rent'){ var rv=a[1]==='now'?j.rent.price:j.rent.list; el.textContent=f(rv); if(a[1]==='list'&&el.parentNode&&el.parentNode.tagName==='S') el.parentNode.hidden=!(j.rent.list>j.rent.price); return; }
     if(!pr) return;
     if(a[1]==='now'){ el.textContent=f(pr.price); return; }
     var sale=pr.list>pr.price; el.hidden=!sale; if(!sale) return;
     if(a[1]==='list') el.textContent=f(pr.list);
-    else if(a[1]==='off') el.textContent=a[0]==='erp'?'Save '+f(pr.list-pr.price):Math.floor((pr.list-pr.price)*100/pr.list)+'% off';
+    else if(a[1]==='off') el.textContent=Math.floor((pr.list-pr.price)*100/pr.list)+'% off';
   });
   window.PRICES_READY=true; try{ window.dispatchEvent(new Event('prices:ready')); }catch(e){}
 }).catch(function(){});
