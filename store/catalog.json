@@ -54,7 +54,8 @@
   "promo": {
    "pct": 30,
    "name": "Launch offer"
-  }
+  },
+  "typeDiscount": 30
  },
  "common": [
   "setup",
@@ -1820,7 +1821,11 @@
    "quick": [],
    "also": [],
    "accent": "#2E9E78",
-   "ops": [],
+   "ops": [
+    "trade",
+    "mfg",
+    "svc"
+   ],
    "mode": "",
    "addonOf": [],
    "demo": true,
@@ -1913,7 +1918,9 @@
    "quick": [],
    "also": [],
    "accent": "#0F5C4A",
-   "ops": [],
+   "ops": [
+    "trade"
+   ],
    "mode": "",
    "addonOf": [],
    "demo": true,
@@ -1988,7 +1995,10 @@
    "quick": [],
    "also": [],
    "accent": "#8A4B14",
-   "ops": [],
+   "ops": [
+    "mfg",
+    "trade"
+   ],
    "mode": "",
    "addonOf": [],
    "demo": true,
@@ -2063,7 +2073,10 @@
    "quick": [],
    "also": [],
    "accent": "#1F4E8C",
-   "ops": [],
+   "ops": [
+    "svc",
+    "trade"
+   ],
    "mode": "",
    "addonOf": [],
    "demo": true,
@@ -2141,7 +2154,9 @@
    "quick": [],
    "also": [],
    "accent": "#5B3A8C",
-   "ops": [],
+   "ops": [
+    "svc"
+   ],
    "mode": "",
    "addonOf": [],
    "demo": true,
@@ -2215,7 +2230,9 @@
    "quick": [],
    "also": [],
    "accent": "#2E6B4F",
-   "ops": [],
+   "ops": [
+    "svc"
+   ],
    "mode": "",
    "addonOf": [],
    "demo": true,
@@ -2262,6 +2279,68 @@
    "sold": true
   },
   {
+   "id": "group",
+   "name": "Group Accounting",
+   "tagline": "The whole system for a group of companies.",
+   "blurb": "Subsidiaries, associates and joint ventures brought into one set of consolidated statements, with eliminations, goodwill, non-controlling interests and currency translation, and the group's own statements, notes, management accounts, tax and company secretarial records beside them.",
+   "features": [
+    "Subsidiaries, associates and joint ventures in one group",
+    "Intra-group eliminations, goodwill and non-controlling interests",
+    "Foreign subsidiaries translated at the right rates",
+    "Consolidated statements with notes, IFRS or US GAAP",
+    "Group management accounts, budgets and review files",
+    "Tax and company secretarial records for the holding company"
+   ],
+   "audience": "Holding companies, owner-managed groups and the accountants who consolidate them",
+   "stage": 5,
+   "price": 265,
+   "icon": "building",
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "accent": "#2F4A7A",
+   "ops": [
+    "svc"
+   ],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "includes": [
+    "statements",
+    "consolidation",
+    "management",
+    "audit",
+    "tax",
+    "secretarial"
+   ],
+   "status": "available",
+   "list": 379,
+   "appName": "Group Accounting",
+   "exe": "AS-Group.exe",
+   "setup": "Group-Accounting-Setup.exe",
+   "version": "1.0.0",
+   "kind": "system",
+   "modules": [
+    "statements",
+    "consolidation",
+    "management",
+    "audit",
+    "tax",
+    "secretarial"
+   ],
+   "addons": [
+    "statements",
+    "consolidation",
+    "management",
+    "audit",
+    "tax",
+    "secretarial"
+   ],
+   "sold": true
+  },
+  {
    "id": "practices",
    "name": "Accounting & Audit Practices",
    "tagline": "The whole system for a firm that keeps other people's books.",
@@ -2284,7 +2363,9 @@
    "quick": [],
    "also": [],
    "accent": "#8A2346",
-   "ops": [],
+   "ops": [
+    "svc"
+   ],
    "mode": "",
    "addonOf": [],
    "demo": true,
@@ -2338,6 +2419,262 @@
     "management"
    ],
    "sold": true
+  }
+ ],
+ "types": [
+  {
+   "id": "type-trading",
+   "name": "Another kind of business: Trading & Retail",
+   "tagline": "Open Trading & Retail companies in the system you already own.",
+   "kind": "type",
+   "typeOf": "trading",
+   "ops": [
+    "trade"
+   ],
+   "addonOf": [
+    "production",
+    "projects",
+    "services",
+    "npo",
+    "practices",
+    "group"
+   ],
+   "status": "available",
+   "sold": true,
+   "includes": [],
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "list": 225,
+   "price": 156,
+   "accent": "#0F5C4A",
+   "icon": "cash",
+   "stage": 0,
+   "mode": "",
+   "demo": false,
+   "version": "1.0.0",
+   "setup": "",
+   "blurb": ""
+  },
+  {
+   "id": "type-production",
+   "name": "Another kind of business: Manufacturing",
+   "tagline": "Open Manufacturing companies in the system you already own.",
+   "kind": "type",
+   "typeOf": "production",
+   "ops": [
+    "mfg",
+    "trade"
+   ],
+   "addonOf": [
+    "trading",
+    "projects",
+    "services",
+    "npo",
+    "practices",
+    "group"
+   ],
+   "status": "available",
+   "sold": true,
+   "includes": [],
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "list": 232,
+   "price": 161,
+   "accent": "#8A4B14",
+   "icon": "gear",
+   "stage": 0,
+   "mode": "",
+   "demo": false,
+   "version": "1.0.0",
+   "setup": "",
+   "blurb": ""
+  },
+  {
+   "id": "type-projects",
+   "name": "Another kind of business: Contractors & Projects",
+   "tagline": "Open Contractors & Projects companies in the system you already own.",
+   "kind": "type",
+   "typeOf": "projects",
+   "ops": [
+    "svc",
+    "trade"
+   ],
+   "addonOf": [
+    "trading",
+    "production",
+    "services",
+    "npo",
+    "practices",
+    "group"
+   ],
+   "status": "available",
+   "sold": true,
+   "includes": [],
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "list": 222,
+   "price": 154,
+   "accent": "#1F4E8C",
+   "icon": "trend",
+   "stage": 0,
+   "mode": "",
+   "demo": false,
+   "version": "1.0.0",
+   "setup": "",
+   "blurb": ""
+  },
+  {
+   "id": "type-services",
+   "name": "Another kind of business: Services & Professional Firms",
+   "tagline": "Open Services & Professional Firms companies in the system you already own.",
+   "kind": "type",
+   "typeOf": "services",
+   "ops": [
+    "svc"
+   ],
+   "addonOf": [
+    "trading",
+    "production",
+    "projects",
+    "npo",
+    "practices",
+    "group"
+   ],
+   "status": "available",
+   "sold": true,
+   "includes": [],
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "list": 203,
+   "price": 140,
+   "accent": "#5B3A8C",
+   "icon": "person",
+   "stage": 0,
+   "mode": "",
+   "demo": false,
+   "version": "1.0.0",
+   "setup": "",
+   "blurb": ""
+  },
+  {
+   "id": "type-npo",
+   "name": "Another kind of business: Non-profit & NGO Accounting",
+   "tagline": "Open Non-profit & NGO Accounting companies in the system you already own.",
+   "kind": "type",
+   "typeOf": "npo",
+   "ops": [
+    "svc"
+   ],
+   "addonOf": [
+    "trading",
+    "production",
+    "projects",
+    "services",
+    "practices",
+    "group"
+   ],
+   "status": "available",
+   "sold": true,
+   "includes": [],
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "list": 170,
+   "price": 118,
+   "accent": "#2E6B4F",
+   "icon": "users",
+   "stage": 0,
+   "mode": "",
+   "demo": false,
+   "version": "1.0.0",
+   "setup": "",
+   "blurb": ""
+  },
+  {
+   "id": "type-practices",
+   "name": "Another kind of business: Accounting & Audit Practices",
+   "tagline": "Open Accounting & Audit Practices companies in the system you already own.",
+   "kind": "type",
+   "typeOf": "practices",
+   "ops": [
+    "svc"
+   ],
+   "addonOf": [
+    "trading",
+    "production",
+    "projects",
+    "services",
+    "npo",
+    "group"
+   ],
+   "status": "available",
+   "sold": true,
+   "includes": [],
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "list": 227,
+   "price": 158,
+   "accent": "#8A2346",
+   "icon": "users",
+   "stage": 0,
+   "mode": "",
+   "demo": false,
+   "version": "1.0.0",
+   "setup": "",
+   "blurb": ""
+  },
+  {
+   "id": "type-group",
+   "name": "Another kind of business: Group Accounting",
+   "tagline": "Open Group Accounting companies in the system you already own.",
+   "kind": "type",
+   "typeOf": "group",
+   "ops": [
+    "svc"
+   ],
+   "addonOf": [
+    "trading",
+    "production",
+    "projects",
+    "services",
+    "npo",
+    "practices"
+   ],
+   "status": "available",
+   "sold": true,
+   "includes": [],
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "list": 265,
+   "price": 185,
+   "accent": "#2F4A7A",
+   "icon": "building",
+   "stage": 0,
+   "mode": "",
+   "demo": false,
+   "version": "1.0.0",
+   "setup": "",
+   "blurb": ""
   }
  ],
  "owners": {
@@ -2649,6 +2986,7 @@
   "services",
   "npo",
   "practices",
+  "group",
   "erp"
  ],
  "toolsTotal": 493,

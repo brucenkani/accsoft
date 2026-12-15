@@ -36,7 +36,7 @@ function live_prices(): array {
     $ov = price_overrides();
     return ['symbol' => (string)($c['store']['symbol'] ?? '$'), 'products' => $o, 'rent' => ['price' => (int)$r['price'], 'list' => (int)$r['list']], 'promo' => array_key_exists('promo', $ov) ? (string)$ov['promo'] : null];
 }
-function product(string $id): ?array { foreach (catalog()['products'] ?? [] as $p) if ($p['id'] === $id) return $p; return null; }
+function product(string $id): ?array { foreach (catalog()['products'] ?? [] as $p) if ($p['id'] === $id) return $p; foreach (catalog()['types'] ?? [] as $p) if ($p['id'] === $id) return $p; return null; }
 function db(): PDO {
     static $d = null;
     if ($d) return $d;
@@ -317,7 +317,7 @@ function send_order_mail(array $o): bool {
     if (!$o['email']) return false;
     $p = product($o['product']); $name = $p['name'] ?? $o['product'];
     $body = "Thank you for buying $name from " . (catalog()['store']['name'] ?? 'the store') . ".\r\n\r\n"
-        . "Licensed to: {$o['name']}\r\nLicence key: {$o['lkey']}\r\nBasis of the books: " . basis_name($o) . "\r\n\r\n"
+        . "Licensed to: {$o['name']}\r\nLicence key: {$o['lkey']}\r\n\r\n"
         . ($o['product'] === 'suite' ? "Your modules:\r\n  " . implode("\r\n  ", array_map(fn($id) => product($id)['name'] ?? $id, order_modules($o))) . "\r\n\r\n" : '')
         . (is_addon($o)
             ? "$name is an add-on. It works inside: " . addon_hosts($o) . ".\r\nOpen that tool, go to Licence, and enter this key under Add-ons. There is nothing more to download.\r\n\r\n"

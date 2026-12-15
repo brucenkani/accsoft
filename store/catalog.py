@@ -139,7 +139,7 @@ PRODUCTS = [
 VERSION = '1.0.' + (os.environ.get('AS_BUILD') or '0')   # major.minor is set here; the last number is the build number GitHub gives each release, so every release is newer than the last and installed apps offer it
 ACCENT = {'invoicing': '#1B4DB1', 'cashbook': '#0E7C66', 'registers': '#8A4B08', 'purchases': '#6B3FA0', 'stock': '#B3541E', 'pos': '#B4322A', 'manufacturing': '#37474F',
           'payroll': '#0B6E8E', 'claims': '#9A4A22', 'assets': '#4E6B1F', 'jobs': '#7A5C00', 'statements': '#0F3D33', 'consolidation': '#2F4A7A', 'management': '#8E2F5C',
-          'tax': '#5B4B8A', 'audit': '#1F5F5B', 'secretarial': '#6D4C41', 'practice': '#2E5E8C', 'erp': '#2E9E78', 'suite': '#0F3D33', 'trading': '#0F5C4A', 'production': '#8A4B14', 'projects': '#1F4E8C', 'services': '#5B3A8C', 'practices': '#8A2346', 'npo': '#2E6B4F'}
+          'tax': '#5B4B8A', 'audit': '#1F5F5B', 'secretarial': '#6D4C41', 'practice': '#2E5E8C', 'erp': '#2E9E78', 'suite': '#0F3D33', 'trading': '#0F5C4A', 'production': '#8A4B14', 'projects': '#1F4E8C', 'services': '#5B3A8C', 'practices': '#8A2346', 'group': '#2F4A7A', 'npo': '#2E6B4F'}
 # ---- The business systems: what is sold. A system is the set of tools a kind of business really uses, delivered as one program on one
 # set of books. The tools above are its building blocks and are not sold one by one. A system's price is the bundle price of its tools:
 # 30% less than the same tools bought separately, then the launch offer on top.
@@ -169,16 +169,21 @@ SYSTEMS = [
    ['Donations, grants, memberships and sponsorships', 'Restricted and accumulated funds, with the statement of changes in funds', 'Programme costs and budget against actual', 'Cashbook, bank reconciliation, payroll and expense claims', 'Financial statements with committee report and notes'],
    'Charities, NGOs, associations, churches, clubs, schools and body corporates', 5, 0, 'users', [], available=True,
    includes=['invoicing', 'purchases', 'cashbook', 'payroll', 'claims', 'assets', 'registers', 'statements', 'management']),
+ P('group', 'Group Accounting', 'The whole system for a group of companies.',
+   'Subsidiaries, associates and joint ventures brought into one set of consolidated statements, with eliminations, goodwill, non-controlling interests and currency translation, and the group\'s own statements, notes, management accounts, tax and company secretarial records beside them.',
+   ['Subsidiaries, associates and joint ventures in one group', 'Intra-group eliminations, goodwill and non-controlling interests', 'Foreign subsidiaries translated at the right rates', 'Consolidated statements with notes, IFRS or US GAAP', 'Group management accounts, budgets and review files', 'Tax and company secretarial records for the holding company'],
+   'Holding companies, owner-managed groups and the accountants who consolidate them', 5, 0, 'building', [], available=True,
+   includes=['statements', 'consolidation', 'management', 'audit', 'tax', 'secretarial']),
  P('practices', 'Accounting & Audit Practices', 'The whole system for a firm that keeps other people\'s books.',
    'Your clients, tasks and deadlines, your own fees and cash, and the tools you prepare client work with: financial statements, group consolidation, review and audit files, tax, company secretarial and management accounts.',
    ['Clients, engagements, tasks and deadlines', 'Fee quotes, invoices and collections', 'Trial balance to financial statements, with notes and policies', 'Group consolidation, review and audit files', 'Tax workbench and company secretarial', 'Management accounts, budgets and forecasts'],
    'Accounting, bookkeeping, audit and tax practices', 5, 0, 'users', [], available=True,
    includes=['practice', 'invoicing', 'cashbook', 'payroll', 'claims', 'statements', 'consolidation', 'audit', 'tax', 'secretarial', 'registers', 'management']),
 ]
-SOLD_ORDER = ['trading', 'production', 'projects', 'services', 'npo', 'practices', 'erp']   # the shop shelf, in this order
+SOLD_ORDER = ['trading', 'production', 'projects', 'services', 'npo', 'practices', 'group', 'erp']   # the shop shelf, in this order
 
 PRICES = {'statements': 75, 'payroll': 60, 'manufacturing': 60, 'audit': 50, 'pos': 45, 'management': 45, 'purchases': 40, 'stock': 40, 'consolidation': 40, 'tax': 40,
-          'invoicing': 35, 'assets': 35, 'secretarial': 30, 'practice': 30, 'cashbook': 25, 'jobs': 25, 'claims': 20, 'registers': 15, 'erp': 495, 'suite': 0, 'trading': 0, 'production': 0, 'projects': 0, 'services': 0, 'npo': 0, 'practices': 0, 'npo': 0}
+          'invoicing': 35, 'assets': 35, 'secretarial': 30, 'practice': 30, 'cashbook': 25, 'jobs': 25, 'claims': 20, 'registers': 15, 'erp': 495, 'suite': 0, 'trading': 0, 'production': 0, 'projects': 0, 'services': 0, 'npo': 0, 'practices': 0, 'group': 0, 'npo': 0}
 def safe(name): return name.replace('&', 'and').replace(',', '').strip()
 
 # The promotion. 'pct' is the discount on every list price in PRICES; set it to 0 to end the promotion. Nothing else changes.
@@ -198,6 +203,11 @@ RENT = {'price': 7, 'list': 15, 'grace': 7, 'days': 30}
 SUITE = {'min': 2, 'tiers': [[2, 10], [3, 15], [5, 20]]}
 BUNDLE_SAVING = 0.30    # the All-in-One always costs this much less than the tools bought one by one, at today's prices
 
+# Kinds of business. Each system is one kind; a company works in one kind. The operations a kind turns on in a company:
+TYPE_OPS = {'trading': ['trade'], 'production': ['mfg', 'trade'], 'projects': ['svc', 'trade'], 'services': ['svc'], 'npo': ['svc'], 'practices': ['svc'], 'group': ['svc'], 'erp': ['trade', 'mfg', 'svc']}
+FIXED_PRICE = {'group': (379, 265)}   # Group Accounting: $265 today, which is 30% off its $379 list
+TYPE_DISCOUNT = 30   # a system's owner adds another kind of business for this much less than that system costs
+
 def build():
     if not any(x['id']=='trading' for x in PRODUCTS): PRODUCTS.extend(SYSTEMS)
     pct = max(0, min(90, PROMO.get('pct') or 0))
@@ -214,6 +224,8 @@ def build():
         if p.get('includes'):
             p['list'] = int(sum(by[i]['list'] for i in p['includes']) * (1 - BUNDLE_SAVING)); p['price'] = max(15, int(sum(by[i]['price'] for i in p['includes']) * (1 - BUNDLE_SAVING)))
             p['pages'] = []; p['modules'] = list(p['includes'])
+    for p in PRODUCTS:   # a system sold at a price of its own, set by the shop rather than worked out from its tools: [list price, price now]
+        if p['id'] in FIXED_PRICE: p['list'], p['price'] = FIXED_PRICE[p['id']]
     TOOLS = [p for p in PRODUCTS if not p.get('includes') and p['id'] not in ('erp', 'suite')]
     tools = sum(p['price'] for p in TOOLS); tools_list = sum(p['list'] for p in TOOLS)
     erp = next(p for p in PRODUCTS if p['id'] == 'erp')
@@ -232,7 +244,19 @@ def build():
         if p.get('includes'): p['addons'] = list(p['includes'])
     for p in PRODUCTS:   # tools are building blocks now, not products on the shelf
         p['sold'] = p['id'] in SOLD_ORDER
-    return {'store': STORE, 'common': COMMON, 'products': PRODUCTS, 'owners': owners, 'sold': SOLD_ORDER, 'toolsTotal': tools, 'toolsList': tools_list}
+    # extra kinds of business: an add-on licence, one per system, that lets a system's owner open companies of that kind too
+    types = []
+    for sid in SOLD_ORDER:
+        sysp = by[sid]
+        if sid == 'erp': continue
+        types.append(dict(id='type-' + sid, name='Another kind of business: ' + sysp['name'], tagline='Open ' + sysp['name'] + ' companies in the system you already own.',
+                          kind='type', typeOf=sid, ops=TYPE_OPS[sid], addonOf=[x for x in SOLD_ORDER if x not in ('erp', sid)], status='available', sold=True, includes=[], pages=[], menu=[], reports=[], quick=[], also=[],
+                          list=int(sysp['list'] * (100 - TYPE_DISCOUNT) / 100), price=int(sysp['price'] * (100 - TYPE_DISCOUNT) / 100), accent=sysp['accent'], icon=sysp['icon'], stage=0, mode='', demo=False, version=VERSION, setup='', blurb=''))
+    for p in PRODUCTS:
+        if p['id'] in TYPE_OPS and p['id'] != 'erp': p['ops'] = TYPE_OPS[p['id']]
+        if p['id'] == 'erp': p['ops'] = TYPE_OPS['erp']
+    STORE['typeDiscount'] = TYPE_DISCOUNT
+    return {'store': STORE, 'common': COMMON, 'products': PRODUCTS, 'types': types, 'owners': owners, 'sold': SOLD_ORDER, 'toolsTotal': tools, 'toolsList': tools_list}
 
 if __name__ == '__main__':
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'catalog.json')

@@ -120,6 +120,7 @@ def syscard(p, root=''):
              'services': ['Quotes, invoices and collections', 'Cost and bill projects and engagements', 'Payroll, leave and expense claims', 'Tax, financial statements and management accounts'],
              'npo': ['Donations, grants, memberships and sponsorships', 'Restricted and accumulated funds, programme costs', 'Payroll, expense claims, cashbook and bank', 'Statements with committee report, budgets and notes'],
              'practices': ['Clients, engagements, tasks and deadlines', 'Fee quotes, invoices and collections', 'Trial balance to financial statements, with notes', 'Group consolidation, tax workbench and audit files'],
+             'group': ['Subsidiaries, associates and joint ventures', 'Eliminations, goodwill and non-controlling interests', 'Consolidated statements with notes', 'Group management accounts, tax and review files'],
              'erp': ['Every system and tool, on one ledger', 'One company file for the whole business', 'Opens files from any single tool', 'Offline, or shared on your own network or domain']}
     feats = ''.join(f'<li>{CK}<span>{e(f)}</span></li>' for f in FEAT4.get(p['id'], p['features'][:4]))
     foot = f'<a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a><a class="btn sm ghost" href="{root}checkout.html#{p["id"]}:rent">Rent</a>'
@@ -252,7 +253,7 @@ def features():
 <details><summary>Does it need the internet?</summary><p>Only to download it and to enter your licence key once. After that it runs with no connection. A rented system also goes online briefly about once a month to renew itself.</p></details>
 <details><summary>Who is the licence for?</summary><p>The licence is in the buyer's name, for the buyer's own business or organisation, on up to three computers and its own server. It is not for resale or for sharing with other businesses. The full terms are on the <a href="licence.html">Licence page</a>.</p></details>
 <details><summary>Will it suit my country?</summary><p>The tools are not tied to any country. You set the currency, what your sales tax is called and its rates, and your document and report layouts.</p></details>
-<details><summary>IFRS or US GAAP?</summary><p>Either. You choose the basis of your books at checkout: IFRS (full IFRS or IFRS for SMEs) or US GAAP. The tool you download is set up for that basis, with its own statement layouts, measurement rules, accounting policies, notes and accountant's reports. Every tool has a live demo for each basis.</p></details>
+<details><summary>IFRS or US GAAP?</summary><p>Either. You choose the basis of each company's books when you create it in the tool: IFRS (full IFRS or IFRS for SMEs) or US GAAP. It is fixed for that company from then on, with its own statement layouts, measurement rules, accounting policies, notes and accountant's reports, so one licence can hold companies on either basis. Every tool has a live demo for each basis.</p></details>
 <details><summary>Do I get the source code?</summary><p>No. You download a Windows installer. The source code is not part of the purchase.</p></details>
 <details><summary>What if my business grows into another system?</summary><p>Every system saves the same kind of company file, so the All-in-One ERP opens it as it is.</p></details>
 <details><summary>What is an add-on?</summary><p>An add-on is extra pages that switch on inside a tool you already have, on the same company file. You buy it, enter its key under Licence in that tool, and it appears in the menu. There is nothing more to install. The All-in-One ERP includes every add-on.</p></details>
@@ -342,12 +343,12 @@ def build():
 
 def checkout():
     data = {p['id']: {'name': p['name'], 'price': p['price'], 'list': ref(p) if was(p) else p['price']} for p in PR if p['status'] == 'available'}
+    for t in CAT.get('types', []): data[t['id']] = {'name': t['name'], 'price': t['price'], 'list': t['list']}
     body = f'''<div class="wrap co"><div><div class="crumb"><a href="shop.html">Shop</a></div><h1 style="font-size:clamp(2rem,4vw,3rem)" id="co-title">Checkout</h1>
 <p style="margin:14px 0 28px;color:var(--mute)">The licence is made out to the name below and sent to the email address.</p>
 <form id="co-form" novalidate><div class="field"><label for="co-name">Licensed to</label><input id="co-name" name="name" autocomplete="organization" required><small>Your name or your organisation's name. It appears in the tool and on its documents.</small></div>
 <div class="field"><label for="co-email">Email address</label><input id="co-email" name="email" type="email" autocomplete="email" required><small>The download link and licence key are sent here.</small></div>
 <fieldset class="basis" id="co-plans"><legend>How you want it</legend><label class="bs"><input type="radio" name="plan" value="own" checked><span><b>Own it</b><small>Pay once and keep it for good</small></span></label><label class="bs"><input type="radio" name="plan" value="rent"><span><b>Rent it: {rent_now()} a month</b><small>Usually {rent_was()}. Charged every month until you cancel</small></span></label></fieldset>
-<fieldset class="basis"><legend>Basis of your books</legend>{''.join(f'<label class="bs{"" if b["onSale"] else " na"}"><input type="radio" name="basis" value="{b["id"]}"{" checked" if i == 0 else ""}{"" if b["onSale"] else " disabled"}><span><b>{e(b["name"])}</b><small>{e(b["hint"])}{"" if b["onSale"] else ". Not available at the moment"}</small></span></label>' for i, b in enumerate(ST['bases']))}<p>The tool you download is set up for the basis you choose: its financial statements, wording and layouts follow it. It is fixed in the licence.</p></fieldset>
 <label class="agree"><input type="checkbox" id="co-agree" required><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a>, the <a href="licence.html" target="_blank" rel="noopener">Licence terms</a> and the <a href="refunds.html" target="_blank" rel="noopener">Refund policy</a>. I ask for my download and licence key to be supplied immediately, and I understand that any legal right to withdraw from the purchase ends once supply begins. The 14-day refund for a licence that has not been activated still applies.</span></label>
 <p class="fine" id="co-rentnote" hidden>A rental is charged {rent_now()} every month through Paystack until you cancel it in the portal. If a payment is missed, the program keeps working for 7 days and then opens view only. Your records stay on your computer.</p>
 <button class="btn" id="co-pay" type="submit">Pay with Paystack</button><div class="msg" id="co-msg" role="status"></div>
@@ -615,7 +616,7 @@ var msg=function(t,err){ var m=$('co-msg'); m.textContent=t; m.className='msg'+(
 if(up){ $('co-name').value=up.licensee||''; $('co-name').readOnly=true; if(up.email) $('co-email').value=up.email; }
 if(!p){ $('co-prod').textContent='No tool chosen'; $('co-pay').disabled=true; msg('Choose a tool in the shop first.',true); return; }
 var fmt=function(n){ return CUR.symbol+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,','); };
-var RN=window.STORE_RENT||null, rentOK=!!RN&&id!=='suite'&&!up;
+var RN=window.STORE_RENT||null, rentOK=!!RN&&id!=='suite'&&!up&&id.indexOf('type-')!==0;
 if(!rentOK) $('co-plans').hidden=true; else if(wantRent) document.querySelector('input[name=plan][value=rent]').checked=true;
 var isRent=function(){ var r=document.querySelector('input[name=plan]:checked'); return rentOK&&!!r&&r.value==='rent'; };
 var same=!C.chargeCurrency||C.chargeCurrency===CUR.code, chargeCur=same?CUR.code:C.chargeCurrency, rate=same?1:(+C.rate||1);

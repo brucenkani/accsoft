@@ -25,6 +25,10 @@ def edition(p, **extra):
         e['addonDefs'] = [{k: a[k] for k in ('id', 'name', 'pages', 'menu', 'reports', 'also', 'quick')} for a in mods]
         e['ops'] = sorted({o for a in mods for o in (a.get('ops') or [])}) or p['ops']
         if p.get('includes'): e['system'] = True
+    if p.get('includes'):   # the kinds of business a licence opens companies for, and the others on offer as an extra licence
+        e['typeOps'] = {t['typeOf']: t['ops'] for t in CAT.get('types', [])}; e['typeOps'].setdefault(p['id'], p.get('ops') or [])
+        e['kinds'] = [{'id': t['typeOf'], 'name': t['name'].split(': ', 1)[1], 'ops': t['ops'], 'price': t['price'], 'key': t['id']} for t in CAT.get('types', [])]
+        e['own'] = p['id'] if p['id'] != 'erp' else ''
     if p['id'] == 'npo': e['sample'] = json.load(open(os.path.join(HERE, 'npo_sample.json'), encoding='utf-8'))   # its demo company: a community care organisation
     e.update(extra); return e
 

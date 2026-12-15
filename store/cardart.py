@@ -101,7 +101,18 @@ def erp():
     return _wrap(spokes + tiles + hub, 'Six linked parts of a business around one ledger', ground=False)
 
 
-ART = {'trading': trading, 'production': production, 'projects': projects, 'services': services, 'npo': npo, 'practices': practices, 'erp': erp}
+def group():
+    def box(x, y, w, h, fill, bar=None):
+        return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="7" fill="{fill}"/>' + (f'<rect x="{x + 8}" y="{y + 9}" width="{w - 16}" height="5" rx="2.5" fill="{bar}"/><rect x="{x + 8}" y="{y + 20}" width="{(w - 16) * .6:.0f}" height="5" rx="2.5" fill="{bar}" opacity=".6"/>' if bar else '')
+    lines = ''.join(f'<path d="M200 82V98M200 98H{x}M{x} 98V118" fill="none" stroke="{G}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' for x in (100, 200, 300))
+    kids = ''.join(box(x - 38, 118, 76, 44, W, L) for x in (100, 200, 300))
+    body = (lines + box(150, 46, 100, 40, D, L) + kids +
+            f'<circle cx="322" cy="48" r="20" fill="{Y}"/><path d="M314 48l6 6 11-12" fill="none" stroke="{D}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
+            f'<rect x="150" y="172" width="100" height="6" rx="3" fill="{G}"/><circle cx="84" cy="70" r="9" fill="{Y}"/><circle cx="130" cy="64" r="6" fill="{Y2}" opacity=".8"/>')
+    return _wrap(body, 'A holding company above three subsidiaries, joined to one consolidated total')
+
+
+ART = {'trading': trading, 'production': production, 'projects': projects, 'services': services, 'npo': npo, 'practices': practices, 'group': group, 'erp': erp}
 
 
 def art(pid):

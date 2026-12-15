@@ -10,6 +10,8 @@ const FULL=ED.id==='erp';
 const STORE=ED.store||{name:'Accounting Software',url:'https://accsoft.store',domain:'accsoft.store'};
 const base=p=>String(p||'').split('.')[0];
 const ALLOW=new Set([].concat(ED.pages||[],ED.also||[],ED.common||[]).map(base));
+/* every system can split its books into divisions or branches (set-up and reports by division) */
+if(ED.suite||ED.system) ALLOW.add('divs');
 const REP_OK=new Set(ED.reports||[]);
 (ED.menu||[]).forEach(g=>{ if(g.link) ALLOW.add(base(g.link)); (g.cols||[]).forEach(c=>c.items.forEach(i=>ALLOW.add(base(i)))); });
 const OWN=ED.owners||{};
@@ -31,7 +33,14 @@ applyAddons(ED.addonsOn||[]);
 if(window.AFS_SELFHOST&&ADEFS.length){ try{ fetch((window.AFS_API||'/api/')+'health',{cache:'no-store'}).then(r=>r.json()).then(j=>{ if(j&&Array.isArray(j.addons)&&applyAddons(j.addons)){ try{ if(typeof S!=='undefined'&&S){ renderShell(); route(); } }catch(e){} } }).catch(()=>{}); }catch(e){} }
 /* The window checks the licence itself, with its own copy of the store's public key, apart from the check the program behind
    it makes. Which modules show, and whether a company can be edited, follow this check: changing one of the two is not enough. */
-const VER={sig:null,ok:false,mods:[],busy:false}; let VKEY=null;
+/* Kinds of business. A system is one kind; the owner opens companies of that kind. Another kind is an extra licence (its own key,
+   30% off that system's price), entered under Licence like any add-on. Which kinds this computer holds is read from the signed keys. */
+const KINDS=Array.isArray(ED.kinds)?ED.kinds:[];
+const VER={sig:null,ok:false,mods:[],types:[],busy:false}; let VKEY=null;
+function ownedKinds(){ if(!KINDS.length) return null; const o=new Set(); if(ED.own) o.add(ED.own); (VER.types||[]).forEach(t=>o.add(t)); return o; }
+function kindOwned(id){ const o=ownedKinds(); return !o||o.has(id); }
+/* the operations (trading, manufacturing, services) this computer's licences allow: every company's choices stay inside them */
+function allowedOps(){ const o=ownedKinds(); if(!o) return Array.isArray(ED.ops)&&ED.ops.length?ED.ops.slice():null; const a=new Set(); KINDS.forEach(k=>{ if(o.has(k.id)) (k.ops||[]).forEach(x=>a.add(x)); }); return [...a]; }
 const vkey=()=>{ try{ const a=ED.k1,b=ED.k2; return (a&&b&&a.length===32)?Uint8Array.from(a.map((x,i)=>x^b[i]^((i*37+11)&255))):null; }catch(e){ return null; } };
 const vb64=s=>Uint8Array.from(atob(String(s).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function vtok(t){ try{ const k=vkey(); if(!k||typeof t!=='string'||t.indexOf('.')<0) return null; if(!VKEY) VKEY=await crypto.subtle.importKey('raw',k,{name:'Ed25519'},false,['verify']); const pr=t.split('.'); const d=vb64(pr[0]); if(!(await crypto.subtle.verify({name:'Ed25519'},VKEY,vb64(pr[1]),d))) return null; return JSON.parse(new TextDecoder().decode(d)); }catch(e){ return null; } }
@@ -39,13 +48,21 @@ async function vcheck(st){ const sig=JSON.stringify([st&&st.tok,st&&st.atok,st&&
   try{ const L=await vtok(st&&st.tok); const ok=!!(L&&(L.product===ED.id||L.product==='erp')&&L.device&&L.device===st.dev&&(!L.until||Date.now()/1000<L.until)); const mods=[];
     if(ok){ if(ED.suite) (L.product==='erp'?ADEFS.map(a=>a.id):(Array.isArray(L.modules)?L.modules:[])).forEach(id=>{ if(ADEFS.some(a=>a.id===id)) mods.push(id); });
       else for(const a of ADEFS){ const A=await vtok((st.atok||{})[a.id]); if(A&&A.product===a.id&&A.device===st.dev) mods.push(a.id); } }
-    ch=VER.ok!==ok||VER.mods.join()!==mods.join(); VER.ok=ok; VER.mods=mods; VER.sig=sig; if(ok&&usSetBasis(L.basis)) ch=true; }finally{ VER.busy=false; }
+    const types=[]; if(ok&&KINDS.length) for(const k of KINDS){ const A=await vtok((st.atok||{})[k.key]); if(A&&A.product===k.key&&A.device===st.dev) types.push(k.id); }
+    ch=VER.ok!==ok||VER.mods.join()!==mods.join()||VER.types.join()!==types.join(); VER.ok=ok; VER.mods=mods; VER.types=types; VER.sig=sig; if(ok&&!coBasisOf()&&usSetBasis(L.basis)) ch=true; }finally{ VER.busy=false; }
   try{ const ad=applyAddons(VER.mods); if(ch||ad){ if(typeof applyLicence==='function') applyLicence(); if(typeof S!=='undefined'&&S){ renderShell(); route(); } } }catch(e){} }
 if(typeof DESKTOP!=='undefined'&&DESKTOP&&typeof licEditable==='function'){ const _le=licEditable; licEditable=function(){ const r=_le.apply(this,arguments); if(r&&typeof S!=='undefined'&&S&&!S.isSample){ const st=(typeof LICD!=='undefined'&&LICD)||null; const fresh=!!st&&VER.sig===JSON.stringify([st.tok,st.atok,st.dev]); if(!fresh||!VER.ok){ try{ if(st) vcheck(st); }catch(e){} return false; } } return r; }; }
 const DD_TYPES_HAS=()=>['quote','inv','crn','so','dn','po'].some(t=>ALLOW.has(t)||FULL);
 const edName=()=>ED.name;
 const allowed=(p,arg)=>{ if(FULL) return true; rawItems(); const b=base(p); if(b==='reports') return !arg||REP_OK.has(arg); return !(BLOCK&&BLOCK.has(b)); };
 
+/* the Group Accounting demo opens with a group already in it: two subsidiaries, one of them 80% owned, and an intra-group sale */
+if(ED.id==='group'&&typeof sampleBooksState==='function'&&typeof grpCfg==='function'){ const _ss=sampleBooksState; sampleBooksState=function(){ const s=_ss.apply(this,arguments); try{ const mk=(id,name,pct,acq,cost,sc,re,o)=>{ const tb={}; Object.entries(o).forEach(([k,v])=>{ tb[k]={cy:v,py:Math.round(v*0.9),ppy:0}; });
+      return {id,name,pct,acqDate:acq,cost,scAcq:sc,reAcq:re,resAcq:0,fvAdj:0,invCls:'B-0401G',closing:[],average:[],historic:'',elimDiv:true,gwImp:[],source:'Trial balance (sample)',tb}; };
+    const A={'I-0104G':-600000,'I-02G':330000,'I-0401G':120000,'I-0309G':60000,'I-07G':40000,'B-0002G':150000,'B-08G':120000,'B-06G':90000,'B-1003G':80000,'B-12G':-170000,'B-15G':-40000,'B-20G':-100000,'B-21G':-80000};
+    const B={'I-0103G':-400000,'I-0401G':200000,'I-0309G':100000,'I-07G':30000,'B-0004G':60000,'B-08G':130000,'B-06G':100000,'B-12G':-60000,'B-15G':-30000,'B-20G':-50000,'B-21G':-80000};
+    const G=grpCfg(s); G.name='Example Group'; G.entities=[mk('EALPHA','Alpha Trading Ltd',100,'2023-03-01',180000,100000,50000,A),mk('EBETA','Beta Services Ltd',80,'2024-07-01',120000,50000,30000,B)];
+    G.elims=[{desc:'Sales by Alpha Trading to Beta Services',lines:[{cls:'I-0104G',amt:[50000,45000,0]},{cls:'I-02G',amt:[-50000,-45000,0]}]}]; }catch(e){ console.error(e); } return s; }; }
 /* the Point of Sale demo opens with the till already set up, so there is something to sell on */
 if(ED.id==='pos'&&typeof sampleBooksState==='function'&&typeof posSetup==='function'&&typeof posOn==='function'){ const _ss=sampleBooksState; sampleBooksState=function(){ const s=_ss.apply(this,arguments); const sv=(typeof S!=='undefined')?S:null; try{ S=s; if(!posOn(s.books)) posSetup(); }catch(e){ console.error(e); } finally{ S=sv; } return s; }; }
 /* ---- menu: the tool's own groups, with labels and descriptions taken from the full system ---- */
@@ -215,13 +232,24 @@ if(typeof bkPayslipHTML==='function'){ const _d=bkPayslipHTML; bkPayslipHTML=fun
 if(typeof bkXlsx==='function'){ const _x=bkXlsx; bkXlsx=function(name,sheets){ try{ const sw=swaps(); if(sw.length&&Array.isArray(sheets)) sheets=sheets.map(sh=>Array.isArray(sh)&&Array.isArray(sh[1])?[termWith(sh[0],sw),sh[1].map(r=>Array.isArray(r)?r.map(c=>typeof c==='string'?termWith(c,sw):c):r)].concat(sh.slice(2)):sh); }catch(e){} return _x.call(this,name,sheets,...Array.prototype.slice.call(arguments,2)); }; }
 if(typeof bkDocHTML==='function'){ const _d=bkDocHTML; bkDocHTML=function(){ return term(_d.apply(this,arguments)); }; }
 if(typeof bkReportDoc==='function'){ const _d=bkReportDoc; bkReportDoc=function(){ return term(_d.apply(this,arguments)); }; }
+/* Company settings > Operations: only the operations this computer's licences allow can be chosen (a single-kind system cannot switch on the others) */
+function trimOps(){ try{ const ao=allowedOps(); if(!ao||FULL) return; const card=document.getElementById('ops-card'); if(!card) return; card.querySelectorAll('input[data-ops]').forEach(i=>{ if(!ao.includes(i.dataset.ops)&&!i.checked){ const l=i.closest('label'); if(l) l.remove(); } }); const hd=card.querySelector('.hd .small'); if(hd&&!hd.dataset.ed){ hd.dataset.ed='1'; hd.textContent+=' Other kinds of business need an extra licence (see Licence).'; } }catch(e){} }
+try{ new MutationObserver(()=>{ if(document.getElementById('ops-card')) trimOps(); }).observe(document.documentElement,{subtree:true,childList:true}); }catch(e){}
 /* the wizard asks where the business is and what its tax is called, in place of a fixed country */
 if(typeof BK_COUNTRIES==='object'&&BK_COUNTRIES.OTHER) BK_COUNTRIES.OTHER.name='Your country';
 /* kinds of business that exist everywhere: one country's own legal forms are left out */
 try{ if(typeof ENTITY_LOCAL==='object'&&ENTITY_LOCAL.OTHER) Object.keys(ENTITY_LOCAL.OTHER).forEach(k=>{ if(/Close corporation|sectional title/i.test(String(ENTITY_LOCAL.OTHER[k]))) delete ENTITY_LOCAL.OTHER[k]; }); }catch(e){}
-{ const _cn=ACTS['co-new']; ACTS['co-new']=function(){ const r=_cn.apply(this,arguments); try{ if(WZ){ WZ.country='OTHER'; WZ.etype=(entTypesFor('OTHER').find(t=>t.k===WZ.etype)||entTypesFor('OTHER')[0]||{}).k||WZ.etype; WZ.currencyName=''; WZ.symbol=''; WZ.countryName=''; WZ.taxName='VAT'; WZ.taxRate=''; WZ.vatReg=false; if(ED.mode==='report') WZ.mode='tb'; rerender(); } }catch(e){} return r; }; }
+{ const _cn=ACTS['co-new']; ACTS['co-new']=function(){ const r=_cn.apply(this,arguments); try{ if(WZ){ WZ.country='OTHER'; WZ.etype=(entTypesFor('OTHER').find(t=>t.k===WZ.etype)||entTypesFor('OTHER')[0]||{}).k||WZ.etype; WZ.currencyName=''; WZ.symbol=''; WZ.countryName=''; WZ.basis=(US_LOCK==='usgaap'?'usgaap':'ifrs'); WZ.btype=ED.own||''; WZ.coCount=0; try{ if(KINDS.length&&typeof coList==='function') coList().then(l=>{ if(WZ){ WZ.coCount=(l||[]).filter(c=>!c.sample).length; rerender(); } }).catch(()=>{}); }catch(e){} WZ.taxName='VAT'; WZ.taxRate=''; WZ.vatReg=false; if(ED.mode==='report') WZ.mode='tb'; rerender(); } }catch(e){} return r; }; }
+{ const kg=a=>{ const k=KINDS.find(x=>x.id===(WZ&&WZ.btype)); if(KINDS.length&&WZ&&WZ.coCount>0&&k&&!kindOwned(k.id)){ const m=document.getElementById('wz-msg'); if(m) m.textContent='Buy the extra licence for '+k.name+' companies first, or choose a kind you hold.'; return true; } return false; };
+  const _n=ACTS['wz-next']; ACTS['wz-next']=function(){ if(kg()) return; return _n.apply(this,arguments); }; const _c=ACTS['wz-create']; ACTS['wz-create']=function(){ if(kg()) return; return _c.apply(this,arguments); }; }
 { const _wz=PAGES.wizard; PAGES.wizard=function(main,arg){ const r=_wz.apply(this,arguments); try{ if(WZ&&WZ.step===1){ const sel=main.querySelector('#wz-country'); if(sel){ const fld=sel.closest('.field');
       fld.innerHTML=`<label for="wz-countryName">Country</label><input class="inp" id="wz-countryName" data-wz="countryName" value="${esc(WZ.countryName||'')}" placeholder="Where the business is registered" autocomplete="country-name">`; }
+    { const fm=main.querySelector('.form'); if(fm&&!main.querySelector('#wz-basis')){ const cur=WZ.basis==='usgaap'?'usgaap':'ifrs'; const opt=(v,t,d)=>`<label class="cocard${cur===v?' cur':''}" style="margin:0"><span class="nm"><input type="radio" name="wzbasis" data-wz="basis" value="${v}" ${cur===v?'checked':''}> ${t}</span><span class="meta">${d}</span></label>`;
+      fm.insertAdjacentHTML('afterend',`<div id="wz-basis" style="margin-top:16px"><h3 style="margin:0 0 4px">Basis of the books</h3><p class="hint" style="margin:0 0 10px">The accounting framework this company's financial statements, policies and notes follow. <b>It is fixed when the company is created and cannot be changed later.</b></p><div class="stack" style="gap:10px">${opt('ifrs','IFRS','Full IFRS Accounting Standards or IFRS for SMEs, with IFRS 18 presentation.')}${opt('usgaap','US GAAP','United States generally accepted accounting principles: US statement layouts, measurement rules, policies and notes.')}</div></div>`); } }
+    if(KINDS.length&&WZ.coCount>0&&!main.querySelector('#wz-kind')){ const cur=WZ.btype||ED.own||''; const kopt=k=>{ const own=kindOwned(k.id); return `<label class="cocard${cur===k.id?' cur':''}" style="margin:0"><span class="nm"><input type="radio" name="wzkind" data-wz="btype" value="${k.id}" ${cur===k.id?'checked':''}> ${esc(k.name)}</span><span class="meta">${own?'In your licence':'Needs an extra licence: $'+k.price+', once'}</span></label>`; };
+      const own=KINDS.filter(k=>kindOwned(k.id)), oth=KINDS.filter(k=>!kindOwned(k.id)); const sel=KINDS.find(k=>k.id===cur);
+      const buy=sel&&!kindOwned(sel.id)?`<div class="issue warn" style="margin-top:10px"><span>${esc(sel.name)} companies need an extra licence for this kind of business: <b>$${sel.price}</b> once, which is ${(STORE.typeDiscount||30)}% off the ${esc(sel.name)} system. Buy it, then enter its key under Licence, and come back here.</span></div><div style="margin-top:10px"><a class="btn pri" href="${esc(STORE.url)}/checkout.html#${esc(sel.key)}" target="_blank" rel="noopener">Buy the extra licence ($${sel.price})</a> <a class="btn" href="#licence" data-act="wz-cancel">I have the key: enter it</a></div>`:'';
+      main.querySelector('#wz-basis').insertAdjacentHTML('beforebegin',`<div id="wz-kind" style="margin-top:16px"><h3 style="margin:0 0 4px">Kind of business</h3><p class="hint" style="margin:0 0 10px">What this company does. ${oth.length?'Is it a different kind of business from the ones you hold? Choose it and you will be offered the extra licence.':''}</p><div class="stack" style="gap:10px">${own.map(kopt).join('')}</div>${oth.length?`<p class="hint" style="margin:14px 0 8px"><b>A different kind of business</b></p><div class="stack" style="gap:10px">${oth.map(kopt).join('')}</div>`:''}${buy}</div>`); }
     const cn=main.querySelector('#wz-currencyName'); if(cn) cn.setAttribute('placeholder','e.g. US Dollar, Euro, Naira'); const cs=main.querySelector('#wz-symbol'); if(cs) cs.setAttribute('placeholder','e.g. $, €, ₦');
     const chk=main.querySelector('input[data-wz="vatReg"]'); if(chk){ const lab=chk.closest('label'); const tn=WZ.taxName||'VAT';
       lab.lastChild.nodeValue=' Registered for sales tax ('+tn+')';
@@ -229,7 +257,8 @@ try{ if(typeof ENTITY_LOCAL==='object'&&ENTITY_LOCAL.OTHER) Object.keys(ENTITY_L
       const vn=main.querySelector('label[for="wz-vatNo"]'); if(vn) vn.textContent=tn+' number'; } } }catch(e){ console.error(e); } return r; }; }
 if(typeof bkNewCompanyState==='function'){ const _n=bkNewCompanyState; bkNewCompanyState=function(w){ const s=_n.apply(this,arguments); try{ if(w&&s&&s.books){ const tn=String(w.taxName||'VAT').trim()||'VAT';
     s.books.region={country:String(w.countryName||'').trim(),taxName:tn,taxNoLabel:tn+' number',authority:'Tax authority'}; if(s.company) s.company.country=s.books.region.country||s.company.country;
-    if(Array.isArray(ED.ops)&&ED.ops.length&&s.company) s.company.ops=ED.ops.slice();
+    { const ao=allowedOps(); const k=KINDS.find(x=>x.id===(w&&w.btype)); if(s.company){ if(k&&kindOwned(k.id)) s.company.ops=k.ops.slice(); else if(ao&&ao.length) s.company.ops=ao.slice(); else if(Array.isArray(ED.ops)&&ED.ops.length) s.company.ops=ED.ops.slice(); if(k&&kindOwned(k.id)) s.company.kind=k.id; else if(ED.own) s.company.kind=ED.own; } }
+    if(s.company) s.company.basis=(w.basis==='usgaap'?'usgaap':'ifrs');
     try{ neutralDeep(s.accounts); neutralDeep(s.classes); }catch(e){}
     const rate=parseFloat(w.taxRate); if(isFinite(rate)&&rate>=0&&Array.isArray(s.books.taxCodes)) s.books.taxCodes.forEach(c=>{ if(['standard','capital','import'].includes(c.kind)) c.rate=rate; }); } }catch(e){} return s; }; }
 try{ if(typeof CS_COUNTRIES!=='undefined'&&Array.isArray(CS_COUNTRIES)&&!CS_COUNTRIES.includes('OTHER')) CS_COUNTRIES.push('OTHER');
@@ -483,6 +512,7 @@ if(DESKTOP&&window.desktop){ const D=window.desktop;
         <div style="margin-top:12px"><button class="btn" data-act="lic-import">Use a licence file…</button></div></div>`); };
   /* support: a buyer reports a problem on the store's support page with the licence key; there is no account */
   { const lic0=PAGES.licence; PAGES.licence=async function(main){ await lic0.call(this,main); if(!main.isConnected||(location.hash||'').slice(1)!=='licence') return;
+    if(KINDS.length&&VER.ok&&!main.querySelector('#ed-kinds')){ const rows=KINDS.map(k=>`<div><b>${esc(k.name)}</b></div><div>${kindOwned(k.id)?'<span class="pill ok">'+(k.id===ED.own?'This system':'Active')+'</span>':`<a class="btn sm" href="${esc(STORE.url)}/checkout.html#${esc(k.key)}" target="_blank" rel="noopener">Add: $${k.price}</a>`}</div>`).join(''); main.insertAdjacentHTML('beforeend',`<div class="card" id="ed-kinds" style="max-width:760px;padding:20px 22px;margin-top:14px"><h3 style="margin:0 0 8px">Kinds of business</h3><p style="margin:0 0 12px">You can open as many companies as you like in the kinds of business you hold. Another kind is an extra licence at ${STORE.typeDiscount||30}% off that system's price. After buying, enter its key in the box above.</p><div class="kv" style="display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center">${rows}</div></div>`); }
       main.insertAdjacentHTML('beforeend',`<div class="card" style="max-width:760px;padding:20px 22px;margin-top:14px"><h3 style="margin:0 0 8px">Need help?</h3><p style="margin:0 0 12px">Report a problem on the support page with your licence key. We reply by email. This is ${esc(ED.name)}${ED.version?', version '+esc(ED.version):''}.</p><a class="btn" href="${esc(STORE.url)}/support.html" target="_blank" rel="noopener">Report an issue</a></div>`); }; }
   ACTS['ed-activate']=async a=>{ const inp=document.getElementById('ed-key'), msg=document.getElementById('ed-lic-msg'); if(!inp) return; a.disabled=true; if(msg) msg.textContent='Activating…';
     let r; try{ r=await D.licActivate(inp.value); }catch(e){ r={ok:false,error:e.message}; } a.disabled=false;
@@ -694,10 +724,15 @@ document.addEventListener('change',e=>{ const t=e.target; if(!t||!t.dataset||typ
 let US_LOCK=ED.basis==='usgaap'?'usgaap':'ifrs';
 try{ if(ED.demo||ED.preview||(typeof window!=='undefined'&&window.AFS_PREVIEW)){ const b=new URLSearchParams(location.search).get('basis'); if(b==='usgaap'||b==='ifrs') US_LOCK=b; } }catch(e){}
 function usSetBasis(b){ b=b==='usgaap'?'usgaap':'ifrs'; if(b===US_LOCK) return false; US_LOCK=b; try{ _M=null; }catch(e){} return true; }
+/* The basis of the books belongs to the company: it is chosen when the company is created and cannot be changed afterwards.
+   A company made before this existed takes the basis its licence carried, and keeps it from then on. */
+function coBasisOf(s){ try{ const x=s||S; const c=x&&x.company; return c&&(c.basis==='usgaap'||c.basis==='ifrs')?c.basis:null; }catch(e){ return null; } }
+function syncBasis(s){ try{ const x=s||S; if(!x||!x.company||x.isSample) return; let b=coBasisOf(x); if(!b){ b=US_LOCK; x.company.basis=b; } if(b!==US_LOCK){ US_LOCK=b; try{ _M=null; }catch(e){} } }catch(e){} }
 const isUS=s=>{ try{ return ET(s).framework==='usgaap'; }catch(e){ return false; } };
-if(typeof ET==='function'){ const _et=ET; ET=function(s){ const E=_et(s); if(US_LOCK==='usgaap'){ E.framework='usgaap'; try{ const st=(s||S).settings||{}; if(!st.usDirReport) E.report=null; }catch(e){} } else if(E.framework==='usgaap') E.framework='ifrs'; return E; }; }
+if(typeof ET==='function'){ const _et=ET; ET=function(s){ syncBasis(s); const E=_et(s); if(US_LOCK==='usgaap'){ E.framework='usgaap'; try{ const st=(s||S).settings||{}; if(!st.usDirReport) E.report=null; }catch(e){} } else if(E.framework==='usgaap') E.framework='ifrs'; return E; }; }
 const US_NAME='accounting principles generally accepted in the United States of America (US GAAP)';
 if(typeof fwOptions==='function'){ const _fo=fwOptions; fwOptions=function(E,cur){ return US_LOCK==='usgaap'?'<option value="usgaap" selected>US GAAP (United States generally accepted accounting principles)</option>':_fo(E,cur==='usgaap'?'ifrs':cur); }; }
+{ const _rt=route; route=function(){ syncBasis(); return _rt.apply(this,arguments); }; const _rs=renderShell; renderShell=function(){ syncBasis(); return _rs.apply(this,arguments); }; }
 if(typeof fwShort==='function'){ const _fs=fwShort; fwShort=function(E){ return E&&E.framework==='usgaap'?'US GAAP':_fs(E); }; }
 if(typeof entFramework==='function'){ const _ef=entFramework; entFramework=function(E){ return E&&E.framework==='usgaap'?US_NAME:_ef(E); }; }
 if(typeof entFwFull==='function'){ const _eff=entFwFull; entFwFull=function(E){ E=E||ET(); return E.framework==='usgaap'?US_NAME:_eff(E); }; }

@@ -12,7 +12,7 @@ SOON = next((p['id'] for p in _cat.build()['products'] if p['status'] != 'availa
 def ok(c, m):
     global fails; print(('  ok   ' if c else '  FAIL ') + m); fails += 0 if c else 1
 import math
-CENTS = lambda pid: int(math.ceil(next(p['price'] for p in _cat.build()['products'] if p['id'] == pid) * RATE)) * 100   # what the service expects, from the catalogue
+CENTS = lambda pid: int(math.ceil(next(p['price'] for p in _cat.build()['products'] + _cat.build()['types'] if p['id'] == pid) * RATE)) * 100   # what the service expects, from the catalogue
 _C = _cat.build(); _PR = {p['id']: p for p in _C['products']}
 def SP(ids):   # the price of a built system, worked out the way the store says it is
     pct = max([t[1] for t in _C['store']['suite']['tiers'] if len(ids) >= t[0]] or [0]); return min(sum(_PR[i]['price'] for i in ids) * (100 - pct) // 100, _PR['erp']['price'])
@@ -20,6 +20,7 @@ USD = lambda usd: int(math.ceil(usd * RATE)) * 100
 S3 = ['invoicing', 'cashbook', 'payroll']
 TX = {  # reference -> what "Paystack" says
  'ref-good1': dict(status='success', amount=CENTS('invoicing'), currency='ZAR', product='invoicing', licensee='Test Buyer Ltd'),
+ 'ref-type1': dict(status='success', amount=CENTS('type-production'), currency='ZAR', product='type-production', licensee='Trader With A Factory Ltd'),
  'ref-us1': dict(status='success', amount=CENTS('statements'), currency='ZAR', product='statements', licensee='US Buyer Inc', basis='usgaap'),
  'ref-us-odd': dict(status='success', amount=CENTS('statements'), currency='ZAR', product='statements', licensee='Odd Basis Inc', basis='martian'),
  'ref-cheap': dict(status='success', amount=100, currency='ZAR', product='invoicing', licensee='Cheat'),
@@ -92,6 +93,14 @@ try:
     ok(bool(L) and L['product'] == 'tax' and L['device'] == dev(1), 'the add-on key activates inside a tool it works with')
     st, b = call('activate.php', {'key': akey, 'device': dev(1), 'product': 'payroll'}); ok(st == 409 and 'add-on' in b.decode(), 'and is refused inside a tool it does not work with')
     st, b = call('download.php?key=' + akey); ok(st == 400, 'an add-on has no installer to download')
+    # an extra kind of business: an add-on key priced at 30% off the system, usable inside the other systems only
+    st, b = call('order.php?reference=ref-type1'); pg = b.decode(); m = re.search(r'AS-[A-Z0-9]{5}(?:-[A-Z0-9]{5}){3}', pg); tkey = m.group(0) if m else ''
+    ok(st == 200 and tkey and 'extra kind of business' in pg and 'Download the installer' not in pg, 'buying an extra kind of business gives a key and no installer')
+    st, b = call('activate.php', {'key': tkey, 'device': dev(1), 'product': 'trading'}); L = verify(json.loads(b).get('licence', '.')) if st == 200 else None
+    ok(bool(L) and L['product'] == 'type-production' and L['device'] == dev(1), 'the extra-kind key activates inside another system (a trading system)')
+    st, b = call('activate.php', {'key': tkey, 'device': dev(1), 'product': 'production'}); ok(st == 409, 'but not inside the system it is the kind of')
+    _t = next(t for t in _cat.build()['types'] if t['id'] == 'type-production'); _s = next(x for x in _cat.build()['products'] if x['id'] == 'production')
+    ok(_t['price'] == int(_s['price'] * 0.7), 'an extra kind costs 30% less than that system')
     raw = json.dumps({'event': 'charge.success', 'data': {'reference': 'ref-hook1'}})
     st, b = call('webhook.php', raw, {'X-Paystack-Signature': 'bad'}); ok(st == 401, 'a webhook with a wrong signature is refused')
     st, b = call('webhook.php', raw, {'X-Paystack-Signature': hmac.new(SECRET.encode(), raw.encode(), hashlib.sha512).hexdigest()}); mail = open(os.path.join(T, 'mail.txt')).read()

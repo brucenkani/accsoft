@@ -11,6 +11,13 @@ if ($o['product'] === 'suite-upgrade') {
     exit;
 }
 $key = '<div class="buy" style="max-width:560px;margin:22px 0"><div style="color:var(--mute);font-size:.93rem">Your licence key</div><div class="price" style="font-size:1.5rem;margin:6px 0 16px;user-select:all">' . h($o['lkey']) . '</div>';
+if (($p['kind'] ?? '') === 'type') {
+    echo page('Thank you. Your extra kind of business is added.',
+        '<p>Licensed to <b>' . h($o['name']) . '</b>. A copy of this page has been sent to ' . h($o['email']) . '.</p>' . $key . '</div>'
+        . '<p style="max-width:62ch">This key lets you open <b>' . h(substr((string)($p['name'] ?? ''), strpos((string)($p['name'] ?? ''), ': ') + 2)) . '</b> companies in the system you already own. You can open as many as you like. There is nothing more to download.</p>'
+        . '<ol style="max-width:62ch;line-height:1.7"><li>Open your system.</li><li>Go to Licence.</li><li>Enter this key in the box and choose Update my modules.</li><li>Create the company: choose this kind of business on the first step.</li></ol>');
+    exit;
+}
 if (is_addon($o)) {
     echo page('Thank you. ' . ($p['name'] ?? '') . ' is yours.',
         '<p>Licensed to <b>' . h($o['name']) . '</b>. A copy of this page has been sent to ' . h($o['email']) . '.</p>' . $key . '</div>'
