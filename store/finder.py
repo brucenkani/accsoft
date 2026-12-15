@@ -11,7 +11,7 @@ Nothing here is shown unless the system really does what the note says: change a
 Run `python3 store/finder.py` to check the data."""
 import json, re
 
-SYSTEMS = ['trading', 'production', 'projects', 'services', 'clinic', 'trust', 'npo', 'practices', 'group', 'erp']
+SYSTEMS = ['trading', 'production', 'projects', 'services', 'clinic', 'trust', 'hotel', 'npo', 'practices', 'group', 'erp']
 
 # group id, heading, one line
 GROUPS = [
@@ -57,7 +57,7 @@ TYPES = [
  T('Caterer or events kitchen', 'food', 'production', 'services', 'good', 'catering, caterer, events catering, banquet, wedding food, outside catering, meal prep, meal delivery, hamper', 'Recipes can be costed as bills of materials and events invoiced as jobs. There are no menus or guest lists.'),
  T('Bakery', 'food', 'production', 'trading', 'full', 'bakery, baker, bread, cakes, pastry, patisserie, confectionery, cupcakes, biscuits, pies'),
  T('Food or drink maker', 'food', 'production', '', 'full', 'food manufacturer, food producer, juice, sauces, spices, brewery, distillery, winery, water bottling, snacks, canning, packaged food, jams, honey, coffee roaster, ice cream'),
- T('Hotel, guesthouse, lodge or Airbnb host', 'food', 'services', 'trading', 'partial', 'hotel, guesthouse, guest house, lodge, bed and breakfast, b&b, airbnb, hostel, resort, accommodation, short stay, self catering, camp site', 'Invoicing, stock, payroll and accounts are covered. There is no room-booking calendar or occupancy tracking.'),
+ T('Hotel, guesthouse, lodge or Airbnb host', 'food', 'hotel', 'trading', 'full', 'hotel, guesthouse, guest house, lodge, b&b, bed and breakfast, airbnb, airbnb host, self catering, self-catering, holiday rental, motel, backpackers, hostel, resort, chalet, guest lodge, accommodation, rooms to let, boutique hotel, camp site, campsite'),
  T('Event planner or venue hire', 'food', 'services', 'projects', 'good', 'events, event planner, wedding planner, venue, hall hire, party hire, equipment hire, marquee, decor hire', 'Quotes, invoices and event costing are covered. There is no booking calendar.'),
  # ---- making things
  T('Factory or manufacturer', 'making', 'production', 'erp', 'full', 'factory, manufacturer, manufacturing, production, plant, mill, producer, assembly, industrial, light industry, made in'),
@@ -71,7 +71,7 @@ TYPES = [
  T('Recycling or waste-processing business', 'making', 'production', 'trading', 'good', 'recycling, recycler, scrap, scrap metal, waste, waste processing, salvage, composting, plastic recycling', 'Buying in, processing and selling are covered. There are no weighbridge tickets.'),
  T('Laundry or dry cleaner', 'making', 'services', 'trading', 'good', 'laundry, laundromat, dry cleaner, dry cleaning, linen, linen hire, ironing, car wash', 'Invoices, a till for walk-ins, stock and payroll are covered. There are no ticket tags per garment.'),
  # ---- building and trades
- T('Builder or construction contractor', 'trades', 'projects', '', 'full', 'builder, construction, contractor, building contractor, general contractor, developer builds, renovations, civil works, roads, earthworks, bricklayer'),
+ T('Builder or construction contractor', 'trades', 'projects', '', 'full', 'builder, we build houses, build houses, house builder, building houses, construction, contractor, building contractor, general contractor, developer builds, renovations, civil works, roads, earthworks, bricklayer'),
  T('Engineering or installation contractor', 'trades', 'projects', '', 'full', 'engineering contractor, electrical contractor, mechanical contractor, hvac, installer, installation, solar installer, solar, aircon, air conditioning, fire protection, lifts, plant hire contractor, borehole'),
  T('Electrician, plumber or handyman', 'trades', 'projects', 'services', 'full', 'electrician, plumber, plumbing, handyman, painter, roofing, roofer, tiler, glazier, carpenter contractor, locksmith, pest control, maintenance, repairs, odd jobs'),
  T('Mining or field-services contractor', 'trades', 'projects', '', 'full', 'mining services, mining contractor, drilling, blasting, quarry, field services, oil and gas services, surveying contractor, haulage mining, exploration'),
@@ -135,7 +135,7 @@ TYPES = [
 
 # words people use for what a business does, added to every type of that system so that "we make chairs" finds a maker
 INTENT = {'trading': 'sell, selling, resell, buy and sell, retail, stock and sell', 'production': 'make, making, made, manufacture, produce, we make',
-          'projects': 'jobs, quotes and jobs, contracts, contracting, site work', 'clinic': 'patients, treat patients, appointments, consultations', 'trust': 'trust account, client money, matters, client funds, hold money for clients',
+          'projects': 'jobs, quotes and jobs, contracts, contracting, site work', 'clinic': 'patients, treat patients, appointments, consultations', 'hotel': 'rooms, guests, bookings, reservations, stay, accommodation', 'trust': 'trust account, client money, matters, client funds, hold money for clients',
           'npo': 'donations, members, grants, fundraising', 'practices': 'clients books, other people\'s books, clients accounts', 'group': 'subsidiaries, own companies, consolidate'}
 for _t in TYPES:
     for _g in INTENT.get(_t['system'], '').split(','):

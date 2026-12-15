@@ -31,6 +31,7 @@ def edition(p, **extra):
         e['own'] = p['id'] if p['id'] != 'erp' else ''
     if p['id'] == 'clinic': e['sample'] = json.load(open(os.path.join(HERE, 'clinic_sample.json'), encoding='utf-8'))   # its demo company: a family clinic
     if p['id'] == 'trust': e['sample'] = json.load(open(os.path.join(HERE, 'trust_sample.json'), encoding='utf-8'))   # its demo company: a small law firm
+    if p['id'] == 'hotel': e['sample'] = json.load(open(os.path.join(HERE, 'hotel_sample.json'), encoding='utf-8'))   # its demo company: a guest house
     if p['id'] == 'npo': e['sample'] = json.load(open(os.path.join(HERE, 'npo_sample.json'), encoding='utf-8'))   # its demo company: a community care organisation
     e.update(extra); return e
 
@@ -68,7 +69,7 @@ def engine(p, **extra):
     for old, new in (("'UIF/NAPSA employee'", "'Social security employee'"), ("'UIF/NAPSA employer'", "'Social security employer'"), ("'NHIMA','SDL/levy'", "'Health fund','Levy'")): app = app.replace(old, new)   # Excel headings
     app = app.replace('hello@bizmanager.co.za', CAT['store']['email']).replace('Virtual Business Managers', CAT['store']['name'])
     app = re.sub(r"(?<![@/.A-Za-z])bizmanager\.co\.za(?![/A-Za-z])", CAT['store']['domain'], app)
-    return pack('window.AFS_EDITION=' + json.dumps(edition(p, **extra), ensure_ascii=False) + ';\n' + app + '\n' + rd('books/edition.js') + ('\n' + rd('books/clinic.js') if p['id'] == 'clinic' else '') + ('\n' + rd('books/trust.js') if p['id'] == 'trust' else ''))
+    return pack('window.AFS_EDITION=' + json.dumps(edition(p, **extra), ensure_ascii=False) + ';\n' + app + '\n' + rd('books/edition.js') + ('\n' + rd('books/clinic.js') if p['id'] == 'clinic' else '') + ('\n' + rd('books/trust.js') if p['id'] == 'trust' else '') + ('\n' + rd('books/hotel.js') if p['id'] == 'hotel' else ''))
 
 def web(out):
     css = rd('books/styles.css'); A = os.path.join(ROOT, 'site_static', 'assets')

@@ -2367,6 +2367,84 @@
    "sold": true
   },
   {
+   "id": "hotel",
+   "name": "Hotels & Guest Houses",
+   "tagline": "The whole system for a hotel, guest house, lodge or B&B.",
+   "blurb": "Rooms and rates, a calendar that stops double bookings, check-in and check-out with the guest's folio, deposits, housekeeping, occupancy and revenue per room, and the payroll, stock, cash, tax and statements behind them, all on one set of books.",
+   "features": [
+    "A room calendar that stops double bookings",
+    "Check-in, the guest's folio and check-out billed in one step",
+    "Deposits taken at booking and taken off the final bill",
+    "Housekeeping list and today's arrivals and departures",
+    "Occupancy, average daily rate and revenue per available room",
+    "Your own words, room types, rates, sources of bookings, taxes and extra fields"
+   ],
+   "audience": "Hotels, guest houses, lodges, B&Bs, self-catering units and backpackers",
+   "stage": 5,
+   "price": 104,
+   "icon": "building",
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "accent": "#B4532A",
+   "ops": [
+    "svc",
+    "trade"
+   ],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "includes": [
+    "invoicing",
+    "purchases",
+    "stock",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "registers",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "status": "available",
+   "list": 149,
+   "appName": "Hotels and Guest Houses",
+   "exe": "AS-Hotel.exe",
+   "setup": "Hotels-and-Guest-Houses-Setup.exe",
+   "version": "1.0.0",
+   "kind": "system",
+   "modules": [
+    "invoicing",
+    "purchases",
+    "stock",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "registers",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "addons": [
+    "invoicing",
+    "purchases",
+    "stock",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "registers",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "sold": true
+  },
+  {
    "id": "npo",
    "name": "Non-profit & NGO Accounting",
    "tagline": "The whole system for a non-profit organisation.",
@@ -2595,6 +2673,7 @@
     "services",
     "clinic",
     "trust",
+    "hotel",
     "npo",
     "practices",
     "group"
@@ -2634,6 +2713,7 @@
     "services",
     "clinic",
     "trust",
+    "hotel",
     "npo",
     "practices",
     "group"
@@ -2673,6 +2753,7 @@
     "services",
     "clinic",
     "trust",
+    "hotel",
     "npo",
     "practices",
     "group"
@@ -2711,6 +2792,7 @@
     "projects",
     "clinic",
     "trust",
+    "hotel",
     "npo",
     "practices",
     "group"
@@ -2750,6 +2832,7 @@
     "projects",
     "services",
     "trust",
+    "hotel",
     "npo",
     "practices",
     "group"
@@ -2788,6 +2871,7 @@
     "projects",
     "services",
     "clinic",
+    "hotel",
     "npo",
     "practices",
     "group"
@@ -2812,6 +2896,46 @@
    "blurb": ""
   },
   {
+   "id": "type-hotel",
+   "name": "Another kind of business: Hotels & Guest Houses",
+   "tagline": "Open Hotels & Guest Houses companies in the system you already own.",
+   "kind": "type",
+   "typeOf": "hotel",
+   "ops": [
+    "svc",
+    "trade"
+   ],
+   "addonOf": [
+    "trading",
+    "production",
+    "projects",
+    "services",
+    "clinic",
+    "trust",
+    "npo",
+    "practices",
+    "group"
+   ],
+   "status": "available",
+   "sold": true,
+   "includes": [],
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "list": 104,
+   "price": 72,
+   "accent": "#B4532A",
+   "icon": "building",
+   "stage": 0,
+   "mode": "",
+   "demo": false,
+   "version": "1.0.0",
+   "setup": "",
+   "blurb": ""
+  },
+  {
    "id": "type-npo",
    "name": "Another kind of business: Non-profit & NGO Accounting",
    "tagline": "Open Non-profit & NGO Accounting companies in the system you already own.",
@@ -2827,6 +2951,7 @@
     "services",
     "clinic",
     "trust",
+    "hotel",
     "practices",
     "group"
    ],
@@ -2865,6 +2990,7 @@
     "services",
     "clinic",
     "trust",
+    "hotel",
     "npo",
     "group"
    ],
@@ -2903,6 +3029,7 @@
     "services",
     "clinic",
     "trust",
+    "hotel",
     "npo",
     "practices"
    ],
@@ -3235,6 +3362,7 @@
   "services",
   "clinic",
   "trust",
+  "hotel",
   "npo",
   "practices",
   "group",

@@ -123,6 +123,7 @@ def syscard(p, root=''):
              'npo': ['Donations, grants, memberships and sponsorships', 'Restricted and accumulated funds, programme costs', 'Payroll, expense claims, cashbook and bank', 'Statements with committee report, budgets and notes'],
              'clinic': ['Patients, appointments and visits billed in one step', 'Claims to medical aids and insurers, tracked to payment', 'Medicine batches, expiry dates and practitioner fee shares', 'Takings, claims ageing, statements and budgets'],
              'trust': ['A trust ledger for every client and matter', 'Payments that can never overdraw a client', 'Time and costs billed as fee notes, fees moved from trust', 'Three-way reconciliation, reports and statements'],
+             'hotel': ['A calendar of rooms that stops double bookings', 'Check-in, the guest folio, deposits and check-out billing', 'Housekeeping list, arrivals and departures', 'Occupancy, daily rate and revenue per room'],
              'practices': ['Clients, engagements, tasks and deadlines', 'Fee quotes, invoices and collections', 'Trial balance to financial statements, with notes', 'Group consolidation, tax workbench and audit files'],
              'group': ['Subsidiaries, associates and joint ventures', 'Eliminations, goodwill and non-controlling interests', 'Consolidated statements with notes', 'Group management accounts, tax and review files'],
              'erp': ['Every system and tool, on one ledger', 'One company file for the whole business', 'Opens files from any single tool', 'Offline, or shared on your own network or domain']}
@@ -212,7 +213,7 @@ def shop():
 <div class="grp-h"><h2>Systems by kind of business</h2><p>Each one is a complete accounting system: sales, purchases, cash, payroll, tax and financial statements, set up for how that business works.</p></div>
 <div class="grid4 sys">{''.join(card(p) for p in sysl + [erp])}</div>
 </div></section>"""
-    return page('Shop | ' + ST['name'], 'The shop page of Accounting Software: a complete accounting system for each kind of business (trading and retail, manufacturing, contractors, services, healthcare and clinics, trust accounting and law firms, accounting practices) and the All-in-One ERP, each to own with one payment or rent by the month.', body)
+    return page('Shop | ' + ST['name'], 'The shop page of Accounting Software: a complete accounting system for each kind of business (trading and retail, manufacturing, contractors, services, healthcare and clinics, trust accounting and law firms, hotels and guest houses, accounting practices) and the All-in-One ERP, each to own with one payment or rent by the month.', body)
 
 def find():
     """Find my system: a search over business-type tags, two questions, and the whole list of kinds of business written out (so it can be read without the script)."""
@@ -223,7 +224,7 @@ def find():
     chips = ''.join(f'<button type="button" data-q="{e(q)}">{e(q)}</button>' for q in ['Shop', 'Restaurant', 'Builder', 'Bakery', 'Clinic', 'Law firm', 'Charity', 'Salon', 'Farm', 'Accountant', 'Consultant', 'School'])
     MAIN = [('trading', 'We buy and sell goods', 'Shops, wholesalers, importers, online sellers'), ('production', 'We make things', 'Factories, workshops, bakeries, food producers'),
             ('projects', 'We do jobs and projects', 'Builders, installers, engineers, mining contractors'), ('services', 'We sell time and expertise', 'Consultants, agencies, firms, schools'),
-            ('clinic', 'We treat patients or clients', 'Doctors, dentists, therapists, pharmacies'), ('trust', 'We hold money for clients', 'Law firms, conveyancers, estate agents, escrow agents'), ('npo', 'We serve members or raise funds', 'Charities, churches, clubs, associations'),
+            ('clinic', 'We treat patients or clients', 'Doctors, dentists, therapists, pharmacies'), ('hotel', 'We let rooms to guests', 'Hotels, guest houses, lodges, B&Bs, self-catering'), ('trust', 'We hold money for clients', 'Law firms, conveyancers, estate agents, escrow agents'), ('npo', 'We serve members or raise funds', 'Charities, churches, clubs, associations'),
             ('practices', 'We keep other people\'s books', 'Accountants, bookkeepers, auditors'), ('group', 'We own several companies', 'Holding companies and groups')]
     opt = lambda kind, name, v, b, sm: f'<label class="fm-opt"><input type="{kind}" name="{name}" value="{v}"><span><b>{e(b)}</b><small>{e(sm)}</small></span></label>'
     mains = ''.join(opt('radio', 'fm-main', v, b, sm) for v, b, sm in MAIN)

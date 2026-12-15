@@ -92,6 +92,14 @@ def trust():
     return _wrap(f'{temple}{ledger}<circle cx="70" cy="70" r="9" fill="{Y}"/><circle cx="372" cy="46" r="6" fill="{Y2}" opacity=".8"/>', 'A courthouse front beside a trust ledger page with a tick')
 
 
+def hotel():
+    house = f'<path d="M92 98l78-52 78 52v68H92z" fill="{W}"/><path d="M84 100l86-58 86 58" fill="none" stroke="{D}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>'
+    wins = ''.join(f'<rect x="{x}" y="{y}" width="22" height="24" rx="4" fill="{L}"/>' for x in (112, 148, 184) for y in (108,)) + f'<rect x="156" y="134" width="28" height="32" rx="5" fill="{G}"/><circle cx="178" cy="151" r="2.5" fill="{Y}"/>'
+    sign = f'<rect x="266" y="56" width="22" height="108" rx="4" fill="{D}"/><rect x="258" y="56" width="74" height="40" rx="8" fill="{G}"/><rect x="268" y="66" width="46" height="6" rx="3" fill="{W}"/><rect x="268" y="78" width="30" height="6" rx="3" fill="{W}" opacity=".6"/>'
+    key = f'<circle cx="318" cy="132" r="13" fill="{Y}"/><circle cx="318" cy="132" r="5" fill="{M}"/><rect x="316" y="144" width="5" height="26" rx="2" fill="{Y}"/><rect x="321" y="158" width="9" height="4" rx="2" fill="{Y}"/>'
+    return _wrap(f'{house}{wins}{sign}{key}<circle cx="64" cy="76" r="9" fill="{Y}"/>', 'A guest house with lit windows, a hotel sign and a room key')
+
+
 def clinic():
     cross = f'<rect x="150" y="62" width="30" height="96" rx="9" fill="{G}"/><rect x="117" y="95" width="96" height="30" rx="9" fill="{G}"/><rect x="156" y="68" width="18" height="84" rx="6" fill="{W}" fill-opacity=".25"/>'
     pulse = f'<path d="M232 118h26l12-34 18 62 14-42 10 14h22" fill="none" stroke="{Y}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
@@ -129,7 +137,7 @@ def group():
     return _wrap(body, 'A holding company above three subsidiaries, joined to one consolidated total')
 
 
-ART = {'trading': trading, 'production': production, 'projects': projects, 'services': services, 'npo': npo, 'clinic': clinic, 'trust': trust, 'practices': practices, 'group': group, 'erp': erp}
+ART = {'trading': trading, 'production': production, 'projects': projects, 'services': services, 'npo': npo, 'clinic': clinic, 'trust': trust, 'hotel': hotel, 'practices': practices, 'group': group, 'erp': erp}
 
 
 def art(pid):

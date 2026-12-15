@@ -10,9 +10,9 @@ const ASK = [
  ['bakery', 'production'], ['I own a hair salon', 'services'], ['restaurant', 'trading', 'partial'], ['restraunt', 'trading'], ['attorney', 'trust', 'full'], ['law firm', 'trust'], ['letting agent', 'trust'], ['conveyancer', 'trust'], ['debt collector', 'trust'],
  ['we build houses', 'projects'], ['church', 'npo'], ['doctor', 'clinic'], ['chemist', 'clinic'], ['online store', 'trading'], ['farm', 'production'], ['accountant', 'practices'],
  ['holding company', 'group'], ['plumber', 'projects'], ['school', 'services', 'partial'], ['tuck shop', 'trading'], ['vet', 'clinic'], ['taxi', 'services', 'partial'],
- ['software developer', 'services'], ['gym', 'services'], ['hotel', 'services', 'partial'], ['sole trader', 'services'], ['NGO', 'npo'], ['factory', 'production'], ['wholesale', 'trading'],
+ ['software developer', 'services'], ['gym', 'services'], ['hotel', 'hotel'], ['sole trader', 'services'], ['NGO', 'npo'], ['factory', 'production'], ['wholesale', 'trading'],
  ['accounting software for shops', 'trading'], ['caterer', 'production'], ['dentist', 'clinic'], ['landlord', 'services'], ['stokvel', 'npo'], ['body corporate', 'npo'],
- ['photographer', 'projects'], ['mechanic', 'projects'], ['Bakeries', 'production'], ['pharmacies', 'clinic'], ['CAFE', 'trading'], ['b&b', 'services'], ['mining', 'projects|production'],
+ ['photographer', 'projects'], ['mechanic', 'projects'], ['Bakeries', 'production'], ['pharmacies', 'clinic'], ['CAFE', 'trading'], ['b&b', 'hotel'], ['mining', 'projects|production'],
  ['auditor', 'practices'], ['bookkeeper', 'practices'], ['welding', 'production'], ['I run a spaza', 'trading'], ['tailor', 'production'], ['barber shop', 'services'],
  ['several companies', 'group'], ['we make furniture', 'production'], ['accounting software for a charity', 'npo'], ['everything in one', 'erp'],
 ];
