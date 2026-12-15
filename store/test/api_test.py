@@ -36,6 +36,14 @@ TX = {  # reference -> what "Paystack" says
  'ref-rent-cheap': dict(status='success', amount=USD(7) - 100, currency='ZAR', product='trading', licensee='Cheat', plan='rent', cust='CUS_cheat'),
  'ref-rent2': dict(status='success', amount=USD(7), currency='ZAR', product='', licensee='', cust='CUS_rent1', renew=True),
  'ref-testhook': dict(status='success', amount=CENTS('cashbook'), currency='ZAR', product='cashbook', licensee='Sandbox Buyer'),
+ 'ref-promo1': dict(status='success', amount=USD(10), currency='ZAR', product='trading', licensee='Promo Buyer Ltd', promo='launch$10'),
+ 'ref-promo-nocode': dict(status='success', amount=USD(10), currency='ZAR', product='trading', licensee='Cheat'),
+ 'ref-promo-fake': dict(status='success', amount=USD(10), currency='ZAR', product='trading', licensee='Cheat', promo='NOSUCH'),
+ 'ref-promo-scope': dict(status='success', amount=USD(10), currency='ZAR', product='invoicing', licensee='Cheat', promo='ONLYTRADING'),
+ 'ref-promo-suite': dict(status='success', amount=USD(10), currency='ZAR', product='suite', licensee='Suite Promo', modules=','.join(S3), promo='LAUNCH$10'),
+ 'ref-promo-pct': dict(status='success', amount=USD(_PR['cashbook']['price'] // 2), currency='ZAR', product='cashbook', licensee='Half Buyer', promo='HALF'),
+ 'ref-promo-two': dict(status='success', amount=USD(10), currency='ZAR', product='trading', licensee='Second', promo='ONCE'),
+ 'ref-promo-two2': dict(status='success', amount=USD(10), currency='ZAR', product='trading', licensee='Third', promo='ONCE'),
  'ref-hook1': dict(status='success', amount=CENTS('cashbook'), currency='ZAR', product='cashbook', licensee='Hook Buyer'),
 }
 class Mock(BaseHTTPRequestHandler):
@@ -44,7 +52,7 @@ class Mock(BaseHTTPRequestHandler):
         ref = self.path.rsplit('/', 1)[-1]; t = TX.get(ref)
         ok_auth = self.headers.get('Authorization') in ('Bearer ' + SECRET, 'Bearer ' + SECRET2); tst = self.headers.get('Authorization') == 'Bearer ' + SECRET2
         if not t or not ok_auth: self.send_response(404 if ok_auth else 401); self.end_headers(); self.wfile.write(b'{"status":false}'); return
-        body = json.dumps({'status': True, 'data': {'status': t['status'], 'reference': ref, 'domain': 'test' if tst else 'live', 'amount': t['amount'], 'currency': t['currency'], 'customer': dict({'email': 'buyer@example.com'}, **({'customer_code': t['cust']} if 'cust' in t else {})), **({'plan': {'plan_code': 'PLN_test'}} if t.get('renew') else {}), 'metadata': dict({'product': t['product'], 'licensee': t['licensee'], 'agreed': '2026-12-10'}, **({'basis': t['basis']} if 'basis' in t else {}), **({'plan': t['plan']} if 'plan' in t else {}), **{k: t[k] for k in ('modules', 'upgrade') if k in t})}}).encode()
+        body = json.dumps({'status': True, 'data': {'status': t['status'], 'reference': ref, 'domain': 'test' if tst else 'live', 'amount': t['amount'], 'currency': t['currency'], 'customer': dict({'email': 'buyer@example.com'}, **({'customer_code': t['cust']} if 'cust' in t else {})), **({'plan': {'plan_code': 'PLN_test'}} if t.get('renew') else {}), 'metadata': dict({'product': t['product'], 'licensee': t['licensee'], 'agreed': '2026-12-10'}, **({'basis': t['basis']} if 'basis' in t else {}), **({'plan': t['plan']} if 'plan' in t else {}), **{k: t[k] for k in ('modules', 'upgrade', 'promo') if k in t})}}).encode()
         self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(body)
 def _post(self):
     n = int(self.headers.get('Content-Length') or 0); self.rfile.read(n); self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers()
@@ -252,6 +260,42 @@ try:
     st, pg = adm('admin.php?p=settings'); cs0 = re.search(r'name="csrf" value="([a-f0-9]+)"', pg).group(1); ok('Erase test orders' in pg, 'Settings offers to erase the test orders')
     st, pg = adm('admin.php?p=settings', {'csrf': cs0, 'do': 'erasetest'}); st, pg = adm('admin.php?p=orders'); ok('Sandbox Buyer' not in pg and 'Test Buyer Ltd' in pg, 'erasing test orders removes only the test ones')
     st, pg = adm('admin.php?p=settings'); cs0 = re.search(r'name="csrf" value="([a-f0-9]+)"', pg).group(1); adm('admin.php?p=settings', {'csrf': cs0, 'do': 'paymode', 'mode': 'live'}); st, b = call('mode.php'); ok(json.loads(b) == {'mode': 'live'}, 'switching back to live works')
+    # ---- promotion codes
+    import sqlite3 as _s3; _dbp = re.search(r"'db'=>'([^']+)'", open(os.path.join(T, 'cfg.php')).read()).group(1); _cx = _s3.connect(_dbp)
+    _now = int(time.time()); _rt = float(json.loads(call('rates.php')[1])['rate'])   # earlier tests may have changed the exchange rate
+    for _k, _t in TX.items():
+        if _k.startswith('ref-promo'): _t['amount'] = int(math.ceil((_PR['cashbook']['price'] // 2 if _k == 'ref-promo-pct' else 10) * _rt)) * 100
+    for row in [('LAUNCH$10', 'fixed', 10, '', 0, 0, 1), ('ONLYTRADING', 'fixed', 10, 'trading', 0, 0, 1), ('HALF', 'percent', 50, '', 0, 0, 1), ('OLD', 'fixed', 10, '', 0, _now - 86400 * 3, 1), ('OFF', 'fixed', 10, '', 0, 0, 0), ('ONCE', 'fixed', 10, '', 1, 0, 1)]:
+        _cx.execute('INSERT INTO promos (code, kind, value, products, max_uses, expires, active, created) VALUES (?,?,?,?,?,?,?,?)', row + (_now,))
+    _cx.commit()
+    q = lambda **k: json.loads(call('promo.php', dict(k))[1])
+    r = q(code='launch$10', product='trading'); ok(r.get('ok') and r['price'] == 10 and r['was'] == _PR['trading']['price'] and r['charge'] == math.ceil(10 * _rt), 'LAUNCH$10 sells a product for $10 (typed in lower case) and says what the card is charged')
+    ok(q(code='LAUNCH$10', product='suite', modules=S3).get('price') == 10, 'the fixed-price code also prices a Suite at $10')
+    ok(q(code='ONLYTRADING', product='invoicing').get('ok') is False and q(code='ONLYTRADING', product='trading').get('ok'), 'a code limited to some products works only for them')
+    ok(q(code='HALF', product='cashbook').get('price') == _PR['cashbook']['price'] // 2, 'a percent code takes that share off')
+    ok(not q(code='OLD', product='trading')['ok'] and 'expired' in q(code='OLD', product='trading')['error'], 'an expired code is refused')
+    ok(not q(code='OFF', product='trading')['ok'] and not q(code='NOSUCH', product='trading')['ok'], 'a switched-off code and an unknown code are refused')
+    ok(not q(code='LAUNCH$10', product='trading', plan='rent')['ok'], 'a code is refused on a rental')
+    ok(not q(code='LAUNCH$10', product='type-production', upgrade='x.y')['ok'], 'a code is refused when adding modules to a Suite')
+    ok(not q(code='ONLYTRADING', product='trading', plan='own', modules=None)['ok'] is False, 'the code check does not change when the plan is own')
+    st, b = call('order.php?reference=ref-promo1'); pg = b.decode(); ok(st == 200 and 'Download the installer' in pg, 'a payment of $10 with LAUNCH$10 is accepted and the key is issued')
+    ok(_cx.execute("SELECT promo FROM orders WHERE reference = 'ref-promo1'").fetchone()[0] == 'LAUNCH$10', 'the order remembers which code was used')
+    st, b = call('order.php?reference=ref-promo-nocode'); ok(st == 400 and 'does not match' in b.decode(), 'paying $10 with no code is refused')
+    st, b = call('order.php?reference=ref-promo-fake'); ok(st == 400, 'paying $10 with a made-up code is refused')
+    st, b = call('order.php?reference=ref-promo-scope'); ok(st == 400, 'paying $10 with a code that does not cover the product is refused')
+    st, b = call('order.php?reference=ref-promo-suite'); ok(st == 200, 'a Suite bought with LAUNCH$10 for $10 is accepted')
+    st, b = call('order.php?reference=ref-promo-pct'); ok(st == 200, 'a percent-off payment is accepted')
+    st, b = call('order.php?reference=ref-promo-two'); ok(st == 200, 'a code limited to one use works the first time')
+    ok(not q(code='ONCE', product='trading')['ok'] and 'used up' in q(code='ONCE', product='trading')['error'], 'and is used up afterwards')
+    st, b = call('order.php?reference=ref-promo-two2'); ok(st == 400, 'a second payment with a used-up code is refused')
+    # the admin page: create, list, switch off, delete (owner only)
+    st, pg = adm('admin.php?p=promos'); cs1 = re.search(r'name="csrf" value="([a-f0-9]+)"', pg).group(1); ok(st == 200 and 'LAUNCH$10' in pg and 'New code' in pg, 'the admin Promotions page lists the codes')
+    st, pg = adm('admin.php?p=promos', {'csrf': cs1, 'do': 'add', 'code': 'summer 25', 'kind': 'off', 'value': '20', 'max_uses': '', 'expires': '', 'note': 'test'}); ok('SUMMER25' in pg and '$20 off' in pg, 'an admin creates a code: it is tidied up and shown')
+    ok(q(code='summer25', product='trading')['price'] == _PR['trading']['price'] - 20, 'the amount-off code takes that amount off')
+    st, pg = adm('admin.php?p=promos', {'csrf': cs1, 'do': 'add', 'code': 'x', 'kind': 'fixed', 'value': '10'}); ok(st == 400, 'a too-short code is refused')
+    st, pg = adm('admin.php?p=promos', {'csrf': cs1, 'do': 'add', 'code': 'BADPCT', 'kind': 'percent', 'value': '100'}); ok(st == 400, 'a percentage of 100 is refused')
+    st, pg = adm('admin.php?p=promos', {'csrf': cs1, 'do': 'toggle', 'code': 'SUMMER25'}); ok(not q(code='SUMMER25', product='trading')['ok'], 'switching a code off stops it working')
+    st, pg = adm('admin.php?p=promos', {'csrf': cs1, 'do': 'delete', 'code': 'SUMMER25'}); ok('SUMMER25' not in adm('admin.php?p=promos')[1], 'a deleted code disappears')
     st, pg = browser()('offline.php'); ok('terms.html' in pg and 'privacy.html' in pg, 'order service pages link to the terms and the privacy policy')
 finally:
     srv.terminate(); mock.shutdown(); shutil.rmtree(T, ignore_errors=True)

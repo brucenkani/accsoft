@@ -71,6 +71,9 @@ function db(): PDO {
     if (!in_array('cust_code', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN cust_code TEXT DEFAULT ''");
     if (!in_array('test', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN test INTEGER DEFAULT 0");   // paid in Paystack's test mode: no real money, can be erased in admin
     if (!in_array('sub_off', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN sub_off INTEGER DEFAULT 0");   // rent: cancelled, no further charges
+    if (!in_array('promo', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN promo TEXT DEFAULT ''");   // the promotion code the buyer used, if any
+    /* promotion codes an admin creates: kind fixed = every covered product sells for value; percent = value% off; off = value off the price */
+    $d->exec("CREATE TABLE IF NOT EXISTS promos (code TEXT PRIMARY KEY, kind TEXT, value INTEGER, products TEXT DEFAULT '', max_uses INTEGER DEFAULT 0, expires INTEGER DEFAULT 0, active INTEGER DEFAULT 1, created INTEGER, note TEXT DEFAULT '')");
     $d->exec('CREATE TABLE IF NOT EXISTS rent_payments (reference TEXT PRIMARY KEY, order_id INTEGER, amount INTEGER, created INTEGER)');
     return $d;
 }
@@ -267,6 +270,25 @@ function rent_renewal(array $t): void {
     if (rent_extend($o, (string)$t['reference'], (int)$t['amount']) && $o['email']) send_mail((string)$o['email'], 'Your monthly rental is renewed', "Thank you. Your " . (product($o['product'])['name'] ?? 'system') . " rental is paid for another month.\r\n\r\nNothing to do: the program updates itself the next time it is online.\r\nManage or cancel it any time: " . rtrim((string)cfg_safe('site'), '/') . "/portal.html\r\n");
 }
 /* turn a confirmed payment into an order with a key (once per payment reference), and email the buyer */
+/* ---- promotion codes: worked out here, never taken from the browser. The checkout asks promo.php for the price; fulfil() works it out
+   again from the code in the payment's metadata and refuses a payment that is less than that. ---- */
+function promo_norm(string $c): string { return strtoupper(substr(preg_replace('/[^A-Za-z0-9$_-]/', '', $c), 0, 30)); }
+function promo_uses(string $code): int { $q = db()->prepare('SELECT COUNT(*) c FROM orders WHERE promo = ?'); $q->execute([$code]); return (int)$q->fetch()['c']; }
+function promo_kinds(): array { return ['fixed' => 'Sell for a fixed price', 'percent' => 'Percent off', 'off' => 'Amount off']; }
+/* $grace: seconds of leeway after the code expires, so a payment started in time is honoured */
+function promo_check(string $code, string $product, int $price, int $grace = 0): array {
+    $code = promo_norm($code); if ($code === '') return ['ok' => false, 'error' => 'Enter a promotion code.'];
+    $q = db()->prepare('SELECT * FROM promos WHERE code = ?'); $q->execute([$code]); $r = $q->fetch();
+    if (!$r || !$r['active']) return ['ok' => false, 'error' => 'That promotion code is not valid.'];
+    if ((int)$r['expires'] > 0 && (int)$r['expires'] + $grace < time()) return ['ok' => false, 'error' => 'That promotion code has expired.'];
+    if ((int)$r['max_uses'] > 0 && promo_uses($code) >= (int)$r['max_uses']) return ['ok' => false, 'error' => 'That promotion code has been used up.'];
+    $only = array_values(array_filter(explode(',', (string)$r['products']))); if ($only && !in_array($product, $only, true)) return ['ok' => false, 'error' => 'That promotion code does not apply to this product.'];
+    $v = (int)$r['value'];
+    $new = $r['kind'] === 'fixed' ? $v : ($r['kind'] === 'percent' ? (int)floor($price * (100 - $v) / 100) : $price - $v);
+    $new = max(1, $new);
+    if ($new >= $price) return ['ok' => false, 'error' => 'That promotion code gives no discount on this product.'];
+    return ['ok' => true, 'code' => $code, 'price' => $new, 'was' => $price];
+}
 function fulfil(array $t): array {
     if (($t['status'] ?? '') !== 'success') fail(402, 'This payment was not completed.');
     $ref = (string)$t['reference']; $d = db();
@@ -282,8 +304,9 @@ function fulfil(array $t): array {
                 $p = array_merge($p, ['price' => max(1, suite_price($all) - suite_price($old))]); $mods = implode(',', $add); }
             else { if (count($ids) < (int)(catalog()['store']['suite']['min'] ?? 2)) fail(400, 'Choose at least two tools to build a system.'); $p = array_merge($p, ['price' => suite_price($ids)]); $mods = implode(',', $ids); }
         }
-        $rent = (($m['plan'] ?? '') === 'rent');
+        $rent = (($m['plan'] ?? '') === 'rent'); $promoUsed = '';
         if ($rent) $p = array_merge($p, ['price' => (int)rent_cfg()['price']]);
+        elseif (!$parent && !empty($m['promo'])) { $pr = promo_check((string)$m['promo'], $p['id'], (int)$p['price'], 3600); if (!$pr['ok']) fail(400, $pr['error'] . ' Write to ' . cfg('email') . ' with reference ' . $ref . '.'); $p = array_merge($p, ['price' => $pr['price']]); $promoUsed = $pr['code']; }
         $c = charge($p);
         if ((int)$t['amount'] < $c['minor'] || strtoupper((string)$t['currency']) !== $c['currency']) fail(400, 'The amount paid does not match the price of ' . $p['name'] . '. Write to ' . cfg('email') . ' with reference ' . $ref . '.');
         $name = trim(mb_substr((string)($m['licensee'] ?? ''), 0, 120)) ?: (string)($t['customer']['email'] ?? 'Licensee');
@@ -301,6 +324,7 @@ function fulfil(array $t): array {
         }
         try { $d->prepare('INSERT INTO orders (reference, product, name, email, amount, currency, lkey, created, modules) VALUES (?,?,?,?,?,?,?,?,?)')->execute([$ref, $p['id'], $name, $email, (int)$t['amount'], strtoupper((string)$t['currency']), new_key(), time(), $mods]);
               if ($rent) { $d->prepare("UPDATE orders SET plan = 'rent', cust_code = ? WHERE reference = ?")->execute([$cust, $ref]); $q0 = $d->prepare('SELECT id FROM orders WHERE reference = ?'); $q0->execute([$ref]); rent_extend(['id' => $q0->fetch()['id'], 'expires' => 0], 'first-' . $ref, (int)$t['amount']); }
+              if ($promoUsed !== '') $d->prepare('UPDATE orders SET promo = ? WHERE reference = ?')->execute([$promoUsed, $ref]);
               $d->prepare('UPDATE orders SET basis = ? WHERE reference = ?')->execute([basis_of($m['basis'] ?? ''), $ref]);
               $d->prepare('UPDATE orders SET consent = ? WHERE reference = ?')->execute([preg_replace('/[^0-9A-Za-z.\-]/', '', substr((string)($m['agreed'] ?? ''), 0, 20)), $ref]); } catch (PDOException $e) { /* the webhook and the browser arrived together */ }
         }

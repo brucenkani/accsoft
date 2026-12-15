@@ -349,6 +349,7 @@ def checkout():
 <form id="co-form" novalidate><div class="field"><label for="co-name">Licensed to</label><input id="co-name" name="name" autocomplete="organization" required><small>Your name or your organisation's name. It appears in the tool and on its documents.</small></div>
 <div class="field"><label for="co-email">Email address</label><input id="co-email" name="email" type="email" autocomplete="email" required><small>The download link and licence key are sent here.</small></div>
 <fieldset class="basis" id="co-plans"><legend>How you want it</legend><label class="bs"><input type="radio" name="plan" value="own" checked><span><b>Own it</b><small>Pay once and keep it for good</small></span></label><label class="bs"><input type="radio" name="plan" value="rent"><span><b>Rent it: {rent_now()} a month</b><small>Usually {rent_was()}. Charged every month until you cancel</small></span></label></fieldset>
+<div class="field" id="co-promo-box"><label for="co-promo">Promotion code <span style="color:var(--mute);font-weight:400">(optional)</span></label><div style="display:flex;gap:8px"><input id="co-promo" name="promo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" style="flex:1"><button class="btn ghost" id="co-promo-go" type="button">Apply</button></div><small id="co-promo-msg" role="status"></small></div>
 <label class="agree"><input type="checkbox" id="co-agree" required><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a>, the <a href="licence.html" target="_blank" rel="noopener">Licence terms</a> and the <a href="refunds.html" target="_blank" rel="noopener">Refund policy</a>. I ask for my download and licence key to be supplied immediately, and I understand that any legal right to withdraw from the purchase ends once supply begins. The 14-day refund for a licence that has not been activated still applies.</span></label>
 <p class="fine" id="co-rentnote" hidden>A rental is charged {rent_now()} every month through Paystack until you cancel it in the portal. If a payment is missed, the program keeps working for 7 days and then opens view only. Your records stay on your computer.</p>
 <button class="btn" id="co-pay" type="submit">Pay with Paystack</button><div class="msg" id="co-msg" role="status"></div>
@@ -620,9 +621,10 @@ var RN=window.STORE_RENT||null, rentOK=!!RN&&id!=='suite'&&!up&&id.indexOf('type
 if(!rentOK) $('co-plans').hidden=true; else if(wantRent) document.querySelector('input[name=plan][value=rent]').checked=true;
 var isRent=function(){ var r=document.querySelector('input[name=plan]:checked'); return rentOK&&!!r&&r.value==='rent'; };
 var same=!C.chargeCurrency||C.chargeCurrency===CUR.code, chargeCur=same?CUR.code:C.chargeCurrency, rate=same?1:(+C.rate||1);
-var charge=same?p.price:Math.ceil(p.price*rate);
+var disc=null, charge=same?p.price:Math.ceil(p.price*rate);
+var cur=function(){ return disc?disc.price:p.price; }, recharge=function(){ charge=same?cur():Math.ceil(cur()*rate); };
 function paint(){
-  var r=isRent(), pr=$('co-price'), amt=r?RN.price:p.price, list=r?RN.list:p.list;
+  var r=isRent(), pr=$('co-price'), amt=r?RN.price:cur(), list=r?RN.list:(disc?p.price:p.list); $('co-promo-box').hidden=r;
   pr.textContent=fmt(amt);
   if(list>amt){ var w=document.createElement('s'); w.textContent=fmt(list); pr.appendChild(document.createTextNode(' ')); pr.appendChild(w); }
   if(r){ var m=document.createElement('small'); m.textContent=' a month'; pr.appendChild(m); }
@@ -633,9 +635,22 @@ function paint(){
   $('co-title').textContent=(r?'Rent ':'Buy ')+p.name; document.title=(r?'Rent ':'Buy ')+p.name;
 }
 $('co-prod').textContent=p.name; paint();
-var repriced=function(){ charge=same?p.price:Math.ceil(p.price*rate); paint(); }; window.addEventListener('prices:ready',repriced); if(window.PRICES_READY) repriced();
+var repriced=function(){ if(disc){ disc=null; pmsg('The price changed. Apply the code again.',true); } recharge(); paint(); }; window.addEventListener('prices:ready',repriced); if(window.PRICES_READY) repriced();
 Array.prototype.forEach.call(document.querySelectorAll('input[name=plan]'),function(x){ x.addEventListener('change',paint); });
-function setRate(cur,rt){ if(!cur||cur===CUR.code||!(rt>0)) return; chargeCur=cur; rate=rt; same=false; charge=Math.ceil(p.price*rt); paint(); }
+function setRate(cc,rt){ if(!cc||cc===CUR.code||!(rt>0)) return; chargeCur=cc; rate=rt; same=false; recharge(); paint(); }
+var pmsg=function(t,err){ var m=$('co-promo-msg'); m.textContent=t; m.style.color=err?'#B3261E':'#0F6B4F'; };
+function applyPromo(){ var code=$('co-promo').value.trim(); if(!code){ pmsg('Enter a promotion code.',true); return; }
+  if(!C.paystackKey||!window.fetch){ pmsg('Promotion codes are not switched on yet: this is the staging copy of the store.',true); return; }
+  var b=$('co-promo-go'); b.disabled=true; pmsg('Checking…');
+  fetch((C.api||'/api/')+'promo.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:code,product:id,modules:mods||undefined,upgrade:up?up.pass:undefined,plan:isRent()?'rent':'own'})})
+   .then(function(r){return r.json();}).then(function(j){ b.disabled=false;
+     if(j&&j.ok){ disc={code:j.code,price:j.price}; $('co-promo').value=j.code; recharge(); paint(); pmsg('Code '+j.code+' applied: you pay '+fmt(j.price)+' instead of '+fmt(j.was)+'.'); }
+     else { disc=null; recharge(); paint(); pmsg((j&&j.error)||'That code could not be checked.',true); } })
+   .catch(function(){ b.disabled=false; pmsg('The code could not be checked just now. Try again.',true); }); }
+$('co-promo-go').addEventListener('click',applyPromo);
+$('co-promo').addEventListener('keydown',function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); applyPromo(); } });
+$('co-promo').addEventListener('input',function(){ if(disc){ disc=null; recharge(); paint(); pmsg(''); } });
+try{ var qp=new URLSearchParams(location.search).get('promo'); if(qp){ $('co-promo').value=qp; setTimeout(applyPromo,400); } }catch(e){}
 if(C.paystackKey&&window.fetch){ fetch((C.api||'/api/')+'mode.php',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){ if(j&&j.mode==='test'&&j.key){ C.paystackKey=j.key; var b=document.createElement('div'); b.setAttribute('role','status'); b.style.cssText='position:sticky;top:0;z-index:50;background:#F6C945;color:#2A2100;text-align:center;padding:9px 12px;font:600 14px/1.3 system-ui,sans-serif'; b.textContent='Test mode: no real money is taken. Use a Paystack test card.'; document.body.insertBefore(b,document.body.firstChild); } }).catch(function(){}); }
 if(C.paystackKey&&window.fetch){ fetch((C.api||'/api/')+'rates.php').then(function(r){return r.ok?r.json():null;}).then(function(j){ if(j) setRate(j.chargeCurrency,+j.rate); }).catch(function(){}); }
 if(!C.paystackKey){ msg('Payments are not switched on yet: this is the staging copy of the store. No money can be taken here.'); }
@@ -650,7 +665,7 @@ $('co-form').addEventListener('submit',function(ev){ ev.preventDefault();
   s.onerror=function(){ btn.disabled=false; msg('Paystack could not be loaded. Check your connection and try again.',true); };
   var rent=isRent();
   s.onload=function(){
-    var meta={ product:id, licensee:name, basis:((document.querySelector('input[name=basis]:checked')||{}).value||'ifrs'), agreed:window.STORE_TERMS||'yes', plan:rent?'rent':'own', modules:mods?mods.join(','):undefined, upgrade:up?up.pass:undefined, custom_fields:[{display_name:'Tool',variable_name:'tool',value:p.name},{display_name:'Licensed to',variable_name:'licensee',value:name}] };
+    var meta={ product:id, licensee:name, basis:((document.querySelector('input[name=basis]:checked')||{}).value||'ifrs'), agreed:window.STORE_TERMS||'yes', plan:rent?'rent':'own', promo:(!rent&&disc)?disc.code:undefined, modules:mods?mods.join(','):undefined, upgrade:up?up.pass:undefined, custom_fields:[{display_name:'Tool',variable_name:'tool',value:p.name},{display_name:'Licensed to',variable_name:'licensee',value:name}] };
     var fail=function(t){ btn.disabled=false; msg(t,true); };
     var open=function(extra){ try{ var o={ key:C.paystackKey, email:email, metadata:meta,
         onSuccess:function(t){ msg('Payment received. Preparing your download…'); location.href=(C.api||'/api/')+'order.php?reference='+encodeURIComponent(t.reference); },

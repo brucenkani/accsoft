@@ -56,7 +56,7 @@ function frame(string $title, string $inner, ?array $A = null, string $here = ''
     if ($A) {
         $open = (int)one("SELECT COUNT(*) c FROM tickets WHERE status = 'open'")['c'];
         $items = [['dash', 'Overview'], ['orders', 'Orders and licences'], ['tickets', 'Support' . ($open ? ' (' . $open . ')' : '')], ['products', 'Products']];
-        if ($A['role'] === 'owner') array_push($items, ['settings', 'Settings'], ['admins', 'Admins'], ['audit', 'Activity']);
+        if ($A['role'] === 'owner') array_push($items, ['promos', 'Promotions'], ['settings', 'Settings'], ['admins', 'Admins'], ['audit', 'Activity']);
         $items[] = ['account', 'My account'];
         foreach ($items as [$k, $l]) $nav .= '<a href="admin.php?p=' . $k . '"' . ($here === $k ? ' aria-current="page"' : '') . '>' . h($l) . '</a>';
         $nav = '<nav class="an" aria-label="Admin">' . $nav . '<form method="post" action="admin.php?p=logout"><input type="hidden" name="csrf" value="' . h($A['csrf']) . '"><button class="lk" type="submit">Sign out</button></form></nav>';
@@ -201,7 +201,7 @@ if ($p === 'order') {
     }
     $acts = all('SELECT * FROM activations WHERE order_id = ? ORDER BY id', [$o['id']]); $tix = all('SELECT * FROM tickets WHERE order_id = ? ORDER BY id DESC', [$o['id']]); $max = (int)(setting('max_devices') ?: 4);
     $btn = fn(string $do, string $label, string $cls = 'ghost', string $extra = '') => '<form method="post">' . $CS . '<input type="hidden" name="do" value="' . $do . '">' . $extra . '<button class="btn sm ' . $cls . '" type="submit">' . h($label) . '</button></form>';
-    $left = '<div class="tw"><table><tr><th>Product</th><td>' . h(pname($o['product'])) . '</td></tr><tr><th>Licence key</th><td><code>' . h($o['lkey']) . '</code></td></tr><tr><th>Status</th><td>' . ($o['status'] === 'active' ? '<span class="pill ok">Active</span>' : '<span class="pill bad">' . h(ucfirst($o['status'])) . '</span>') . '</td></tr><tr><th>Paid</th><td>' . amount($o) . '</td></tr><tr><th>Payment reference</th><td><code>' . h($o['reference']) . '</code></td></tr><tr><th>Bought</th><td>' . dt((int)$o['created']) . ' UTC</td></tr><tr><th>Licence email</th><td>' . ($o['mailed'] ? 'Sent' : 'Not sent') . '</td></tr><tr><th>Basis of the books</th><td>' . h(basis_name($o)) . '</td></tr><tr><th>Terms accepted</th><td>' . (!empty($o['consent']) ? 'Version ' . h($o['consent']) . ', with the request for immediate supply' : '<span class="muted">Not recorded</span>') . '</td></tr></table></div>'
+    $left = '<div class="tw"><table><tr><th>Product</th><td>' . h(pname($o['product'])) . '</td></tr>' . (!empty($o['promo']) ? '<tr><th>Promotion code</th><td><code>' . h($o['promo']) . '</code></td></tr>' : '') . '<tr><th>Licence key</th><td><code>' . h($o['lkey']) . '</code></td></tr><tr><th>Status</th><td>' . ($o['status'] === 'active' ? '<span class="pill ok">Active</span>' : '<span class="pill bad">' . h(ucfirst($o['status'])) . '</span>') . '</td></tr><tr><th>Paid</th><td>' . amount($o) . '</td></tr><tr><th>Payment reference</th><td><code>' . h($o['reference']) . '</code></td></tr><tr><th>Bought</th><td>' . dt((int)$o['created']) . ' UTC</td></tr><tr><th>Licence email</th><td>' . ($o['mailed'] ? 'Sent' : 'Not sent') . '</td></tr><tr><th>Basis of the books</th><td>' . h(basis_name($o)) . '</td></tr><tr><th>Terms accepted</th><td>' . (!empty($o['consent']) ? 'Version ' . h($o['consent']) . ', with the request for immediate supply' : '<span class="muted">Not recorded</span>') . '</td></tr></table></div>'
         . '<div class="acts">' . $btn('resend', 'Send the licence email again') . ($o['status'] === 'active' ? $btn('revoke', 'Revoke licence', 'warn') . $btn('refund', 'Mark as refunded', 'warn') : $btn('reinstate', 'Make active again')) . '</div>'
         . '<h2>Computers (' . count($acts) . ' of ' . $max . ')</h2>' . ($acts ? '<div class="tw"><table><tr><th>Computer</th><th>Activated</th><th></th></tr>' . implode('', array_map(fn($x) => '<tr><td>' . h($x['device_name']) . '<br><span class="muted">' . h(substr($x['device'], 0, 12)) . '…</span></td><td>' . dt((int)$x['created']) . '</td><td>' . $btn('unbind', 'Remove', 'ghost', '<input type="hidden" name="act" value="' . (int)$x['id'] . '">') . '</td></tr>', $acts)) . '</table></div><div class="acts">' . $btn('unbind_all', 'Remove all computers') . '</div>' : '<p class="muted">Not activated on any computer yet.</p>')
         . '<h2>Support requests</h2>' . ($tix ? '<ul>' . implode('', array_map(fn($t) => '<li><a href="admin.php?p=ticket&id=' . (int)$t['id'] . '">' . h($t['subject']) . '</a> <span class="muted">(' . h($t['status']) . ')</span></li>', $tix)) . '</ul>' : '<p class="muted">None.</p>');
@@ -296,6 +296,50 @@ if ($p === 'products') {
         . '<div class="acts"><button class="btn" type="submit">Save prices</button>' . ($ov && $OWNER ? '<button class="btn ghost" type="submit" name="do" value="pricesreset" formnovalidate>Go back to the built prices</button>' : '') . '</div></form>';
     echo frame('Products', '<p style="max-width:70ch">' . ($promo ? 'The promotion "' . h($promo['name']) . '" is on: ' . (int)$promo['pct'] . '% off list prices. ' : 'No promotion is running. ') . 'The amount charged follows the exchange rate in ' . ($OWNER ? '<a href="admin.php?p=settings">Settings</a>' : 'Settings') . '.</p>'
         . $pform . '<h2 style="margin-top:34px">Home page</h2><form method="post">' . $CS . '<div class="tw" style="margin-top:16px"><table><tr><th>Featured</th><th>Product</th><th class="n">List</th><th class="n">Now</th><th class="n">Charged</th><th class="n">Licences</th><th>Installer</th></tr>' . $rows . '</table></div><div class="acts"><button class="btn" type="submit">Save the three featured products</button><span class="muted" style="align-self:center">Tick exactly three. They show on the home page, in this order.</span></div></form><p class="muted" style="margin-top:16px">Installers are uploaded to the installers folder on the server (see store/SETUP.md). A buyer can only download one with a valid key.</p>', $A, 'products'); exit;
+}
+
+if ($p === 'promos') {
+    if (!$OWNER) { http_response_code(403); echo frame('Promotions', '<p>Only the owner can manage promotion codes.</p>', $A, 'promos'); exit; }
+    if ($POST) {
+        $do = $in('do', 20);
+        if ($do === 'add') {
+            $code = promo_norm($in('code', 40)); $kind = $in('kind', 10); $val = $in('value', 9); $exp = $in('expires', 10); $mx = $in('max_uses', 9);
+            if (strlen($code) < 3) oops('Promotions', 'The code needs at least 3 letters or numbers. Letters, numbers, $, - and _ are allowed.', $A);
+            if (!isset(promo_kinds()[$kind])) oops('Promotions', 'Choose what the code does.', $A);
+            if (!ctype_digit($val) || (int)$val < 1) oops('Promotions', 'The value must be a whole number, at least 1.', $A);
+            if ($kind === 'percent' && (int)$val > 99) oops('Promotions', 'A percentage must be between 1 and 99.', $A);
+            if ($mx !== '' && !ctype_digit($mx)) oops('Promotions', 'The number of uses must be a whole number, or empty for no limit.', $A);
+            $e = 0; if ($exp !== '') { $e = strtotime($exp . ' 23:59:59 UTC') ?: 0; if (!$e) oops('Promotions', 'The last day is not a valid date.', $A); }
+            $pick = array_values(array_filter(array_map('strval', (array)($_POST['prod'] ?? [])), fn($id) => (bool)product($id)));
+            if (one('SELECT 1 FROM promos WHERE code = ?', [$code])) oops('Promotions', 'The code ' . $code . ' already exists. Switch it off or delete it first.', $A);
+            run('INSERT INTO promos (code, kind, value, products, max_uses, expires, active, created, note) VALUES (?,?,?,?,?,?,1,?,?)', [$code, $kind, (int)$val, implode(',', $pick), (int)$mx, $e, time(), $in('note', 200)]);
+            audit($A, 'promotion code created', $code . ' ' . $kind . ' ' . (int)$val . ($pick ? ' for ' . implode(',', $pick) : ' for all products')); go('?p=promos', 'The code ' . $code . ' is live. Buyers enter it on the checkout page.');
+        }
+        $code = promo_norm($in('code', 40)); if (!one('SELECT 1 FROM promos WHERE code = ?', [$code])) oops('Promotions', 'That code was not found.', $A);
+        if ($do === 'toggle') { run('UPDATE promos SET active = 1 - active WHERE code = ?', [$code]); audit($A, 'promotion code switched', $code); go('?p=promos', 'Done.'); }
+        if ($do === 'delete') { run('DELETE FROM promos WHERE code = ?', [$code]); audit($A, 'promotion code deleted', $code); go('?p=promos', 'The code ' . $code . ' was deleted. Orders that used it keep their record.'); }
+        go('?p=promos');
+    }
+    $rows = ''; $cur = (string)(catalog()['store']['symbol'] ?? '$');
+    foreach (all('SELECT * FROM promos ORDER BY created DESC') as $r) {
+        $what = $r['kind'] === 'fixed' ? 'Sells for ' . $cur . (int)$r['value'] : ($r['kind'] === 'percent' ? (int)$r['value'] . '% off' : $cur . (int)$r['value'] . ' off');
+        $only = array_values(array_filter(explode(',', (string)$r['products']))); $for = $only ? implode(', ', array_map(fn($id) => h(product($id)['name'] ?? $id), $only)) : 'All products';
+        $u = promo_uses($r['code']); $dead = ((int)$r['expires'] > 0 && (int)$r['expires'] < time()) || ((int)$r['max_uses'] > 0 && $u >= (int)$r['max_uses']);
+        $st = !$r['active'] ? '<span class="pill">Off</span>' : ($dead ? '<span class="pill bad">Ended</span>' : '<span class="pill ok">Live</span>');
+        $rows .= '<tr><td><code>' . h($r['code']) . '</code>' . ($r['note'] ? '<br><span class="muted">' . h($r['note']) . '</span>' : '') . '</td><td>' . h($what) . '</td><td>' . $for . '</td><td class="n">' . $u . ((int)$r['max_uses'] ? ' of ' . (int)$r['max_uses'] : '') . '</td><td>' . ((int)$r['expires'] ? 'Until ' . gmdate('j M Y', (int)$r['expires']) : 'No end date') . '</td><td>' . $st . '</td><td><form method="post" style="display:inline">' . $CS . '<input type="hidden" name="code" value="' . h($r['code']) . '"><button class="lk" name="do" value="toggle">' . ($r['active'] ? 'Switch off' : 'Switch on') . '</button> &nbsp; <button class="lk" name="do" value="delete" onclick="return confirm(\'Delete this code?\')">Delete</button></form></td></tr>';
+    }
+    $prods = ''; foreach (catalog()['products'] ?? [] as $pr) if (!empty($pr['sold'])) $prods .= '<label style="display:block;margin:3px 0"><input type="checkbox" name="prod[]" value="' . h($pr['id']) . '"> ' . h($pr['name']) . '</label>';
+    foreach (catalog()['types'] ?? [] as $pr) $prods .= '<label style="display:block;margin:3px 0"><input type="checkbox" name="prod[]" value="' . h($pr['id']) . '"> ' . h($pr['name']) . ' <span class="muted">(extra kind of business)</span></label>';
+    $kinds = ''; foreach (promo_kinds() as $k => $l) $kinds .= '<option value="' . $k . '">' . h($l) . '</option>';
+    echo frame('Promotions', '<p style="max-width:70ch">A buyer types the code on the checkout page and sees the new price before paying. The store works the price out again when the payment arrives, so a code cannot be bent from the browser. Codes apply when buying, not renting, and not when adding modules to a Suite. A buyer is never charged less than ' . $cur . '1.</p>'
+        . '<h2 style="margin-top:26px">New code</h2><form method="post" class="box">' . $CS . '<input type="hidden" name="do" value="add">'
+        . fld('code', 'Code', 'required maxlength="30" autocapitalize="characters" placeholder="LAUNCH$10"', 'Letters, numbers, $, - and _. Buyers can type it in any case.')
+        . '<div class="field"><label for="f-kind">What it does</label><select id="f-kind" name="kind">' . $kinds . '</select></div>'
+        . fld('value', 'Value', 'type="number" min="1" step="1" required placeholder="10"', 'For "Sell for a fixed price": the price in ' . $cur . ', e.g. 10 sells every covered product for ' . $cur . '10. For "Percent off": 1 to 99. For "Amount off": the amount in ' . $cur . '.')
+        . '<div class="field"><label>Applies to</label><div style="max-height:220px;overflow:auto;border:1.5px solid var(--rule);border-radius:8px;padding:8px 12px">' . $prods . '</div><small>Tick nothing to cover every product.</small></div>'
+        . fld('max_uses', 'Most times it can be used', 'type="number" min="1" step="1"', 'Leave empty for no limit.') . fld('expires', 'Last day it works', 'type="date"', 'Leave empty for no end date. The day is included.') . fld('note', 'Note for yourself', 'maxlength="200"')
+        . '<button class="btn" type="submit">Create the code</button></form>'
+        . '<h2>Codes</h2>' . ($rows ? '<div class="tw"><table><tr><th>Code</th><th>What it does</th><th>Applies to</th><th class="n">Used</th><th>Ends</th><th>State</th><th></th></tr>' . $rows . '</table></div>' : '<p class="muted">No codes yet.</p>'), $A, 'promos'); exit;
 }
 
 if ($p === 'settings') {
