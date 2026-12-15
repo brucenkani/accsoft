@@ -211,18 +211,18 @@ try:
     st, pg = adm('admin.php?p=products', urllib.parse.urlencode([('csrf', csrf), ('feat[]', 'payroll'), ('feat[]', 'erp'), ('feat[]', 'pos')])); ok(st == 400, 'featuring needs exactly three products ticked')
     st, pg = adm('admin.php?p=products', urllib.parse.urlencode([('csrf', csrf), ('feat[]', 'trading'), ('feat[]', 'erp'), ('feat[]', 'production')])); st2, b = call('featured.php')
     ok(sorted(json.loads(b)['featured']) == ['erp', 'production', 'trading'] and pg.count(" checked></td>") == 3, 'the three products an admin ticks are what the home page features')
-    st, b = call('prices.php'); pj0 = json.loads(b); ok(pj0['products']['trading']['price'] == _PR['trading']['price'] and pj0['rent']['price'] == _cat.build()['store']['rent']['price'] and pj0['promo'] == 'Launch offer 30% off every product.', 'prices.php starts with the built prices')
+    st, b = call('prices.php'); pj0 = json.loads(b); ok(pj0['products']['trading']['price'] == _PR['trading']['price'] and pj0['rent']['price'] == _cat.build()['store']['rent']['price'] and pj0['promo'] == 'Launch promotion 89% off every product.', 'prices.php starts with the built prices')
     st, pg = adm('admin.php?p=products', urllib.parse.urlencode([('csrf', csrf), ('do', 'prices'), ('now[trading]', '10'), ('list[trading]', '300'), ('rent_now', '7'), ('rent_list', '15')])); ok(st == 400, 'a system cannot be priced below 15')
     pf = [('csrf', csrf), ('do', 'prices')] + [(k + '[' + i + ']', str(v)) for i, x in pj0['products'].items() for k, v in (('now', x['price']), ('list', x['list']))]
     pf = [t for t in pf if t[0] not in ('now[trading]', 'list[trading]')] + [('now[trading]', '250'), ('list[trading]', '400'), ('rent_now', '9'), ('rent_list', '20'), ('promo_on', '1'), ('promo', 'Summer sale')]
     st, pg = adm('admin.php?p=products', urllib.parse.urlencode(pf)); st2, b = call('prices.php'); pj = json.loads(b)
-    ok((pj['products']['trading']['price'], pj['products']['trading']['list']) == (250, 400) and pj['rent'] == {'price': 9, 'list': 20} and pj['promo'] == 'Summer sale Up to 37% off.' and 37 in pj['pcts'], 'prices an admin saves are what prices.php serves, and the offer text and percentages follow from them')
+    ok((pj['products']['trading']['price'], pj['products']['trading']['list']) == (250, 400) and pj['rent'] == {'price': 9, 'list': 20} and pj['promo'] == 'Summer sale Up to 89% off.' and 37 in pj['pcts'], 'prices an admin saves are what prices.php serves, and the offer text and percentages follow from them')
     TX['ref-newprice-low'] = dict(status='success', amount=int(math.ceil(_PR['trading']['price'] * 20)) * 100, currency='ZAR', product='trading', licensee='Low Payer')
     TX['ref-newprice-ok'] = dict(status='success', amount=250 * 20 * 100, currency='ZAR', product='trading', licensee='Fair Payer')
     st, b = call('order.php?reference=ref-newprice-low'); st2, b2 = call('order.php?reference=ref-newprice-ok')
     ok(st == 400 and st2 == 200, 'the amount charged follows the admin price: the old price no longer buys it, the new one does')
     st, pg = adm('admin.php?p=products', urllib.parse.urlencode([('csrf', csrf), ('do', 'pricesreset')])); st2, b = call('prices.php')
-    ok(json.loads(b)['products']['trading']['price'] == _PR['trading']['price'] and json.loads(b)['promo'] == 'Launch offer 30% off every product.', 'going back to the built prices works')
+    ok(json.loads(b)['products']['trading']['price'] == _PR['trading']['price'] and json.loads(b)['promo'] == 'Launch promotion 89% off every product.', 'going back to the built prices works')
     # ---- the offer's countdown: prices go back to the original ones when it ends, and a payment started just before still counts
     _rt2 = float(json.loads(call('rates.php')[1])['rate']); _sast = lambda off: time.strftime('%Y-%m-%dT%H:%M', time.gmtime(time.time() + 7200 + off))
     base = [('csrf', csrf), ('do', 'prices')] + [(k + '[' + i + ']', str(v)) for i, x in pj0['products'].items() for k, v in (('now', x['price']), ('list', x['list']))] + [('rent_now', '7'), ('rent_list', '15'), ('promo_on', '1'), ('promo', 'Flash sale')]
