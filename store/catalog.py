@@ -207,7 +207,7 @@ PRICES = {'statements': 75, 'payroll': 60, 'manufacturing': 60, 'audit': 50, 'po
 def safe(name): return name.replace('&', 'and').replace(',', '').strip()
 
 # The promotion. 'pct' is the discount on every list price in PRICES; set it to 0 to end the promotion. Nothing else changes.
-PROMO = {'pct': 90, 'name': 'Launch promotion'}
+PROMO = {'pct': 89, 'name': 'Launch promotion'}
 FEATURED = ['trading', 'services', 'projects']   # the three on the home page until an admin ticks others (admin area, Products)
 # Build your own system: the discount on the chosen modules grows with how many there are. [at least this many, percent off]
 # The basis of the books a buyer chooses at checkout. 'ifrs' covers full IFRS and IFRS for SMEs; 'usgaap' is built in
