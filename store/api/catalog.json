@@ -58,7 +58,7 @@
    }
   },
   "promo": {
-   "pct": 90,
+   "pct": 89,
    "name": "Launch promotion"
   },
   "typeDiscount": 30
@@ -1242,7 +1242,7 @@
    ],
    "audience": "Accountants and finance managers",
    "stage": 4,
-   "price": 7,
+   "price": 8,
    "icon": "book",
    "pages": [
     "home",
@@ -3496,6 +3496,6 @@
   "group",
   "erp"
  ],
- "toolsTotal": 67,
+ "toolsTotal": 68,
  "toolsList": 199
 }
