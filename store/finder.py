@@ -11,7 +11,7 @@ Nothing here is shown unless the system really does what the note says: change a
 Run `python3 store/finder.py` to check the data."""
 import json, re
 
-SYSTEMS = ['trading', 'production', 'projects', 'services', 'clinic', 'trust', 'hotel', 'npo', 'practices', 'group', 'erp']
+SYSTEMS = ['trading', 'production', 'projects', 'services', 'clinic', 'trust', 'hotel', 'school', 'npo', 'practices', 'group', 'erp']
 
 # group id, heading, one line
 GROUPS = [
@@ -109,7 +109,7 @@ TYPES = [
  T('Care home, hospice or nursing home', 'health', 'clinic', 'npo', 'partial', 'care home, nursing home, old age home, retirement home, hospice, assisted living, frail care, children\'s home, rehabilitation centre, orphanage', 'Fees, claims, medicines, payroll and accounts are covered. There are no resident, room or bed records.'),
  T('Hospital or day clinic', 'health', 'clinic', 'erp', 'good', 'hospital, day hospital, private hospital, day clinic, surgery centre, polyclinic, community clinic', 'Patients, appointments, claims, medicines and practitioner fee shares are covered. Wards and beds are not tracked.'),
  # ---- education, community and faith
- T('School, college or nursery', 'learn', 'services', 'npo', 'partial', 'school, private school, college, university, nursery, creche, preschool, kindergarten, day care, daycare, after care, academy, tertiary, institute, montessori', 'Fees are invoiced and statements sent; payroll, assets and full accounts are covered. There are no student records, class lists or fee schedules by grade.'),
+ T('School, college or nursery', 'learn', 'school', 'services', 'full', 'school, private school, college, university, nursery, creche, preschool, kindergarten, day care, daycare, after care, academy, tertiary, institute, montessori, tutoring centre, tuition centre, training school, driving school, music school, language school'),
  T('Charity, NGO or foundation', 'learn', 'npo', '', 'full', 'charity, ngo, non profit, nonprofit, non-profit, foundation, trust, nonprofit organisation, npo, npc, ngos, aid organisation, fundraiser, donations, grants, community organisation'),
  T('Church, mosque, temple or ministry', 'learn', 'npo', '', 'full', 'church, mosque, temple, synagogue, ministry, congregation, parish, fellowship, faith, religious organisation, pastor, imam, tithes, offerings, diocese'),
  T('Club, society or association', 'learn', 'npo', '', 'full', 'club, society, association, sports club, golf club, social club, rotary, lions, scouts, guild, members club, members, membership, alumni, burial society, stokvel club'),
@@ -135,7 +135,7 @@ TYPES = [
 
 # words people use for what a business does, added to every type of that system so that "we make chairs" finds a maker
 INTENT = {'trading': 'sell, selling, resell, buy and sell, retail, stock and sell', 'production': 'make, making, made, manufacture, produce, we make',
-          'projects': 'jobs, quotes and jobs, contracts, contracting, site work', 'clinic': 'patients, treat patients, appointments, consultations', 'hotel': 'rooms, guests, bookings, reservations, stay, accommodation', 'trust': 'trust account, client money, matters, client funds, hold money for clients',
+          'projects': 'jobs, quotes and jobs, contracts, contracting, site work', 'clinic': 'patients, treat patients, appointments, consultations', 'school': 'students, pupils, learners, fees, term, classes, parents', 'hotel': 'rooms, guests, bookings, reservations, stay, accommodation', 'trust': 'trust account, client money, matters, client funds, hold money for clients',
           'npo': 'donations, members, grants, fundraising', 'practices': 'clients books, other people\'s books, clients accounts', 'group': 'subsidiaries, own companies, consolidate'}
 for _t in TYPES:
     for _g in INTENT.get(_t['system'], '').split(','):

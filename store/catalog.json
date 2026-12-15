@@ -2445,6 +2445,83 @@
    "sold": true
   },
   {
+   "id": "school",
+   "name": "Schools & Nurseries",
+   "tagline": "The whole system for a school, nursery or training centre.",
+   "blurb": "Students in classes, the parents who pay, a fee schedule for each class, one click to bill a whole term with sibling and bursary discounts, payments that settle the oldest fee first, and the payroll, stock, cash, tax and statements behind them, all on one set of books.",
+   "features": [
+    "Students, classes and the parent who pays for each",
+    "A fee schedule for every class, billed a whole term in one click",
+    "One invoice for each parent, with sibling and bursary discounts",
+    "Payments that settle the oldest fee first, and a list of fees owed",
+    "Roll by class and fee collection by term",
+    "Your own words, terms, fees, taxes and extra fields"
+   ],
+   "audience": "Schools, colleges, nurseries and crèches, tutoring and training centres",
+   "stage": 5,
+   "price": 104,
+   "icon": "book",
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "accent": "#2F5FA8",
+   "ops": [
+    "svc"
+   ],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "includes": [
+    "invoicing",
+    "purchases",
+    "stock",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "registers",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "status": "available",
+   "list": 149,
+   "appName": "Schools and Nurseries",
+   "exe": "AS-School.exe",
+   "setup": "Schools-and-Nurseries-Setup.exe",
+   "version": "1.0.0",
+   "kind": "system",
+   "modules": [
+    "invoicing",
+    "purchases",
+    "stock",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "registers",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "addons": [
+    "invoicing",
+    "purchases",
+    "stock",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "registers",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "sold": true
+  },
+  {
    "id": "npo",
    "name": "Non-profit & NGO Accounting",
    "tagline": "The whole system for a non-profit organisation.",
@@ -2674,6 +2751,7 @@
     "clinic",
     "trust",
     "hotel",
+    "school",
     "npo",
     "practices",
     "group"
@@ -2714,6 +2792,7 @@
     "clinic",
     "trust",
     "hotel",
+    "school",
     "npo",
     "practices",
     "group"
@@ -2754,6 +2833,7 @@
     "clinic",
     "trust",
     "hotel",
+    "school",
     "npo",
     "practices",
     "group"
@@ -2793,6 +2873,7 @@
     "clinic",
     "trust",
     "hotel",
+    "school",
     "npo",
     "practices",
     "group"
@@ -2833,6 +2914,7 @@
     "services",
     "trust",
     "hotel",
+    "school",
     "npo",
     "practices",
     "group"
@@ -2872,6 +2954,7 @@
     "services",
     "clinic",
     "hotel",
+    "school",
     "npo",
     "practices",
     "group"
@@ -2912,6 +2995,7 @@
     "services",
     "clinic",
     "trust",
+    "school",
     "npo",
     "practices",
     "group"
@@ -2936,6 +3020,46 @@
    "blurb": ""
   },
   {
+   "id": "type-school",
+   "name": "Another kind of business: Schools & Nurseries",
+   "tagline": "Open Schools & Nurseries companies in the system you already own.",
+   "kind": "type",
+   "typeOf": "school",
+   "ops": [
+    "svc"
+   ],
+   "addonOf": [
+    "trading",
+    "production",
+    "projects",
+    "services",
+    "clinic",
+    "trust",
+    "hotel",
+    "npo",
+    "practices",
+    "group"
+   ],
+   "status": "available",
+   "sold": true,
+   "includes": [],
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "list": 104,
+   "price": 72,
+   "accent": "#2F5FA8",
+   "icon": "book",
+   "stage": 0,
+   "mode": "",
+   "demo": false,
+   "version": "1.0.0",
+   "setup": "",
+   "blurb": ""
+  },
+  {
    "id": "type-npo",
    "name": "Another kind of business: Non-profit & NGO Accounting",
    "tagline": "Open Non-profit & NGO Accounting companies in the system you already own.",
@@ -2952,6 +3076,7 @@
     "clinic",
     "trust",
     "hotel",
+    "school",
     "practices",
     "group"
    ],
@@ -2991,6 +3116,7 @@
     "clinic",
     "trust",
     "hotel",
+    "school",
     "npo",
     "group"
    ],
@@ -3030,6 +3156,7 @@
     "clinic",
     "trust",
     "hotel",
+    "school",
     "npo",
     "practices"
    ],
@@ -3363,6 +3490,7 @@
   "clinic",
   "trust",
   "hotel",
+  "school",
   "npo",
   "practices",
   "group",

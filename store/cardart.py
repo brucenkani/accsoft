@@ -100,6 +100,14 @@ def hotel():
     return _wrap(f'{house}{wins}{sign}{key}<circle cx="64" cy="76" r="9" fill="{Y}"/>', 'A guest house with lit windows, a hotel sign and a room key')
 
 
+def school():
+    bld = f'<rect x="84" y="84" width="150" height="82" fill="{W}"/><path d="M76 86l83-44 83 44z" fill="{D}"/><rect x="146" y="112" width="26" height="54" rx="4" fill="{G}"/>'
+    wins = ''.join(f'<rect x="{x}" y="100" width="22" height="22" rx="3" fill="{L}"/>' for x in (100, 192)) + f'<rect x="153" y="58" width="12" height="12" rx="6" fill="{Y}"/>'
+    flag = f'<rect x="240" y="40" width="4" height="126" fill="{D}"/><path d="M244 42h40l-10 14 10 14h-40z" fill="{Y}"/>'
+    book = f'<rect x="268" y="126" width="56" height="40" rx="5" fill="{G}"/><rect x="274" y="132" width="20" height="28" rx="2" fill="{W}"/><rect x="298" y="132" width="20" height="28" rx="2" fill="{W}"/>'
+    return _wrap(f'{bld}{wins}{flag}{book}<circle cx="52" cy="70" r="9" fill="{Y}"/>', 'A school building with a flag and an open book')
+
+
 def clinic():
     cross = f'<rect x="150" y="62" width="30" height="96" rx="9" fill="{G}"/><rect x="117" y="95" width="96" height="30" rx="9" fill="{G}"/><rect x="156" y="68" width="18" height="84" rx="6" fill="{W}" fill-opacity=".25"/>'
     pulse = f'<path d="M232 118h26l12-34 18 62 14-42 10 14h22" fill="none" stroke="{Y}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
@@ -137,7 +145,7 @@ def group():
     return _wrap(body, 'A holding company above three subsidiaries, joined to one consolidated total')
 
 
-ART = {'trading': trading, 'production': production, 'projects': projects, 'services': services, 'npo': npo, 'clinic': clinic, 'trust': trust, 'hotel': hotel, 'practices': practices, 'group': group, 'erp': erp}
+ART = {'trading': trading, 'production': production, 'projects': projects, 'services': services, 'npo': npo, 'clinic': clinic, 'trust': trust, 'hotel': hotel, 'school': school, 'practices': practices, 'group': group, 'erp': erp}
 
 
 def art(pid):

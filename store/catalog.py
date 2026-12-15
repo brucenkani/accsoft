@@ -139,7 +139,7 @@ PRODUCTS = [
 VERSION = '1.0.' + (os.environ.get('AS_BUILD') or '0')   # major.minor is set here; the last number is the build number GitHub gives each release, so every release is newer than the last and installed apps offer it
 ACCENT = {'invoicing': '#1B4DB1', 'cashbook': '#0E7C66', 'registers': '#8A4B08', 'purchases': '#6B3FA0', 'stock': '#B3541E', 'pos': '#B4322A', 'manufacturing': '#37474F',
           'payroll': '#0B6E8E', 'claims': '#9A4A22', 'assets': '#4E6B1F', 'jobs': '#7A5C00', 'statements': '#0F3D33', 'consolidation': '#2F4A7A', 'management': '#8E2F5C',
-          'tax': '#5B4B8A', 'audit': '#1F5F5B', 'secretarial': '#6D4C41', 'practice': '#2E5E8C', 'erp': '#2E9E78', 'suite': '#0F3D33', 'trading': '#0F5C4A', 'production': '#8A4B14', 'projects': '#1F4E8C', 'services': '#5B3A8C', 'practices': '#8A2346', 'group': '#2F4A7A', 'npo': '#2E6B4F', 'clinic': '#0E7C86', 'trust': '#7A5A12', 'hotel': '#B4532A'}
+          'tax': '#5B4B8A', 'audit': '#1F5F5B', 'secretarial': '#6D4C41', 'practice': '#2E5E8C', 'erp': '#2E9E78', 'suite': '#0F3D33', 'trading': '#0F5C4A', 'production': '#8A4B14', 'projects': '#1F4E8C', 'services': '#5B3A8C', 'practices': '#8A2346', 'group': '#2F4A7A', 'npo': '#2E6B4F', 'clinic': '#0E7C86', 'trust': '#7A5A12', 'hotel': '#B4532A', 'school': '#2F5FA8'}
 # ---- The business systems: what is sold. A system is the set of tools a kind of business really uses, delivered as one program on one
 # set of books. The tools above are its building blocks and are not sold one by one. A system's price is the bundle price of its tools:
 # 30% less than the same tools bought separately, then the launch offer on top.
@@ -179,6 +179,11 @@ SYSTEMS = [
    ['A room calendar that stops double bookings', 'Check-in, the guest\'s folio and check-out billed in one step', 'Deposits taken at booking and taken off the final bill', 'Housekeeping list and today\'s arrivals and departures', 'Occupancy, average daily rate and revenue per available room', 'Your own words, room types, rates, sources of bookings, taxes and extra fields'],
    'Hotels, guest houses, lodges, B&Bs, self-catering units and backpackers', 5, 0, 'building', [], available=True,
    includes=['invoicing', 'purchases', 'stock', 'cashbook', 'payroll', 'claims', 'assets', 'registers', 'tax', 'statements', 'management']),
+ P('school', 'Schools & Nurseries', 'The whole system for a school, nursery or training centre.',
+   'Students in classes, the parents who pay, a fee schedule for each class, one click to bill a whole term with sibling and bursary discounts, payments that settle the oldest fee first, and the payroll, stock, cash, tax and statements behind them, all on one set of books.',
+   ['Students, classes and the parent who pays for each', 'A fee schedule for every class, billed a whole term in one click', 'One invoice for each parent, with sibling and bursary discounts', 'Payments that settle the oldest fee first, and a list of fees owed', 'Roll by class and fee collection by term', 'Your own words, terms, fees, taxes and extra fields'],
+   'Schools, colleges, nurseries and crèches, tutoring and training centres', 5, 0, 'book', [], available=True,
+   includes=['invoicing', 'purchases', 'stock', 'cashbook', 'payroll', 'claims', 'assets', 'registers', 'tax', 'statements', 'management']),
  P('npo', 'Non-profit & NGO Accounting', 'The whole system for a non-profit organisation.',
    'Donations, grants and memberships, restricted and accumulated funds, programme costing, payroll and expense claims, cash and bank, and the statements and reports a committee, a funder and an examiner expect, all on one set of books.',
    ['Donations, grants, memberships and sponsorships', 'Restricted and accumulated funds, with the statement of changes in funds', 'Programme costs and budget against actual', 'Cashbook, bank reconciliation, payroll and expense claims', 'Financial statements with committee report and notes'],
@@ -195,10 +200,10 @@ SYSTEMS = [
    'Accounting, bookkeeping, audit and tax practices', 5, 0, 'users', [], available=True,
    includes=['practice', 'invoicing', 'cashbook', 'payroll', 'claims', 'statements', 'consolidation', 'audit', 'tax', 'secretarial', 'registers', 'management']),
 ]
-SOLD_ORDER = ['trading', 'production', 'projects', 'services', 'clinic', 'trust', 'hotel', 'npo', 'practices', 'group', 'erp']   # the shop shelf, in this order
+SOLD_ORDER = ['trading', 'production', 'projects', 'services', 'clinic', 'trust', 'hotel', 'school', 'npo', 'practices', 'group', 'erp']   # the shop shelf, in this order
 
 PRICES = {'statements': 75, 'payroll': 60, 'manufacturing': 60, 'audit': 50, 'pos': 45, 'management': 45, 'purchases': 40, 'stock': 40, 'consolidation': 40, 'tax': 40,
-          'invoicing': 35, 'assets': 35, 'secretarial': 30, 'practice': 30, 'cashbook': 25, 'jobs': 25, 'claims': 20, 'registers': 15, 'erp': 495, 'suite': 0, 'trading': 0, 'production': 0, 'projects': 0, 'services': 0, 'npo': 0, 'clinic': 0, 'trust': 0, 'hotel': 0, 'practices': 0, 'group': 0, 'npo': 0}
+          'invoicing': 35, 'assets': 35, 'secretarial': 30, 'practice': 30, 'cashbook': 25, 'jobs': 25, 'claims': 20, 'registers': 15, 'erp': 495, 'suite': 0, 'trading': 0, 'production': 0, 'projects': 0, 'services': 0, 'npo': 0, 'clinic': 0, 'trust': 0, 'hotel': 0, 'school': 0, 'practices': 0, 'group': 0, 'npo': 0}
 def safe(name): return name.replace('&', 'and').replace(',', '').strip()
 
 # The promotion. 'pct' is the discount on every list price in PRICES; set it to 0 to end the promotion. Nothing else changes.
@@ -219,9 +224,9 @@ SUITE = {'min': 2, 'tiers': [[2, 10], [3, 15], [5, 20]]}
 BUNDLE_SAVING = 0.30    # the All-in-One always costs this much less than the tools bought one by one, at today's prices
 
 # Kinds of business. Each system is one kind; a company works in one kind. The operations a kind turns on in a company:
-TYPE_OPS = {'trading': ['trade'], 'production': ['mfg', 'trade'], 'projects': ['svc', 'trade'], 'services': ['svc'], 'npo': ['svc'], 'clinic': ['svc', 'trade'], 'trust': ['svc'], 'hotel': ['svc', 'trade'], 'practices': ['svc'], 'group': ['svc'], 'erp': ['trade', 'mfg', 'svc']}
+TYPE_OPS = {'trading': ['trade'], 'production': ['mfg', 'trade'], 'projects': ['svc', 'trade'], 'services': ['svc'], 'npo': ['svc'], 'clinic': ['svc', 'trade'], 'trust': ['svc'], 'hotel': ['svc', 'trade'], 'school': ['svc'], 'practices': ['svc'], 'group': ['svc'], 'erp': ['trade', 'mfg', 'svc']}
 SYSTEM_LIST = 149; ERP_LIST = 199   # the regular price of every system, and of the All-in-One. The promotion (PROMO) takes its percentage off these.
-FIXED_PRICE = {k: (SYSTEM_LIST, SYSTEM_LIST * (100 - PROMO['pct']) // 100) for k in ('trading', 'production', 'projects', 'services', 'clinic', 'trust', 'hotel', 'npo', 'practices', 'group')}
+FIXED_PRICE = {k: (SYSTEM_LIST, SYSTEM_LIST * (100 - PROMO['pct']) // 100) for k in ('trading', 'production', 'projects', 'services', 'clinic', 'trust', 'hotel', 'school', 'npo', 'practices', 'group')}
 FIXED_PRICE['erp'] = (ERP_LIST, ERP_LIST * (100 - PROMO['pct']) // 100)
 TYPE_DISCOUNT = 30   # a system's owner adds another kind of business for this much less than that system costs
 
