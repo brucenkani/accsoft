@@ -3,4 +3,4 @@
 require __DIR__ . '/lib.php';
 header('Content-Type: application/json'); header('Cache-Control: no-store'); header('Access-Control-Allow-Origin: *');
 throttle('plan', 40, 600);
-echo json_encode(rent_plan());
+echo json_encode(rent_plan(preg_replace('/[^a-z0-9-]/', '', (string)($_GET['product'] ?? ''))));

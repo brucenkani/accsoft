@@ -199,7 +199,7 @@ US_DEMOS = None   # which live demos can be opened under US GAAP: None means eve
 
 # Renting: the same programs, offline, paid monthly. One flat price for every system. 'grace' is the days of use after a monthly
 # payment is missed; after that the program is view only (nothing is deleted) until the next payment.
-RENT = {'price': 7, 'list': 15, 'grace': 7, 'days': 30}
+RENT = {'price': 7, 'list': 15, 'grace': 7, 'days': 30, 'by': {'erp': {'price': 10, 'list': 20}}}   # 'by': a system with a monthly rent of its own
 SUITE = {'min': 2, 'tiers': [[2, 10], [3, 15], [5, 20]]}
 BUNDLE_SAVING = 0.30    # the All-in-One always costs this much less than the tools bought one by one, at today's prices
 

@@ -21,23 +21,33 @@ function catalog(): array {
         $o = price_overrides();   // the prices an admin set under Products win over the ones the site was built with
         foreach ($c['products'] ?? [] as $i => $p) if (isset($o['products'][$p['id']])) { $c['products'][$i]['price'] = $o['products'][$p['id']]['price']; $c['products'][$i]['list'] = $o['products'][$p['id']]['list']; }
         if (isset($o['rent'])) { $c['store']['rent']['price'] = $o['rent']['price']; $c['store']['rent']['list'] = $o['rent']['list']; }
+        if (isset($o['rent_erp'])) $c['store']['rent']['by']['erp'] = $o['rent_erp'];
+        if (offer_ended($o)) foreach ($c['products'] ?? [] as $i => $p) if (($p['list'] ?? 0) > ($p['price'] ?? 0)) { $c['products'][$i]['offer_price'] = $p['price']; $c['products'][$i]['price'] = $p['list']; }   // the offer's timer ran out: everything is at its original price
+        $by = []; foreach ($c['products'] ?? [] as $p) $by[$p['id']] = $p; $td = (int)($c['store']['typeDiscount'] ?? 30);
+        foreach ($c['types'] ?? [] as $i => $t) { $s = $by[substr((string)$t['id'], 5)] ?? null; if (!$s) continue;   // an extra kind of business costs a set share less than its system, whatever the system costs now
+            $c['types'][$i]['price'] = (int)($s['price'] * (100 - $td) / 100); $c['types'][$i]['list'] = (int)($s['list'] * (100 - $td) / 100); if (isset($s['offer_price'])) $c['types'][$i]['offer_price'] = (int)($s['offer_price'] * (100 - $td) / 100); }
     }
     return $c;
 }
+/* the offer has a closing time an admin set; after it, prices go back to the original ones by themselves. A payment started before it still gets the offer price for 30 minutes. */
+function offer_ends(array $o = null): int { return (int)(($o ?? price_overrides())['offer']['ends'] ?? 0); }
+function offer_ended(array $o = null): bool { $e = offer_ends($o); return $e > 0 && $e <= time(); }
+function offer_grace(): bool { $e = offer_ends(); return $e > 0 && time() < $e + 1800; }
 function price_overrides(): array {
     try { $j = json_decode((string)(setting('prices') ?? ''), true); } catch (Throwable $e) { return []; }
     return is_array($j) ? $j : [];
 }
 /* the prices the pages show and the order service charges: the built ones, or the ones an admin set */
 function live_prices(): array {
-    $c = catalog(); $o = []; $pc = [];
-    foreach ($c['products'] ?? [] as $p) { if (empty($p['sold']) || $p['id'] === 'suite') continue; $lst = (int)($p['id'] === 'erp' && !isset(price_overrides()['products']['erp']) ? ($c['toolsList'] ?? $p['list']) : $p['list']); $o[$p['id']] = ['price' => (int)$p['price'], 'list' => $lst]; if ($lst > (int)$p['price']) $pc[] = (int)floor(($lst - (int)$p['price']) * 100 / $lst); }
+    $c = catalog(); $o = []; $pc = []; $ty = [];
+    foreach ($c['types'] ?? [] as $t) $ty[$t['id']] = ['price' => (int)$t['price'], 'list' => (int)$t['list']];
+    foreach ($c['products'] ?? [] as $p) { if (empty($p['sold']) || $p['id'] === 'suite') continue; $lst = (int)($p['id'] === 'erp' && !isset(price_overrides()['products']['erp']) ? ($c['toolsList'] ?? $p['list']) : $p['list']); $o[$p['id']] = ['price' => (int)$p['price'], 'list' => $lst, 'raw' => (int)($p['offer_price'] ?? $p['price'])]; if ($lst > (int)$p['price']) $pc[] = (int)floor(($lst - (int)$p['price']) * 100 / $lst); }
     $r = $c['store']['rent'] ?? ['price' => 7, 'list' => 15];
     $ov = price_overrides();
     /* the offer bar: the name is the admin's; the percentage is never typed, it is worked out from the original price and the price now of each system */
     $name = isset($ov['offer']['name']) ? (string)$ov['offer']['name'] : (string)($c['store']['promo']['name'] ?? 'Offer'); $on = !isset($ov['offer']['on']) || !empty($ov['offer']['on']);
     $text = ''; if ($on && $pc) { $lo = min($pc); $hi = max($pc); $text = ($lo === $hi && count($pc) === count($o)) ? $hi . '% off every product.' : 'Up to ' . $hi . '% off.'; }
-    return ['symbol' => (string)($c['store']['symbol'] ?? '$'), 'products' => $o, 'rent' => ['price' => (int)$r['price'], 'list' => (int)$r['list']], 'promo' => $text === '' ? '' : trim($name . ' ' . $text), 'offer' => ['name' => $name, 'on' => $on, 'text' => $text], 'pcts' => $pc];
+    return ['symbol' => (string)($c['store']['symbol'] ?? '$'), 'products' => $o, 'rent' => ['price' => (int)$r['price'], 'list' => (int)$r['list']], 'rentBy' => array_map(fn($b) => ['price' => (int)$b['price'], 'list' => (int)$b['list']], $r['by'] ?? []), 'promo' => $text === '' ? '' : trim($name . ' ' . $text), 'offer' => ['name' => $name, 'on' => $on, 'text' => $text], 'pcts' => $pc, 'ends' => (!offer_ended() && $on && $pc) ? offer_ends() : 0, 'now' => time(), 'ended' => offer_ended(), 'types' => $ty];
 }
 function product(string $id): ?array { foreach (catalog()['products'] ?? [] as $p) if ($p['id'] === $id) return $p; foreach (catalog()['types'] ?? [] as $p) if ($p['id'] === $id) return $p; return null; }
 function db(): PDO {
@@ -236,13 +246,15 @@ function paystack_verify(string $ref): array {
 
 /* ---- renting: the same program, paid monthly. The licence carries the time the latest payment covers plus a few days of grace;
    the program asks the store for a fresh licence about once a month, and goes view only (nothing deleted) when it runs out. ---- */
+/* what a system costs to rent each month: the All-in-One has a rent of its own, every other system the common one */
+function rent_for(string $pid): array { $r = rent_cfg(); $b = $r['by'][$pid] ?? null; return ['price' => (int)($b['price'] ?? $r['price']), 'list' => (int)($b['list'] ?? $r['list'])]; }
 function rent_cfg(): array { return catalog()['store']['rent'] ?? ['price' => 7, 'list' => 15, 'grace' => 7, 'days' => 30]; }
 function rent_until(array $o): int { return (int)($o['expires'] ?? 0) + (int)rent_cfg()['grace'] * 86400; }
 function rent_live(array $o): bool { return ($o['plan'] ?? 'own') !== 'rent' || rent_until($o) > time(); }
 /* the Paystack plan that charges the monthly price; made on first use, and again if the exchange rate moves the amount */
-function rent_plan(): array {
-    $c = charge(['price' => (int)rent_cfg()['price']]); $d = db();
-    $md = pay_mode() === 'test' ? '_test' : '';   // a plan made in Paystack's test mode does not exist in live mode, so each keeps its own
+function rent_plan(string $pid = ''): array {
+    $c = charge(['price' => rent_for($pid)['price']]); $d = db();
+    $md = (pay_mode() === 'test' ? '_test' : '') . (isset(rent_cfg()['by'][$pid]) ? '_' . $pid : '');   // a plan made in Paystack's test mode does not exist in live mode, so each keeps its own
     $code = (string)setting('rent_plan_code' . $md); $amt = (int)setting('rent_plan_minor' . $md); $cur = (string)setting('rent_plan_cur' . $md);
     if ($code !== '' && $amt === $c['minor'] && $cur === $c['currency']) return ['plan' => $code, 'minor' => $c['minor'], 'currency' => $c['currency']];
     $j = paystack_call('POST', '/plan', ['name' => (catalog()['store']['name'] ?? 'Store') . ' monthly rental ' . $c['currency'] . ' ' . ($c['minor'] / 100), 'interval' => 'monthly', 'amount' => $c['minor'], 'currency' => $c['currency']]);
@@ -286,8 +298,9 @@ function fulfil(array $t): array {
             else { if (count($ids) < (int)(catalog()['store']['suite']['min'] ?? 2)) fail(400, 'Choose at least two tools to build a system.'); $p = array_merge($p, ['price' => suite_price($ids)]); $mods = implode(',', $ids); }
         }
         $rent = (($m['plan'] ?? '') === 'rent');
-        if ($rent) $p = array_merge($p, ['price' => (int)rent_cfg()['price']]);
+        if ($rent) $p = array_merge($p, ['price' => rent_for($p['id'])['price']]);
         $c = charge($p);
+        if (!$rent && !empty($p['offer_price']) && offer_grace()) $c['minor'] = min($c['minor'], charge(['price' => (int)$p['offer_price']])['minor']);   // paid in the 30 minutes after the offer closed
         if ((int)$t['amount'] < $c['minor'] || strtoupper((string)$t['currency']) !== $c['currency']) fail(400, 'The amount paid does not match the price of ' . $p['name'] . '. Write to ' . cfg('email') . ' with reference ' . $ref . '.');
         $name = trim(mb_substr((string)($m['licensee'] ?? ''), 0, 120)) ?: (string)($t['customer']['email'] ?? 'Licensee');
         $email = (string)($t['customer']['email'] ?? '');
@@ -325,7 +338,7 @@ function send_order_mail(array $o): bool {
         . (is_addon($o)
             ? "$name is an add-on. It works inside: " . addon_hosts($o) . ".\r\nOpen that tool, go to Licence, and enter this key under Add-ons. There is nothing more to download.\r\n\r\n"
             : "Download the installer:\r\n" . download_url($o) . "\r\n\r\nInstall it, open it and enter the key when asked. ")
-        . (($o['plan'] ?? 'own') === 'rent' ? "This is a monthly rental: $" . (int)rent_cfg()['price'] . " a month, charged by Paystack. The program works offline and renews itself the next time it is online after each payment. Cancel any time in the portal: " . rtrim((string)cfg_safe('site'), '/') . "/portal.html\r\n\r\n" : '')
+        . (($o['plan'] ?? 'own') === 'rent' ? "This is a monthly rental: $" . rent_for($o['product'])['price'] . " a month, charged by Paystack. The program works offline and renews itself the next time it is online after each payment. Cancel any time in the portal: " . rtrim((string)cfg_safe('site'), '/') . "/portal.html\r\n\r\n" : '')
         . "The key activates up to " . (int)(setting('max_devices') ?: 4) . " computers of your own.\r\n"
         . "A computer with no internet? Activate it here: " . rtrim((string)cfg('api_url'), '/') . "/offline.php\r\n\r\n"
         . "Keep this email: it is your proof of purchase.\r\nOrder reference: {$o['reference']}\r\n";

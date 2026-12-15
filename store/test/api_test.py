@@ -34,6 +34,8 @@ TX = {  # reference -> what "Paystack" says
  'ref-addon1': dict(status='success', amount=999999, currency='ZAR', product='tax', licensee='Test Buyer Ltd'),
  'ref-rent1': dict(status='success', amount=USD(7), currency='ZAR', product='trading', licensee='Renter Ltd', plan='rent', cust='CUS_rent1'),
  'ref-rent-cheap': dict(status='success', amount=USD(7) - 100, currency='ZAR', product='trading', licensee='Cheat', plan='rent', cust='CUS_cheat'),
+ 'ref-rent-erp': dict(status='success', amount=USD(10), currency='ZAR', product='erp', licensee='Big Renter Ltd', plan='rent', cust='CUS_erp1'),
+ 'ref-rent-erp-low': dict(status='success', amount=USD(7), currency='ZAR', product='erp', licensee='Cheat', plan='rent', cust='CUS_erp2'),
  'ref-rent2': dict(status='success', amount=USD(7), currency='ZAR', product='', licensee='', cust='CUS_rent1', renew=True),
  'ref-testhook': dict(status='success', amount=CENTS('cashbook'), currency='ZAR', product='cashbook', licensee='Sandbox Buyer'),
  'ref-hook1': dict(status='success', amount=CENTS('cashbook'), currency='ZAR', product='cashbook', licensee='Hook Buyer'),
@@ -214,13 +216,36 @@ try:
     pf = [('csrf', csrf), ('do', 'prices')] + [(k + '[' + i + ']', str(v)) for i, x in pj0['products'].items() for k, v in (('now', x['price']), ('list', x['list']))]
     pf = [t for t in pf if t[0] not in ('now[trading]', 'list[trading]')] + [('now[trading]', '250'), ('list[trading]', '400'), ('rent_now', '9'), ('rent_list', '20'), ('promo_on', '1'), ('promo', 'Summer sale')]
     st, pg = adm('admin.php?p=products', urllib.parse.urlencode(pf)); st2, b = call('prices.php'); pj = json.loads(b)
-    ok(pj['products']['trading'] == {'price': 250, 'list': 400} and pj['rent'] == {'price': 9, 'list': 20} and pj['promo'] == 'Summer sale Up to 37% off.' and 37 in pj['pcts'], 'prices an admin saves are what prices.php serves, and the offer text and percentages follow from them')
+    ok((pj['products']['trading']['price'], pj['products']['trading']['list']) == (250, 400) and pj['rent'] == {'price': 9, 'list': 20} and pj['promo'] == 'Summer sale Up to 37% off.' and 37 in pj['pcts'], 'prices an admin saves are what prices.php serves, and the offer text and percentages follow from them')
     TX['ref-newprice-low'] = dict(status='success', amount=int(math.ceil(_PR['trading']['price'] * 20)) * 100, currency='ZAR', product='trading', licensee='Low Payer')
     TX['ref-newprice-ok'] = dict(status='success', amount=250 * 20 * 100, currency='ZAR', product='trading', licensee='Fair Payer')
     st, b = call('order.php?reference=ref-newprice-low'); st2, b2 = call('order.php?reference=ref-newprice-ok')
     ok(st == 400 and st2 == 200, 'the amount charged follows the admin price: the old price no longer buys it, the new one does')
     st, pg = adm('admin.php?p=products', urllib.parse.urlencode([('csrf', csrf), ('do', 'pricesreset')])); st2, b = call('prices.php')
     ok(json.loads(b)['products']['trading']['price'] == _PR['trading']['price'] and json.loads(b)['promo'] == 'Launch offer 30% off every product.', 'going back to the built prices works')
+    # ---- the offer's countdown: prices go back to the original ones when it ends, and a payment started just before still counts
+    _rt2 = float(json.loads(call('rates.php')[1])['rate']); _sast = lambda off: time.strftime('%Y-%m-%dT%H:%M', time.gmtime(time.time() + 7200 + off))
+    base = [('csrf', csrf), ('do', 'prices')] + [(k + '[' + i + ']', str(v)) for i, x in pj0['products'].items() for k, v in (('now', x['price']), ('list', x['list']))] + [('rent_now', '7'), ('rent_list', '15'), ('promo_on', '1'), ('promo', 'Flash sale')]
+    adm('admin.php?p=products', urllib.parse.urlencode(base + [('ends', _sast(172800))])); pj = json.loads(call('prices.php')[1])
+    ok(pj['ends'] > time.time() + 100000 and not pj['ended'] and pj['products']['trading']['price'] == _PR['trading']['price'] and pj['promo'].startswith('Flash sale'), 'an offer with a closing time in the future is running and prices.php tells the page when it ends')
+    ok(abs(pj['now'] - time.time()) < 5, 'prices.php gives the server time, so the countdown does not depend on the visitor clock')
+    adm('admin.php?p=products', urllib.parse.urlencode(base + [('ends', _sast(-600))])); pj = json.loads(call('prices.php')[1]); lst = _PR['trading']['list']
+    ok(pj['ended'] and pj['ends'] == 0 and pj['promo'] == '' and pj['products']['trading']['price'] == lst and pj['pcts'] == [], 'when the closing time passes, prices.php serves the original prices and no offer')
+    ok(pj['types']['type-trading']['price'] == int(lst * 70 / 100), 'an extra kind of business follows its system back to the original price')
+    st, pg = adm('admin.php?p=products'); ok('This offer has ended' in pg and ('value="%d"' % _PR['trading']['price']) in pg, 'the admin page says it has ended and still holds the offer prices')
+    TX['ref-end-list'] = dict(status='success', amount=int(math.ceil(lst * _rt2)) * 100, currency='ZAR', product='trading', licensee='List Payer')
+    TX['ref-end-grace'] = dict(status='success', amount=int(math.ceil(_PR['trading']['price'] * _rt2)) * 100, currency='ZAR', product='trading', licensee='Grace Payer')
+    TX['ref-end-late'] = dict(status='success', amount=int(math.ceil(_PR['trading']['price'] * _rt2)) * 100, currency='ZAR', product='trading', licensee='Late Payer')
+    st, b = call('order.php?reference=ref-end-list'); ok(st == 200, 'after the offer the original price buys the product')
+    st, b = call('order.php?reference=ref-end-grace'); ok(st == 200, 'a payment at the offer price made within 30 minutes of the closing time is still honoured')
+    adm('admin.php?p=products', urllib.parse.urlencode(base + [('ends', _sast(-3600))]))
+    st, b = call('order.php?reference=ref-end-late'); ok(st == 400, 'an hour after the closing time the offer price no longer buys it')
+    adm('admin.php?p=products', urllib.parse.urlencode([('csrf', csrf), ('do', 'pricesreset')]))
+    TX['ref-rent-erp']['amount'] = int(math.ceil(10 * _rt2)) * 100; TX['ref-rent-erp-low']['amount'] = int(math.ceil(7 * _rt2)) * 100
+    st, b = call('order.php?reference=ref-rent-erp'); ok(st == 200 and 'monthly rental' in b.decode(), 'the All-in-One can be rented for $10 a month')
+    st, b = call('order.php?reference=ref-rent-erp-low'); ok(st == 400, 'the common $7 rent does not buy the All-in-One')
+    pj = json.loads(call('prices.php')[1]); ok(pj['rentBy']['erp'] == {'price': 10, 'list': 20} and pj['rent']['price'] == 7, 'prices.php serves the All-in-One rent beside the common rent')
+    ok(json.loads(call('plan.php?product=erp')[1])['minor'] == int(math.ceil(10 * _rt2)) * 100 and json.loads(call('plan.php?product=trading')[1])['minor'] == int(math.ceil(7 * _rt2)) * 100, 'the monthly plan Paystack charges is $10 for the All-in-One and $7 for the others')
     st, pg = adm('admin.php?p=audit'); ok('licence revoked' in pg and 'support reply sent' in pg and 'failed sign-in' in pg, 'what each admin did is recorded')
     # authenticator code
     st, pg = adm('admin.php?p=account'); sec = re.search(r'name="secret" value="([A-Z2-7]{32})"', pg).group(1)

@@ -43,7 +43,7 @@ DESIGN = set()  # products with a designer screenshot (filled in main)
 icon = lambda k: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC.get(k, IC['doc']) + '</svg>'
 
 def page(title, desc, body, root='', script='', here=''):
-    PBAR = f'<a class="pbar" data-pr="promo" href="{root}shop.html"{"" if PROMO else " hidden"}><b>{e((PROMO or {"name": "Offer"})["name"])}</b> {(PROMO or {"pct": 0})["pct"]}% off every product.</a>'
+    PBAR = f'<a class="pbar" data-pr="promo" href="{root}shop.html"{"" if PROMO else " hidden"}><b>{e((PROMO or {"name": "Offer"})["name"])}</b> {(PROMO or {"pct": 0})["pct"]}% off every product.<span class="cd" data-cd hidden></span></a>'
     nav = lambda k, href, label: f'<a href="{root}{href}"{" aria-current=\"page\"" if here == k else ""}>{label}</a>'
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -104,7 +104,9 @@ def card(p, root='', big=False):
     return card_old(p, root, big)
 
 RT = CAT['store']['rent']
-rent_now = lambda: f'<span data-pr="rent:now">{money(RT["price"])}</span>'; rent_was = lambda: f'<span data-pr="rent:list">{money(RT["list"])}</span>'
+ERPR = {'id': 'erp'}
+_rk = lambda p: ('renterp', RT['by']['erp']) if (p and p['id'] in RT.get('by', {})) else ('rent', RT)
+rent_now = lambda p=None: f'<span data-pr="{_rk(p)[0]}:now">{money(_rk(p)[1]["price"])}</span>'; rent_was = lambda p=None: f'<span data-pr="{_rk(p)[0]}:list">{money(_rk(p)[1]["list"])}</span>'
 FOR = lambda p: 'Accounting system for ' + p['audience'][0].lower() + p['audience'][1:]
 
 def syscard(p, root=''):
@@ -127,7 +129,7 @@ def syscard(p, root=''):
     return (f'<article class="pc sc live" data-id="{p["id"]}" style="--acc:{acc}"><a class="sc-art" href="{href}" tabindex="-1" aria-hidden="true">{cardart.art(p["id"])}</a>'
             f'<div class="pc-b"><span class="for">{e(FOR(p))}</span><h3><a href="{href}">{e(p["name"])}</a></h3><p>{e(p["tagline"])}</p>'
             f'<div class="pc-f2"><div class="pc-o"><span class="lbl">Own it</span>{("<i>" + was(p) + off(p) + "</i>") if was(p) else ""}<b>{pnow(p)}</b><small>pay once</small><a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a></div>'
-            f'<div class="pc-o pc-r"><span class="lbl">Rent it</span><i><s>{rent_was()}</s></i><b>{rent_now()}<em>/month</em></b><small>cancel any time</small><a class="btn sm ghost" href="{root}checkout.html#{p["id"]}:rent">Rent</a></div></div>'
+            f'<div class="pc-o pc-r"><span class="lbl">Rent it</span><i><s>{rent_was(p)}</s></i><b>{rent_now(p)}<em>/month</em></b><small>cancel any time</small><a class="btn sm ghost" href="{root}checkout.html#{p["id"]}:rent">Rent</a></div></div>'
             f'<p class="rentl"><a href="{root}demo/{p["id"]}/">Try the live demo</a></p></div></article>')
 
 GROUP_SUB = {'everyday': 'Invoices, banking and the records every business keeps.', 'trading': 'Buying, stock, the till and the factory floor.',
@@ -186,9 +188,9 @@ def index():
     body = f"""
 <section class="hero"><div class="wrap"><div class="hero-t">
 <h1><span>Offline Accounting Software.</span> <span>Yours, forever.</span></h1>
-<p class="lead">Offline accounting software you can own for good or rent for {rent_now()} a month. No internet needed, and your books stay on your own computer.</p>
+<p class="lead">Offline accounting software you can own for good or rent from {rent_now()} a month. No internet needed, and your books stay on your own computer.</p>
 <div class="acts"><a class="btn" href="shop.html">See all {len(PR)} systems</a><a class="btn ghost" href="features.html">See how it works</a></div>
-<ul class="trust"><li>Own it from <span data-pr="low">{money(low)}</span>, or rent for {rent_now()} a month</li><li>No account to create</li><li>Instant download</li></ul>
+<ul class="trust"><li>Own it from <span data-pr="low">{money(low)}</span>, or rent from {rent_now()} a month</li><li>No account to create</li><li>Instant download</li></ul>
 <ul class="plat"><li>{I_OFF}<b>Offline</b><span>Runs with no internet at all</span></li><li>{I_PC}<b>Windows</b><span>Installs on Windows 10 and 11</span></li><li>{I_PHONE}<b>Mobile app</b><span>Android app for your team</span></li></ul></div>
 {stage()}</div></section>
 
@@ -242,13 +244,13 @@ def features():
 <section class="blk tinted" id="price"><div class="wrap"><h2>Own it, or rent it</h2><p class="sub">Own a system with one payment, or rent any system for {rent_now()} a month. There are no per-user fees either way.</p>
 <div class="plans"><div class="plan"><h3>Own a system for your business</h3><div class="price">From <span data-pr="low">{money(min(p['price'] for p in PR))}</span></div><p>Trading and retail, manufacturing, contractors and projects, services, or an accounting practice: the screens, reports and tools that kind of business uses, in one program.</p><a class="btn ghost" href="shop.html">See the systems</a></div>
 <div class="plan main"><h3>{e(erp['name'])}</h3><div class="price">{pnow(erp)} {was(erp)}</div><p>Every page of every system in one program, for a business that does it all.</p><a class="btn" href="product/erp.html">See the All-in-One</a></div>
-<div class="plan"><h3>Rent any system</h3><div class="price"><s>{rent_was()}</s> {rent_now()}<small> a month</small></div><p>Any one system, including the All-in-One, with the same program and the same features. Cancel any time. Your records stay on your computer, and open view only if you stop.</p><a class="btn ghost" href="shop.html">Choose a system to rent</a></div></div></div></section>
+<div class="plan"><h3>Rent any system</h3><div class="price"><small>from </small><s>{rent_was()}</s> {rent_now()}<small> a month</small></div><p>Any one system with the same program and the same features. Cancel any time. Your records stay on your computer, and open view only if you stop.</p><a class="btn ghost" href="shop.html">Choose a system to rent</a></div></div></div></section>
 
 <section class="blk" id="how"><div class="wrap"><h2>How buying works</h2><p class="sub">Four steps, a few minutes.</p>
 <ol class="steps"><li><b>Try the live demo</b><span>Systems open in your browser with a sample company, before you pay anything.</span></li><li><b>Own it or rent it, with Paystack</b><span>Pay once to own, or start a monthly rental. Tell us the name the licence is for.</span></li><li><b>Download the installer</b><span>Your download link and licence key arrive by email and on the confirmation page.</span></li><li><b>Activate it</b><span>Enter the key once. If you own it, it is yours for good. A rental renews itself while you keep paying.</span></li></ol></div></section>
 
 <section class="blk tinted" id="faq"><div class="wrap faq"><div><h2>Questions</h2><p class="sub" style="margin-bottom:20px">Not answered here? Write to {e(ST['email'])}.</p><a class="btn ghost" href="portal.html">Open the portal</a></div><div>
-<details><summary>Should I own it or rent it?</summary><p>Owning is one payment, and the version you download is yours to keep using for good. Renting is {rent_now()} a month (usually {rent_was()}) for any one system, with the same program. Choose owning if you will use it for more than about a year, and renting if you want to start small or need it for a short time.</p></details>
+<details><summary>Should I own it or rent it?</summary><p>Owning is one payment, and the version you download is yours to keep using for good. Renting is {rent_now()} a month (usually {rent_was()}), or {rent_now(ERPR)} for the All-in-One, for any one system, with the same program. Choose owning if you will use it for more than about a year, and renting if you want to start small or need it for a short time.</p></details>
 <details><summary>What happens if I stop renting?</summary><p>Cancel any time in the portal. The rental keeps working to the end of the month you have paid for, plus 7 days. After that the program opens view only: you can still look at and export your records, which stay on your computer, but you cannot add or change anything until you rent again or buy it.</p></details>
 <details><summary>Does it need the internet?</summary><p>Only to download it and to enter your licence key once. After that it runs with no connection. A rented system also goes online briefly about once a month to renew itself.</p></details>
 <details><summary>Who is the licence for?</summary><p>The licence is in the buyer's name, for the buyer's own business or organisation, on up to three computers and its own server. It is not for resale or for sharing with other businesses. The full terms are on the <a href="licence.html">Licence page</a>.</p></details>
@@ -278,9 +280,9 @@ def product(p):
     body = f'''
 <section class="phead"><div class="wrap"><div><div class="crumb"><a href="../shop.html">Shop</a></div><h1>{e(p['name'])}</h1><p class="lead">{e(p['blurb'])}</p>
 <p style="margin-top:14px;color:var(--mute)">{e(FOR(p))}.</p>{addon_note}</div>
-<div class="buy" id="buy"><div class="price">{pnow(p)} {was(p)}{off(p)}</div><div class="once">To own. Pay once, keep it for good.</div>
+<div class="buy" id="buy"><div class="price">{pnow(p)} {was(p)}{off(p)}</div><div class="cdbox" data-cd hidden></div><div class="once">To own. Pay once, keep it for good.</div>
 <a class="btn" href="../checkout.html#{p['id']}">Buy {e(p['name'].split(',')[0])}</a>
-<div class="rent-b"><div class="price"><s>{rent_was()}</s> {rent_now()}<small> a month</small></div><div class="once">Or rent it. Cancel any time.</div><a class="btn ghost" href="../checkout.html#{p['id']}:rent">Rent for {rent_now()} a month</a></div>{demo_btn}
+<div class="rent-b"><div class="price"><s>{rent_was(p)}</s> {rent_now(p)}<small> a month</small></div><div class="once">Or rent it. Cancel any time.</div><a class="btn ghost" href="../checkout.html#{p['id']}:rent">Rent for {rent_now(p)} a month</a></div>{demo_btn}
 <ul><li>{first_li}</li><li>Works offline on Windows 10 and 11</li><li>Share it on your own server, with the Android app</li><li>Licensed to you or your organisation only</li><li>Your data stays on your computer</li></ul></div></div></section>
 {shot}
 {inside}<section class="blk"><div class="wrap"><h2>What it does</h2><ul class="feat" style="margin-top:24px">{feats}</ul></div></section>
@@ -295,22 +297,22 @@ def product(p):
         flow = ''.join(f'<li><b>{e(a)}</b><span>{e(b)}</span></li>' for a, b in S['flow'])
         areas = ''.join(f'<div class="pa"><h3>{e(a)}</h3><ul>' + ''.join(f'<li>{e(x)}</li>' for x in b) + '</ul></div>' for a, b in S['areas'])
         reps = ''.join(f'<li>{e(x)}</li>' for x in S['reports'])
-        faq = ''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in S['faq'] + sell.COMMON_FAQ)
+        faq = ''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in S['faq'] + [(q, a.replace('Renting is $7 a month', 'Renting is ' + money(_rk(p)[1]['price']) + ' a month')) for q, a in sell.COMMON_FAQ])
         sales = f'''<section class="pband"><div class="wrap"><p class="plead">{e(S['promise'])}</p><p class="psub">{e(S['sub'])}</p><div class="pstats">{stats}</div></div></section>
 <section class="blk"><div class="wrap"><h2>What changes when you run on it</h2><div class="pwins">{wins}</div></div></section>
 <section class="blk tinted"><div class="wrap"><h2>How a month runs in it</h2><p class="sub">The same records carry you from the first quote to the closing statements.</p><ol class="pflow">{flow}</ol></div></section>
 <section class="blk"><div class="wrap"><h2>Everything inside</h2><p class="sub">Every part is switched on from the first day. Nothing to add later.</p><div class="pareas">{areas}</div></div></section>'''
         rep = f'<section class="blk tinted"><div class="wrap"><h2>Reports ready to print</h2><p class="sub">Open one, change the dates, print or save it. You can also build your own with the report builder.</p><ul class="preps">{reps}</ul></div></section>'
         rentb = f'''<section class="blk"><div class="wrap"><h2>Own it or rent it</h2><p class="sub">Both give you the complete system. Choose how you want to pay.</p><div class="pown"><div><h3>Own it</h3><p class="pbig">{pnow(p)} <small>once</small></p><ul><li>Pay once, keep the version you download for good</li><li>Updates arrive inside the program</li><li>Works offline on up to 3 computers</li></ul><a class="btn" href="../checkout.html#{p['id']}">Buy {e(p['name'].split(',')[0])}</a></div>
-<div><h3>Rent it</h3><p class="pbig"><s>{rent_was()}</s> {rent_now()} <small>a month</small></p><ul><li>Same complete system, no large payment</li><li>Cancel any time in the portal</li><li>Records stay yours if you stop</li></ul><a class="btn ghost" href="../checkout.html#{p['id']}:rent">Rent for {rent_now()} a month</a></div></div></div></section>'''
+<div><h3>Rent it</h3><p class="pbig"><s>{rent_was(p)}</s> {rent_now(p)} <small>a month</small></p><ul><li>Same complete system, no large payment</li><li>Cancel any time in the portal</li><li>Records stay yours if you stop</li></ul><a class="btn ghost" href="../checkout.html#{p['id']}:rent">Rent for {rent_now(p)} a month</a></div></div></div></section>'''
         art = f'<div class="pillus">{cardart.art(p["id"])}</div>'
         close = f'<section class="blk dark"><div class="wrap"><h2>See it with your own eyes</h2><p class="sub">Open the demo and click through the dashboard, the invoices and the reports. Nothing is saved.</p><p style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="../demo/{p["id"]}/">Try the live demo</a><a class="btn ghost" href="../checkout.html#{p["id"]}">Buy {pnow(p)}</a></p></div></section>'
         body = f'''
 <section class="phead"><div class="wrap"><div><div class="crumb"><a href="../shop.html">Shop</a></div><h1>{e(p['name'])}</h1><p class="lead">{e(p['blurb'])}</p>
 <p style="margin-top:14px;color:var(--mute)">{e(FOR(p))}.</p>{art}</div>
-<div class="buy" id="buy"><div class="price">{pnow(p)} {was(p)}{off(p)}</div><div class="once">To own. Pay once, keep it for good.</div>
+<div class="buy" id="buy"><div class="price">{pnow(p)} {was(p)}{off(p)}</div><div class="cdbox" data-cd hidden></div><div class="once">To own. Pay once, keep it for good.</div>
 <a class="btn" href="../checkout.html#{p['id']}">Buy {e(p['name'].split(',')[0])}</a>
-<div class="rent-b"><div class="price"><s>{rent_was()}</s> {rent_now()}<small> a month</small></div><div class="once">Or rent it. Cancel any time.</div><a class="btn ghost" href="../checkout.html#{p['id']}:rent">Rent for {rent_now()} a month</a></div>{demo_btn}
+<div class="rent-b"><div class="price"><s>{rent_was(p)}</s> {rent_now(p)}<small> a month</small></div><div class="once">Or rent it. Cancel any time.</div><a class="btn ghost" href="../checkout.html#{p['id']}:rent">Rent for {rent_now(p)} a month</a></div>{demo_btn}
 <ul><li>{first_li}</li><li>Works offline on Windows 10 and 11</li><li>Share it on your own server, with the Android app</li><li>Licensed to you or your organisation only</li><li>Your data stays on your computer</li></ul></div></div></section>
 {sales}{shot}{inside}{rep}{rentb}
 <section class="blk tinted"><div class="wrap faq"><div><h2>Questions</h2><p class="sub">Not answered here? Write to {e(ST['email'])}.</p></div><div>{faq}</div></div></section>{close}'''
@@ -353,9 +355,9 @@ def checkout():
 <p class="fine" id="co-rentnote" hidden>A rental is charged {rent_now()} every month through Paystack until you cancel it in the portal. If a payment is missed, the program keeps working for 7 days and then opens view only. Your records stay on your computer.</p>
 <button class="btn" id="co-pay" type="submit">Pay with Paystack</button><div class="msg" id="co-msg" role="status"></div>
 <p class="fine">Your name and email address are used to issue and deliver the licence. Card details go to Paystack and never reach us. See the <a href="privacy.html">Privacy policy</a>.</p></form></div>
-<aside class="buy"><div style="color:var(--mute);font-size:.93rem">You are buying</div><h3 id="co-prod" style="margin:6px 0 12px"></h3><ul id="co-mods" class="bd-list" hidden></ul><div class="price" id="co-price"></div><div class="once" id="co-once">Pay once, keep it for good.</div><div class="once" id="co-conv" hidden></div>
+<aside class="buy"><div style="color:var(--mute);font-size:.93rem">You are buying</div><h3 id="co-prod" style="margin:6px 0 12px"></h3><ul id="co-mods" class="bd-list" hidden></ul><div class="price" id="co-price"></div><div class="cdbox" data-cd hidden></div><div class="once" id="co-once">Pay once, keep it for good.</div><div class="once" id="co-conv" hidden></div>
 <ul><li>Windows installer and licence key</li><li>Licensed to the name you enter</li><li>Secure payment by Paystack</li></ul></aside></div>'''
-    script = '<script>window.STORE_PRODUCTS=' + json.dumps(data) + ';window.STORE_SUITE=' + json.dumps(suite_data()) + ';window.STORE_CUR=' + json.dumps({'code': ST['currency'], 'symbol': ST['symbol']}) + ';window.STORE_RENT=' + json.dumps({'price': RT['price'], 'list': RT['list']}) + ';</script><script src="store.js"></script>'
+    script = '<script>window.STORE_PRODUCTS=' + json.dumps(data) + ';window.STORE_SUITE=' + json.dumps(suite_data()) + ';window.STORE_CUR=' + json.dumps({'code': ST['currency'], 'symbol': ST['symbol']}) + ';window.STORE_RENT=' + json.dumps({'price': RT['price'], 'list': RT['list'], 'by': RT.get('by', {})}) + ';</script><script src="store.js"></script>'
     return page('Checkout · ' + ST['name'], 'Checkout page of Accounting Software. The buyer enters the name the licence is for and an email address, then pays once, or starts a monthly rental, with Paystack and receives a download link and licence key.', body, script=script)
 
 def support():
@@ -510,7 +512,7 @@ def licence():
     body = f'''<section class="blk"><div class="wrap"><h1 style="font-size:clamp(2rem,4vw,3rem)">Licence terms</h1>
 <p class="note" style="margin:22px 0 30px">Draft for the owner's review. These terms should be checked by a lawyer before the store takes real payments.</p>
 <h3>What you buy</h3><p>A licence to use the system you chose, in the version you downloaded. If you own it, the licence lasts for as long as you like and you pay once. If you rent it, the licence runs for the months you have paid for.</p>
-<h3>Renting</h3><p>A rental costs {rent_now()} a month and is charged every month through Paystack until you cancel it in the portal. It runs to the end of the month you have paid for, plus 7 days. After that the program opens view only: your records stay on your computer and can be viewed and exported, but nothing can be added or changed until you pay again or buy the system. The program renews its licence by going online briefly about once a month.</p>
+<h3>Renting</h3><p>A rental costs {rent_now()} a month ({rent_now(ERPR)} for the All-in-One) and is charged every month through Paystack until you cancel it in the portal. It runs to the end of the month you have paid for, plus 7 days. After that the program opens view only: your records stay on your computer and can be viewed and exported, but nothing can be added or changed until you pay again or buy the system. The program renews its licence by going online briefly about once a month.</p>
 <h3>Who may use it</h3><p>The licence is made out to the buyer named at checkout. It covers the buyer's own business or organisation, including colleagues who reach the tool on the buyer's own server. It may not be resold, sub-let, or shared with another business.</p>
 <h3>What you receive</h3><p>A Windows installer and a licence key. The source code is not included and may not be extracted, copied or modified.</p>
 <h3>Your data</h3><p>Your records are stored on your own computer or server. {e(ST['name'])} does not receive, hold or process them. Keeping backups is your responsibility.</p>
@@ -575,26 +577,36 @@ draw();
 PRICES_JS = r'''/* Prices come from the admin area (Products), not from this page. Every price is tagged data-pr; this swaps in the live figures,
    and what is written in the page shows if they never arrive. The order service charges from the same figures. */
 (function(){
-var C=window.STORE_CONFIG||{}; if(!window.fetch) return;
-fetch((C.api||'/api/')+'prices.php',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){
+var C=window.STORE_CONFIG||{}, ENDS=0, SKEW=0, TIMER=0; if(!window.fetch) return;
+function tick(){
+  var els=document.querySelectorAll('[data-cd]'), i, el, now=Date.now()+SKEW;
+  if(!ENDS||ENDS*1000<=now){ for(i=0;i<els.length;i++) els[i].hidden=true; if(ENDS){ ENDS=0; setTimeout(load,1500); } return; }
+  var s=Math.floor(ENDS-now/1000), d=Math.floor(s/86400), h=Math.floor(s%86400/3600), m=Math.floor(s%3600/60), x=s%60, z=function(n){return (n<10?'0':'')+n;};
+  var t='Offer ends in '+(d>0?d+'d '+z(h)+'h '+z(m)+'m '+z(x)+'s':z(h)+':'+z(m)+':'+z(x));
+  for(i=0;i<els.length;i++){ el=els[i]; el.textContent=el.className.indexOf('cdbox')>-1?t:(d>0?d+'d '+z(h)+'h '+z(m)+'m':z(h)+':'+z(m)+':'+z(x)); el.hidden=false; if(s<3600) el.classList.add('hot'); else el.classList.remove('hot'); }
+}
+function load(){ fetch((C.api||'/api/')+'prices.php',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){
   if(!j||!j.products||!j.rent) return;
   var f=function(n){return j.symbol+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');}, low=1e9, id;
   for(id in j.products) if(j.products[id].price<low) low=j.products[id].price;
   var P=window.STORE_PRODUCTS; if(P) for(id in j.products) if(P[id]){ P[id].price=j.products[id].price; P[id].list=j.products[id].list; }
-  if(window.STORE_RENT){ window.STORE_RENT.price=j.rent.price; window.STORE_RENT.list=j.rent.list; }
+  if(P&&j.types) for(id in j.types) if(P[id]){ P[id].price=j.types[id].price; P[id].list=j.types[id].list; }
+  if(window.STORE_RENT){ window.STORE_RENT.price=j.rent.price; window.STORE_RENT.list=j.rent.list; if(j.rentBy) window.STORE_RENT.by=j.rentBy; }
   Array.prototype.forEach.call(document.querySelectorAll('[data-pr]'),function(el){
     var k=el.getAttribute('data-pr'), a=k.split(':'), pr=j.products[a[0]];
     if(k==='low'){ el.textContent=f(low); return; }
-    if(k==='promo'){ if(j.promo===null||j.promo===undefined) return; if(j.promo===''){ el.hidden=true; } else { var o=j.offer; el.textContent=''; if(o&&o.name){ var bb=document.createElement('b'); bb.textContent=o.name; el.appendChild(bb); el.appendChild(document.createTextNode(' '+o.text)); } else el.textContent=j.promo; el.hidden=false; } return; }
-    if(a[0]==='rent'){ var rv=a[1]==='now'?j.rent.price:j.rent.list; el.textContent=f(rv); if(a[1]==='list'&&el.parentNode&&el.parentNode.tagName==='S') el.parentNode.hidden=!(j.rent.list>j.rent.price); return; }
+    if(k==='promo'){ if(j.promo===null||j.promo===undefined) return; if(j.promo===''){ el.hidden=true; } else { var o=j.offer; el.textContent=''; if(o&&o.name){ var bb=document.createElement('b'); bb.textContent=o.name; el.appendChild(bb); el.appendChild(document.createTextNode(' '+o.text)); } else el.textContent=j.promo; var cs=document.createElement('span'); cs.className='cd'; cs.setAttribute('data-cd',''); cs.hidden=true; el.appendChild(cs); el.hidden=false; } return; }
+    if(a[0]==='rent'||a[0]==='renterp'){ var rs=a[0]==='renterp'&&j.rentBy&&j.rentBy.erp?j.rentBy.erp:j.rent, rv=a[1]==='now'?rs.price:rs.list; el.textContent=f(rv); if(a[1]==='list'&&el.parentNode&&el.parentNode.tagName==='S') el.parentNode.hidden=!(rs.list>rs.price); return; }
     if(!pr) return;
     if(a[1]==='now'){ el.textContent=f(pr.price); return; }
     var sale=pr.list>pr.price; el.hidden=!sale; if(!sale) return;
     if(a[1]==='list') el.textContent=f(pr.list);
     else if(a[1]==='off') el.textContent=Math.floor((pr.list-pr.price)*100/pr.list)+'% off';
   });
+  ENDS=+j.ends||0; SKEW=(+j.now||0)*1000-Date.now(); tick(); if(!TIMER) TIMER=setInterval(tick,1000);
   window.PRICES_READY=true; try{ window.dispatchEvent(new Event('prices:ready')); }catch(e){}
-}).catch(function(){});
+}).catch(function(){}); }
+load();
 })();
 '''
 
@@ -621,8 +633,9 @@ if(!rentOK) $('co-plans').hidden=true; else if(wantRent) document.querySelector(
 var isRent=function(){ var r=document.querySelector('input[name=plan]:checked'); return rentOK&&!!r&&r.value==='rent'; };
 var same=!C.chargeCurrency||C.chargeCurrency===CUR.code, chargeCur=same?CUR.code:C.chargeCurrency, rate=same?1:(+C.rate||1);
 var charge=same?p.price:Math.ceil(p.price*rate);
+if(RN&&RN.by&&RN.by[id]) Array.prototype.forEach.call(document.querySelectorAll('#co-plans [data-pr],#co-rentnote [data-pr]'),function(el){ var k=el.getAttribute('data-pr'); el.setAttribute('data-pr',k.replace('rent:','renterp:')); el.textContent=fmt(k.indexOf(':now')>-1?RN.by[id].price:RN.by[id].list); });
 function paint(){
-  var r=isRent(), pr=$('co-price'), amt=r?RN.price:p.price, list=r?RN.list:p.list;
+  var r=isRent(), pr=$('co-price'), R=(RN&&RN.by&&RN.by[id])||RN, amt=r?R.price:p.price, list=r?R.list:p.list;
   pr.textContent=fmt(amt);
   if(list>amt){ var w=document.createElement('s'); w.textContent=fmt(list); pr.appendChild(document.createTextNode(' ')); pr.appendChild(w); }
   if(r){ var m=document.createElement('small'); m.textContent=' a month'; pr.appendChild(m); }
@@ -658,8 +671,12 @@ $('co-form').addEventListener('submit',function(ev){ ev.preventDefault();
         onError:function(e){ fail('The payment did not go through: '+((e&&e.message)||'please try again')+'.'); } };
       for(var k in extra) o[k]=extra[k]; new PaystackPop().newTransaction(o); }
       catch(e){ fail('Paystack could not start. Please try again.'); } };
-    if(!rent){ open({ amount:charge*100, currency:chargeCur }); return; }
-    fetch((C.api||'/api/')+'plan.php').then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.plan) throw 0; open({ plan:j.plan, currency:j.currency }); }).catch(function(){ fail('The monthly rental could not be set up just now. Please try again in a moment.'); });
+    if(!rent){ fetch((C.api||'/api/')+'prices.php',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){
+        var x=j&&((j.products&&j.products[id])||(j.types&&j.types[id])); if(!x||up||id==='suite') return false;
+        var old=p.price; p.price=x.price; p.list=x.list; charge=same?p.price:Math.ceil(p.price*rate); paint();
+        if(x.price>old){ fail('The offer has just ended, so the price is now '+fmt(x.price)+'. Check it, then press Pay again.'); return true; } return false; })
+      .catch(function(){ return false; }).then(function(stop){ if(!stop) open({ amount:charge*100, currency:chargeCur }); }); return; }
+    fetch((C.api||'/api/')+'plan.php?product='+encodeURIComponent(id)).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.plan) throw 0; open({ plan:j.plan, currency:j.currency }); }).catch(function(){ fail('The monthly rental could not be set up just now. Please try again in a moment.'); });
   };
   document.head.appendChild(s); });
 })();
