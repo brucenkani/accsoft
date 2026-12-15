@@ -100,8 +100,8 @@
     if (!extras.length) return { system: primary, kind: 'one', extra: [] };
     var all = [primary].concat(extras), allErp = all.every(function (x) { return ERP_COVERS[x]; });
     if (allErp) return { system: 'erp', kind: 'erp', extra: [], alt: { system: primary, extra: extras } };
-    // Healthcare or Non-profit is involved: take that system and add the other kinds to it as another kind of business
-    var special = ['clinic', 'npo'].filter(function (x) { return all.indexOf(x) >= 0; });
+    // Healthcare, Trust Accounting or Non-profit is involved: take that system and add the other kinds to it as another kind of business
+    var special = ['clinic', 'trust', 'npo'].filter(function (x) { return all.indexOf(x) >= 0; });
     var base = (special.indexOf(primary) >= 0) ? primary : special[0];
     return { system: base, kind: 'addkinds', extra: all.filter(function (x) { return x !== base; }) };
   }

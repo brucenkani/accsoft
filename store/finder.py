@@ -11,7 +11,7 @@ Nothing here is shown unless the system really does what the note says: change a
 Run `python3 store/finder.py` to check the data."""
 import json, re
 
-SYSTEMS = ['trading', 'production', 'projects', 'services', 'clinic', 'npo', 'practices', 'group', 'erp']
+SYSTEMS = ['trading', 'production', 'projects', 'services', 'clinic', 'trust', 'npo', 'practices', 'group', 'erp']
 
 # group id, heading, one line
 GROUPS = [
@@ -85,11 +85,12 @@ TYPES = [
  T('Marketing, advertising or design agency', 'pros', 'services', 'projects', 'full', 'marketing, advertising, agency, creative agency, design agency, branding, graphic design, pr, public relations, web design, social media, media company, publishing'),
  T('Software, IT or web company', 'pros', 'services', '', 'good', 'software, software company, software developer, it company, it services, web developer, app developer, saas, tech, technology, managed services, computer repair services, startup tech, hosting, cyber security', 'Quotes, invoices, projects and payroll are covered. There is no automatic subscription billing or card collection.'),
  T('Engineering, architecture or surveying firm', 'pros', 'services', 'projects', 'full', 'architect, architecture, engineer, engineering consultants, quantity surveyor, land surveyor, town planner, consulting engineers, project manager, environmental consultant'),
- T('Law firm or attorneys', 'pros', 'services', '', 'partial', 'law firm, lawyer, lawyers, attorney, attorneys, legal, advocate, conveyancer, notary, legal practice, solicitors, barrister', 'Fees, invoices, collections and full accounts are covered. There is no time-recording screen or client trust-account ledger.'),
+ T('Law firm or attorneys', 'pros', 'trust', 'services', 'full', 'law firm, lawyer, lawyers, attorney, attorneys, legal, advocate, conveyancer, conveyancing, notary, notaries, legal practice, solicitors, solicitor, barrister, law practice, legal services, attorneys at law, trust account, client trust account, client money, attorney trust'),
  T('Recruitment or staffing agency', 'pros', 'services', '', 'good', 'recruitment, recruiter, staffing, labour broker, labour hire, employment agency, hr consultancy, headhunter, payroll bureau staff', 'Invoicing, payroll and expense claims are covered. Placements and candidates are not tracked.'),
  T('Cleaning, security or facilities company', 'pros', 'services', 'projects', 'good', 'cleaning company, cleaning, security company, security guards, facilities management, janitorial, fumigation, pest services, office cleaning, guarding', 'Contracts, invoices, payroll and a contracts register are covered. There are no shift rosters.'),
  T('Insurance broker or financial adviser', 'pros', 'services', '', 'good', 'insurance broker, broker, financial adviser, financial planner, wealth manager, independent financial adviser, ifa, mortgage broker, loan broker, commission earner'),
- T('Real-estate or letting agent', 'pros', 'services', '', 'partial', 'estate agent, real estate agent, realtor, letting agent, property agent, property manager, property management, managing agent, rental agent', 'Commission invoices, payroll and accounts are covered. There are no owner or tenant trust-account ledgers or rental statements.'),
+ T('Real-estate or letting agent', 'pros', 'trust', 'services', 'good', 'estate agent, real estate agent, realtor, letting agent, property agent, property manager, property management, managing agent, rental agent', 'Money held for owners and tenants is kept in a trust ledger for each matter, and commission is billed as a fee note. There are no property or tenancy records and no rental statements.'),
+ T('Escrow, collection or payment-holding agent', 'pros', 'trust', 'services', 'good', 'escrow, escrow agent, debt collector, debt collection, collection agency, collections, stakeholder, holding client funds, client funds, trust funds, deposit holder, bailiff, sheriff', 'Money held for each party is kept in its own ledger and can never be overdrawn, and fees are moved out against a fee note.'),
  T('Training, tutoring or driving school', 'pros', 'services', 'npo', 'good', 'training, trainer, training provider, tutor, tutoring, driving school, language school, coaching school, courses, short courses, music lessons, dance school, online courses', 'Fees are invoiced and statements sent. There are no learner records or class lists.'),
  T('Travel agent or tour operator', 'pros', 'services', '', 'good', 'travel agent, travel agency, tour operator, tours, safari, tourism, tour guide, booking agent, ticketing', 'Quotes, invoices, supplier bills and costing per trip are covered. There are no itineraries or bookings.'),
  T('Funeral parlour', 'pros', 'services', 'trading', 'good', 'funeral, funeral parlour, funeral home, undertaker, burial, mortuary, cremation, tombstones, memorial'),
@@ -134,7 +135,7 @@ TYPES = [
 
 # words people use for what a business does, added to every type of that system so that "we make chairs" finds a maker
 INTENT = {'trading': 'sell, selling, resell, buy and sell, retail, stock and sell', 'production': 'make, making, made, manufacture, produce, we make',
-          'projects': 'jobs, quotes and jobs, contracts, contracting, site work', 'clinic': 'patients, treat patients, appointments, consultations',
+          'projects': 'jobs, quotes and jobs, contracts, contracting, site work', 'clinic': 'patients, treat patients, appointments, consultations', 'trust': 'trust account, client money, matters, client funds, hold money for clients',
           'npo': 'donations, members, grants, fundraising', 'practices': 'clients books, other people\'s books, clients accounts', 'group': 'subsidiaries, own companies, consolidate'}
 for _t in TYPES:
     for _g in INTENT.get(_t['system'], '').split(','):

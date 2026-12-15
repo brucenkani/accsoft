@@ -7,7 +7,7 @@ const first = q => { const r = Core.search(idx, q, 6); return r[0] && r[0].t; };
 
 // each query -> the system that must come first (and optionally the fit)
 const ASK = [
- ['bakery', 'production'], ['I own a hair salon', 'services'], ['restaurant', 'trading', 'partial'], ['restraunt', 'trading'], ['attorney', 'services', 'partial'],
+ ['bakery', 'production'], ['I own a hair salon', 'services'], ['restaurant', 'trading', 'partial'], ['restraunt', 'trading'], ['attorney', 'trust', 'full'], ['law firm', 'trust'], ['letting agent', 'trust'], ['conveyancer', 'trust'], ['debt collector', 'trust'],
  ['we build houses', 'projects'], ['church', 'npo'], ['doctor', 'clinic'], ['chemist', 'clinic'], ['online store', 'trading'], ['farm', 'production'], ['accountant', 'practices'],
  ['holding company', 'group'], ['plumber', 'projects'], ['school', 'services', 'partial'], ['tuck shop', 'trading'], ['vet', 'clinic'], ['taxi', 'services', 'partial'],
  ['software developer', 'services'], ['gym', 'services'], ['hotel', 'services', 'partial'], ['sole trader', 'services'], ['NGO', 'npo'], ['factory', 'production'], ['wholesale', 'trading'],

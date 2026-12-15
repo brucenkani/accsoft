@@ -2293,6 +2293,80 @@
    "sold": true
   },
   {
+   "id": "trust",
+   "name": "Trust Accounting & Law Firms",
+   "tagline": "The whole system for a law firm or anyone who holds client money.",
+   "blurb": "A trust ledger for every client and matter, money received and paid out of trust that can never overdraw a client, fees moved out against a fee note, time and costs billed in one step, the monthly three-way reconciliation, and the payroll, cash, tax and statements behind them, all on one set of books.",
+   "features": [
+    "A trust ledger for every client and matter, kept apart from the firm's own money",
+    "Payments that can never take a client below nil",
+    "Time and costs recorded, then billed as a fee note in one step",
+    "Fees moved from trust against a fee note, with both bank accounts updated",
+    "Three-way reconciliation of bank, books and clients, saved every month",
+    "Your own words, kinds of matter, rates, taxes and extra fields"
+   ],
+   "audience": "Law firms, attorneys, conveyancers, notaries, estate and letting agents and escrow agents",
+   "stage": 5,
+   "price": 104,
+   "icon": "bank",
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "accent": "#7A5A12",
+   "ops": [
+    "svc"
+   ],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "includes": [
+    "invoicing",
+    "purchases",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "registers",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "status": "available",
+   "list": 149,
+   "appName": "Trust Accounting and Law Firms",
+   "exe": "AS-Trust.exe",
+   "setup": "Trust-Accounting-and-Law-Firms-Setup.exe",
+   "version": "1.0.0",
+   "kind": "system",
+   "modules": [
+    "invoicing",
+    "purchases",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "registers",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "addons": [
+    "invoicing",
+    "purchases",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "registers",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "sold": true
+  },
+  {
    "id": "npo",
    "name": "Non-profit & NGO Accounting",
    "tagline": "The whole system for a non-profit organisation.",
@@ -2520,6 +2594,7 @@
     "projects",
     "services",
     "clinic",
+    "trust",
     "npo",
     "practices",
     "group"
@@ -2558,6 +2633,7 @@
     "projects",
     "services",
     "clinic",
+    "trust",
     "npo",
     "practices",
     "group"
@@ -2596,6 +2672,7 @@
     "production",
     "services",
     "clinic",
+    "trust",
     "npo",
     "practices",
     "group"
@@ -2633,6 +2710,7 @@
     "production",
     "projects",
     "clinic",
+    "trust",
     "npo",
     "practices",
     "group"
@@ -2671,6 +2749,7 @@
     "production",
     "projects",
     "services",
+    "trust",
     "npo",
     "practices",
     "group"
@@ -2695,6 +2774,44 @@
    "blurb": ""
   },
   {
+   "id": "type-trust",
+   "name": "Another kind of business: Trust Accounting & Law Firms",
+   "tagline": "Open Trust Accounting & Law Firms companies in the system you already own.",
+   "kind": "type",
+   "typeOf": "trust",
+   "ops": [
+    "svc"
+   ],
+   "addonOf": [
+    "trading",
+    "production",
+    "projects",
+    "services",
+    "clinic",
+    "npo",
+    "practices",
+    "group"
+   ],
+   "status": "available",
+   "sold": true,
+   "includes": [],
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "list": 104,
+   "price": 72,
+   "accent": "#7A5A12",
+   "icon": "bank",
+   "stage": 0,
+   "mode": "",
+   "demo": false,
+   "version": "1.0.0",
+   "setup": "",
+   "blurb": ""
+  },
+  {
    "id": "type-npo",
    "name": "Another kind of business: Non-profit & NGO Accounting",
    "tagline": "Open Non-profit & NGO Accounting companies in the system you already own.",
@@ -2709,6 +2826,7 @@
     "projects",
     "services",
     "clinic",
+    "trust",
     "practices",
     "group"
    ],
@@ -2746,6 +2864,7 @@
     "projects",
     "services",
     "clinic",
+    "trust",
     "npo",
     "group"
    ],
@@ -2783,6 +2902,7 @@
     "projects",
     "services",
     "clinic",
+    "trust",
     "npo",
     "practices"
    ],
@@ -3114,6 +3234,7 @@
   "projects",
   "services",
   "clinic",
+  "trust",
   "npo",
   "practices",
   "group",

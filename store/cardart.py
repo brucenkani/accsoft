@@ -84,6 +84,14 @@ def npo():
     return _wrap(body, 'Open hands holding a heart beside a funds chart with a tick')
 
 
+def trust():
+    pillar = lambda x: f'<rect x="{x}" y="86" width="14" height="58" rx="3" fill="{G}"/><rect x="{x + 3}" y="90" width="4" height="50" rx="2" fill="{W}" fill-opacity=".25"/>'
+    temple = f'<path d="M104 80l66-34 66 34z" fill="{D}"/><rect x="108" y="80" width="124" height="8" rx="2" fill="{G}"/>{pillar(118)}{pillar(144)}{pillar(170)}{pillar(196)}<rect x="104" y="146" width="132" height="12" rx="3" fill="{D}"/>'
+    ledger = (f'<rect x="258" y="62" width="92" height="96" rx="10" fill="{W}"/><rect x="268" y="74" width="40" height="6" rx="3" fill="{L}"/><rect x="268" y="92" width="72" height="5" rx="2.5" fill="{L}"/><rect x="268" y="106" width="72" height="5" rx="2.5" fill="{L}"/>'
+              f'<rect x="268" y="120" width="52" height="5" rx="2.5" fill="{L}"/><rect x="268" y="138" width="28" height="9" rx="4.5" fill="{Y}"/><path d="M322 142l5 5 10-11" fill="none" stroke="{G}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>')
+    return _wrap(f'{temple}{ledger}<circle cx="70" cy="70" r="9" fill="{Y}"/><circle cx="372" cy="46" r="6" fill="{Y2}" opacity=".8"/>', 'A courthouse front beside a trust ledger page with a tick')
+
+
 def clinic():
     cross = f'<rect x="150" y="62" width="30" height="96" rx="9" fill="{G}"/><rect x="117" y="95" width="96" height="30" rx="9" fill="{G}"/><rect x="156" y="68" width="18" height="84" rx="6" fill="{W}" fill-opacity=".25"/>'
     pulse = f'<path d="M232 118h26l12-34 18 62 14-42 10 14h22" fill="none" stroke="{Y}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
@@ -121,7 +129,7 @@ def group():
     return _wrap(body, 'A holding company above three subsidiaries, joined to one consolidated total')
 
 
-ART = {'trading': trading, 'production': production, 'projects': projects, 'services': services, 'npo': npo, 'clinic': clinic, 'practices': practices, 'group': group, 'erp': erp}
+ART = {'trading': trading, 'production': production, 'projects': projects, 'services': services, 'npo': npo, 'clinic': clinic, 'trust': trust, 'practices': practices, 'group': group, 'erp': erp}
 
 
 def art(pid):
