@@ -38,7 +38,7 @@ PRODUCTS = [
    reports=['cashbook', 'bankrec', 'cash13'], quick=[['bank.new', 'Spend money', 'bank-new', 'out'], ['bank.new', 'Receive money', 'bank-new', 'in'], ['trf.new', 'Transfer']], also=['accounts', 'stmtimport'], accent='#0E7C66'),
  P('registers', 'Contracts, Insurance & Licences Register', 'Nothing lapses unnoticed.',
    'One list of every policy, contract, lease and licence, with its renewal date and a warning before each one falls due.',
-   ['Insurance policies, contracts, leases and licences', 'Warnings before every expiry and renewal', 'Your own fields and categories', 'Shared with colleagues on your own network or domain', 'Excel and PDF lists'],
+   ['Insurance policies, contracts, leases and licences', 'Warnings before every expiry and renewal', 'Your own fields and categories', 'Shared with colleagues on your office network', 'Excel and PDF lists'],
    'Office managers, compliance and finance teams', 1, 390, 'archive',
    ['registers'],
    menu=[{'label': 'Register', 'link': 'registers'}],
@@ -130,10 +130,10 @@ PRODUCTS = [
          {'label': 'Reports', 'cols': [{'h': 'Fee reports', 'items': ['reports.aged-debtors', 'reports.salescust', 'reports']}]}],
    reports=['aged-debtors', 'salescust'], quick=[['inv.new', 'New invoice'], ['tasks', 'Tasks']], also=['quote', 'inv', 'crn', 'rcp', 'customers', 'items', 'banks'], demo=False),
  P('erp', 'All-in-One ERP', 'Everything, on one ledger.', 'Every tool in the store working together on one set of books: sales, purchases, banking, stock, manufacturing, payroll, assets, tax, financial statements and more.',
-   ['Every tool in the store', 'One ledger, one company file', 'Opens files from any single tool', 'Offline, or shared on your own network or domain'], 'Businesses that want it all', 5, 14900, 'book', [], available=True),
+   ['Every tool in the store', 'One ledger, one company file', 'Opens files from any single tool', 'Offline, or shared on your office network'], 'Businesses that want it all', 5, 14900, 'book', [], available=True),
  # One program that holds whichever tools and add-ons the buyer picked in the builder: the licence lists the modules.
  P('suite', 'Accounting Software Suite', 'Your own system, from the tools you choose.', 'Pick the tools and add-ons you want and get them as one program on one set of books. Add more whenever you need them.',
-   ['Only the tools you choose', 'One program, one ledger, one company file', 'Add more tools later without reinstalling', 'Offline, or shared on your own network or domain'], 'Businesses that want their own mix', 5, 0, 'book', [], demo=False, available=True),
+   ['Only the tools you choose', 'One program, one ledger, one company file', 'Add more tools later without reinstalling', 'Offline, or shared on your office network'], 'Businesses that want their own mix', 5, 0, 'book', [], demo=False, available=True),
 ]
 
 VERSION = '1.0.' + (os.environ.get('AS_BUILD') or '0')   # major.minor is set here; the last number is the build number GitHub gives each release, so every release is newer than the last and installed apps offer it

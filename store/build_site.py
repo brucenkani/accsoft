@@ -127,7 +127,7 @@ def syscard(p, root=''):
              'school': ['Students in classes, with the parent who pays', 'A fee schedule for every class', 'Bill a whole term in one click', 'Fees owed and payments that settle the oldest first'],
              'practices': ['Clients, engagements, tasks and deadlines', 'Fee quotes, invoices and collections', 'Trial balance to financial statements, with notes', 'Group consolidation, tax workbench and audit files'],
              'group': ['Subsidiaries, associates and joint ventures', 'Eliminations, goodwill and non-controlling interests', 'Consolidated statements with notes', 'Group management accounts, tax and review files'],
-             'erp': ['Every system and tool, on one ledger', 'One company file for the whole business', 'Opens files from any single tool', 'Offline, or shared on your own network or domain']}
+             'erp': ['Every system and tool, on one ledger', 'One company file for the whole business', 'Opens files from any single tool', 'Offline, or shared on your office network']}
     feats = ''.join(f'<li>{CK}<span>{e(f)}</span></li>' for f in FEAT4.get(p['id'], p['features'][:4]))
     foot = f'<a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a><a class="btn sm ghost" href="{root}checkout.html#{p["id"]}:rent">Rent</a>'
     return (f'<article class="pc sc live" data-id="{p["id"]}" style="--acc:{acc}"><a class="sc-art" href="{href}" tabindex="-1" aria-hidden="true">{cardart.art(p["id"])}</a>'
@@ -266,7 +266,7 @@ def features():
 
 <section class="blk" id="ways"><div class="wrap"><h2>One purchase, three ways to run it</h2><p class="sub">The same tool, wherever your team works. You choose, and you can change your mind.</p>
 <div class="run"><article><div class="run-v"><span class="run-i">{I_PC}</span><span class="run-c off">{I_OFF}No internet. Still working.</span></div><h3>On one computer, offline</h3><p>Install it on Windows 10 or 11 and work with no internet at all. Your company file sits in a folder you choose.</p></article>
-<article><div class="run-v">{net}<span class="run-c">tools.yourcompany.com</span></div><h3>On your own network or domain</h3><p>Switch on the built-in server and colleagues sign in from their own computers, on your office network or at an address of your own.</p></article>
+<article><div class="run-v">{net}<span class="run-c">OFFICE-PC:8780</span></div><h3>On your office network</h3><p>Switch on the built-in server on one computer that stays on. A step-by-step guide in the program walks you through it, and tests the connection from each other computer. Reaching it from outside the office is possible, but needs your own arrangement, such as a VPN or your IT provider.</p></article>
 <article><div class="run-v"><span class="run-i">{I_PHONE}</span><span class="run-c">Android app</span></div><h3>On the phone</h3><p>The Android app connects to your own server, so the team can capture and look things up on the move. It talks to your server only.</p></article></div></div></section>
 
 <section class="blk dark" id="own"><div class="wrap"><h2>Your records stay yours</h2><p class="sub">Most accounting software keeps your books on somebody else's server and stops working when you stop paying. These systems keep your books on your own computer, whether you own or rent.</p>
@@ -301,7 +301,7 @@ def features():
 <details><summary>What if my business grows into another system?</summary><p>Every system saves the same kind of company file, so the All-in-One ERP opens it as it is.</p></details>
 <details><summary>What is an add-on?</summary><p>An add-on is extra pages that switch on inside a tool you already have, on the same company file. You buy it, enter its key under Licence in that tool, and it appears in the menu. There is nothing more to install. The All-in-One ERP includes every add-on.</p></details>
 <details><summary>How do I get help?</summary><p>Open the <a href="portal.html">Portal</a> with your licence key to see your products and report a problem, or use the <a href="support.html">Support page</a>. We reply by email. There is no account to create.</p></details>
-<details><summary>What do I need?</summary><p>A computer with Windows 10 or 11. To share a tool with colleagues you need one computer or server that stays on, and for access from outside the office, your own domain or subdomain.</p></details></div></div></section>
+<details><summary>What do I need?</summary><p>A computer with Windows 10 or 11. To share a tool with colleagues you need one computer or server that stays on, and everyone on the same office network. Access from outside the office is not set up for you: it needs a VPN or help from your IT provider.</p></details></div></div></section>
 
 <section class="fend"><div class="wrap"><h2>Own it for good, or rent it by the month.</h2><div class="acts"><a class="btn" href="shop.html">See all {len(PR)} systems</a><a class="btn ghost" href="product/erp.html">See the All-in-One</a></div></div></section>"""
     return page('Features | ' + ST['name'], 'The features page of Accounting Software: a dark green header, three illustrated ways to run a tool (offline on Windows, on your own server, on the Android app), a comparison with online subscription software, any-country tiles with the document designer, owning and renting prices, four buying steps and common questions.', body, here='features')

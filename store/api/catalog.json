@@ -312,7 +312,7 @@
     "Insurance policies, contracts, leases and licences",
     "Warnings before every expiry and renewal",
     "Your own fields and categories",
-    "Shared with colleagues on your own network or domain",
+    "Shared with colleagues on your office network",
     "Excel and PDF lists"
    ],
    "audience": "Office managers, compliance and finance teams",
@@ -1815,7 +1815,7 @@
     "Every tool in the store",
     "One ledger, one company file",
     "Opens files from any single tool",
-    "Offline, or shared on your own network or domain"
+    "Offline, or shared on your office network"
    ],
    "audience": "Businesses that want it all",
    "stage": 5,
@@ -1855,7 +1855,7 @@
     "Only the tools you choose",
     "One program, one ledger, one company file",
     "Add more tools later without reinstalling",
-    "Offline, or shared on your own network or domain"
+    "Offline, or shared on your office network"
    ],
    "audience": "Businesses that want their own mix",
    "stage": 5,

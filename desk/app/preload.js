@@ -68,6 +68,8 @@ contextBridge.exposeInMainWorld('desktop', {
   srvChooseDir: kind => ipcRenderer.invoke('srv:chooseDir', kind),
   srvBrowser: () => ipcRenderer.invoke('srv:browser'),
   srvAdminLink: () => ipcRenderer.invoke('srv:adminLink'),
+  connCheck: url => ipcRenderer.invoke('conn:check', url),
+  srvWizard: () => ipcRenderer.invoke('srv:wizard'),
   connConnect: url => ipcRenderer.invoke('conn:connect', url),
   connectLocal: () => ipcRenderer.invoke('conn:local'),
   auth: {

@@ -477,9 +477,7 @@ ipcMain.handle('srv:adminLink', () => core().adminResetLink('http://localhost:' 
 /* connecting this window to a company server: always encrypted, except to the server on this same computer. The server's
    certificate is its own; the first time, the person compares its security code with the one shown on the server computer,
    and from then on only that certificate is accepted for that server (nobody else on the network can pose as it). */
-const isLoopHost = h => /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/i.test(String(h || ''));
-function cleanUrl(u) { u = String(u || '').trim().replace(/\/+$/, ''); if (!u) return null; if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
-  try { const x = new URL(u); if (x.protocol === 'http:' && !isLoopHost(x.hostname)) { const p = x.port; x.protocol = 'https:'; if (p) x.port = p; } if (!x.port && !/:\d+$/.test(u)) x.port = '8780'; return x.origin; } catch (e) { return null; } }
+const { isLoopHost, cleanUrl, explain: explainConn } = require('./server/diagnose');
 const shortCode = fp => Buffer.from(String(fp).replace(/^sha256\//, ''), 'base64').toString('hex').toUpperCase().slice(0, 16).match(/.{4}/g).join('-');
 const pins = () => settings().serverPins || {};
 function trusted(origin) { try { const x = new URL(origin); return x.protocol === 'http:' ? isLoopHost(x.hostname) : !!pins()[x.hostname.toLowerCase()]; } catch (e) { return false; } }
@@ -487,7 +485,7 @@ function probe(url) { return new Promise(res => { const x = new URL(url + '/api/
   const q = lib.request({ host: x.hostname.replace(/^\[|\]$/g, ''), port: x.port, path: x.pathname, method: 'GET', rejectUnauthorized: false, timeout: 6000, servername: require('net').isIP(x.hostname) ? undefined : x.hostname }, r => {
     let fp = null; try { const c = r.socket.getPeerCertificate && r.socket.getPeerCertificate(); if (c && c.raw) fp = 'sha256/' + require('crypto').createHash('sha256').update(c.raw).digest('base64'); } catch (e) {}
     let d = ''; r.on('data', b => { if (d.length < 1e5) d += b; }); r.on('end', () => { let j = null; try { j = JSON.parse(d); } catch (e) {} res({ ok: r.statusCode === 200, j, fp }); }); });
-  q.on('timeout', () => q.destroy(new Error('timeout'))); q.on('error', e => res({ ok: false, error: e.message })); q.end(); }); }
+  q.on('timeout', () => q.destroy(new Error('timeout'))); q.on('error', e => res({ ok: false, error: e.message, code: e.code || (/timeout/.test(e.message) ? 'timeout' : '') })); q.end(); }); }
 async function connectTo(u) {
   const url = cleanUrl(u); if (!url) return { ok: false, error: 'Enter the server address, for example OFFICE-SERVER:8780' };
   const r = await probe(url);
@@ -510,7 +508,16 @@ async function connectTo(u) {
 function pinSession(ses) { if (pinSession.done && pinSession.done.has(ses)) return; (pinSession.done = pinSession.done || new WeakSet()).add(ses);
   let ready = Promise.resolve(); try { ready = ses.setProxy({ mode: 'direct' }); } catch (e) {}   // the company server is on the office network: never through a proxy
   ses.setCertificateVerifyProc((req, cb) => { const want = pins()[String(req.hostname || '').toLowerCase()]; if (!want) return cb(-3); cb(req.certificate && req.certificate.fingerprint === want ? 0 : -2); }); return ready; }
+/* test a server address without connecting to it, and say in plain words what is wrong when it fails */
+ipcMain.handle('conn:check', async (e, u) => {
+  const url = cleanUrl(u); if (!url) return { ok: false, explain: explainConn('other', ''), error: 'Type the address of the server.' };
+  const r = await probe(url);
+  if (!r.ok || !r.j) return { ok: false, url, explain: explainConn(r.code || (r.error ? '' : 'notserver'), url), error: r.error || '' };
+  if (!r.j.selfhost) return { ok: false, url, explain: explainConn('notserver', url) };
+  return { ok: true, url, name: r.j.name || '', code: r.fp ? shortCode(r.fp) : null, pinned: !!(r.fp && pins()[new URL(url).hostname.toLowerCase()] === r.fp) };
+});
 ipcMain.handle('conn:connect', (e, u) => connectTo(u));
+ipcMain.handle('srv:wizard', () => { const c = srvCfg(); const d = require('./server/diagnose'); return { host: os.hostname(), port: c.port, firewall: d.firewallSteps(c.port), command: d.firewallCommand(c.port), team: (info => d.teamMessage({ addresses: SERVER ? addresses(c.port) : [], code: info && info.tls ? info.tls.code : '' }))((() => { try { return core().info(); } catch (e) { return null; } })()) }; });
 ipcMain.handle('conn:local', () => SERVER ? connectTo('http://localhost:' + srvCfg().port) : { ok: false, error: 'The server is not running.' });
 ipcMain.handle('conn:disconnect', () => { disconnect(); return true; });
 ipcMain.handle('app:version', () => app.getVersion());
