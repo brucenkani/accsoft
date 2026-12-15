@@ -52,10 +52,10 @@ def page(title, desc, body, root='', script='', here=''):
 {FONTS}<link rel="stylesheet" href="{root}style.css"></head>
 <body><div class="sheet">
 {PBAR}<header class="top"><div class="wrap"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a>
-<nav aria-label="Main">{nav('shop', 'shop.html', 'Shop')}{nav('features', 'features.html', 'Features')}{nav('applied', 'applied.html', '<span class="lg">Applied </span>IFRS &amp; US GAAP')}<a class="btn sm" href="{root}portal.html"{' aria-current="page"' if here == 'portal' else ''}>Portal</a></nav></div></header>
+<nav aria-label="Main">{nav('shop', 'shop.html', 'Shop')}<a class="fm-nav" href="{root}find.html"{' aria-current="page"' if here == 'find' else ''}>Which system?</a>{nav('features', 'features.html', 'Features')}{nav('applied', 'applied.html', '<span class="lg">Applied </span>IFRS &amp; US GAAP')}<a class="btn sm" href="{root}portal.html"{' aria-current="page"' if here == 'portal' else ''}>Portal</a></nav></div></header>
 {body}
 <footer><div class="wrap"><div class="f-brand"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a><p>Offline accounting software to own for good or rent by the month. Your data stays on your own computer.</p></div>
-<div><b>Store</b><a href="{root}shop.html">Shop all products</a><a href="{root}product/erp.html">All-in-One ERP</a><a href="{root}features.html">Features</a><a href="{root}applied.html">Applied IFRS &amp; US GAAP</a><a href="{root}learn.html">Learn</a></div>
+<div><b>Store</b><a href="{root}shop.html">Shop all products</a><a href="{root}find.html">Find my system</a><a href="{root}product/erp.html">All-in-One ERP</a><a href="{root}features.html">Features</a><a href="{root}applied.html">Applied IFRS &amp; US GAAP</a><a href="{root}learn.html">Learn</a></div>
 <div><b>Buying</b><a href="{root}features.html#how">How buying works</a><a href="{root}features.html#faq">Questions</a><a href="{root}portal.html">Portal</a><a href="{root}support.html">Support</a><a href="{root}refunds.html">Refund policy</a></div>
 <div><b>Contact</b><a href="mailto:{e(ST['email'])}">{e(ST['email'])}</a><span>A store of {e(ST['owner'])}</span></div></div>
 <div class="wrap f-low"><span>Prices are in US dollars: pay once to own, or rent by the month. Payments are handled by Paystack.</span><span class="f-legal"><a href="{root}terms.html">Terms of use</a><a href="{root}licence.html">Licence terms</a><a href="{root}privacy.html">Privacy policy</a><a href="{root}cookies.html">Cookie policy</a></span></div></footer>
@@ -191,6 +191,7 @@ def index():
 <h1><span>Offline Accounting Software.</span> <span>Yours, forever.</span></h1>
 <p class="lead">Offline accounting software you can own for good or rent from {rent_now()} a month. No internet needed, and your books stay on your own computer.</p>
 <div class="acts"><a class="btn" href="shop.html">See all {len(PR)} systems</a><a class="btn ghost" href="features.html">See how it works</a></div>
+<p class="notsure">Not sure which one fits? <a href="find.html">Find my system</a> by typing what your business does.</p>
 <ul class="trust"><li>Own it from <span data-pr="low">{money(low)}</span>, or rent from {rent_now()} a month</li><li>No account to create</li><li>Instant download</li></ul>
 <ul class="plat"><li>{I_OFF}<b>Offline</b><span>Runs with no internet at all</span></li><li>{I_PC}<b>Windows</b><span>Installs on Windows 10 and 11</span></li><li>{I_PHONE}<b>Mobile app</b><span>Android app for your team</span></li></ul></div>
 {stage()}</div></section>
@@ -205,12 +206,48 @@ def shop():
     erp = next(p for p in PR if p['id'] == 'erp'); sysl = [p for p in PR if p['id'] != 'erp']
     save = CAT['toolsList'] - erp['price']
     body = f"""
-<section class="phead slim"><div class="wrap one"><div><h1>Shop</h1><p class="lead">Pick the system that does what your business does. Each is a complete accounting system with its own menus and screens. Own it with one payment, or rent it for {rent_now()} a month. Either way you get a Windows installer, a licence key in your name and a live demo to try first.</p></div></div></section>
+<section class="phead slim"><div class="wrap one"><div><h1>Shop</h1><p class="lead">Pick the system that does what your business does. Each is a complete accounting system with its own menus and screens. Own it with one payment, or rent it for {rent_now()} a month. Either way you get a Windows installer, a licence key in your name and a live demo to try first.</p><p class="notsure">Not sure which one fits? <a href="find.html">Find my system</a> by typing what your business does.</p></div></div></section>
 <section class="blk shelf"><div class="wrap">
 <div class="grp-h"><h2>Systems by kind of business</h2><p>Each one is a complete accounting system: sales, purchases, cash, payroll, tax and financial statements, set up for how that business works.</p></div>
 <div class="grid4 sys">{''.join(card(p) for p in sysl + [erp])}</div>
 </div></section>"""
     return page('Shop | ' + ST['name'], 'The shop page of Accounting Software: a complete accounting system for each kind of business (trading and retail, manufacturing, contractors, services, healthcare and clinics, accounting practices) and the All-in-One ERP, each to own with one payment or rent by the month.', body)
+
+def find():
+    """Find my system: a search over business-type tags, two questions, and the whole list of kinds of business written out (so it can be read without the script)."""
+    import finder
+    FD = finder.data(); sysd = {p['id']: dict(name=p['name'], href='product/' + p['id'] + '.html', audience=p['audience']) for p in PR}
+    FD['sys'] = sysd; FD['email'] = ST['email']; FD['typeDiscount'] = catalog.TYPE_DISCOUNT
+    pool = ''.join(card(p).replace('<article class="pc', '<article hidden class="pc', 1) for p in PR)
+    chips = ''.join(f'<button type="button" data-q="{e(q)}">{e(q)}</button>' for q in ['Shop', 'Restaurant', 'Builder', 'Bakery', 'Clinic', 'Law firm', 'Charity', 'Salon', 'Farm', 'Accountant', 'Consultant', 'School'])
+    MAIN = [('trading', 'We buy and sell goods', 'Shops, wholesalers, importers, online sellers'), ('production', 'We make things', 'Factories, workshops, bakeries, food producers'),
+            ('projects', 'We do jobs and projects', 'Builders, installers, engineers, mining contractors'), ('services', 'We sell time and expertise', 'Consultants, agencies, firms, schools'),
+            ('clinic', 'We treat patients or clients', 'Doctors, dentists, therapists, pharmacies'), ('npo', 'We serve members or raise funds', 'Charities, churches, clubs, associations'),
+            ('practices', 'We keep other people\'s books', 'Accountants, bookkeepers, auditors'), ('group', 'We own several companies', 'Holding companies and groups')]
+    opt = lambda kind, name, v, b, sm: f'<label class="fm-opt"><input type="{kind}" name="{name}" value="{v}"><span><b>{e(b)}</b><small>{e(sm)}</small></span></label>'
+    mains = ''.join(opt('radio', 'fm-main', v, b, sm) for v, b, sm in MAIN)
+    extras = ''.join(opt('checkbox', 'fm-extra', v, b, sm) for v, b, sm in MAIN)
+    fitcls = {'full': 'full', 'good': 'good', 'partial': 'partial'}
+    directory = ''
+    for gid, gname, gblurb in finder.GROUPS:
+        rows = ''.join(f'<li><a href="product/{t["system"]}.html" data-t="{i}"><b>{e(t["name"])}</b><span>{e(sysd[t["system"]]["name"])}</span></a><em class="fm-fit fm-{fitcls[t["fit"]]}">{e(finder.TAGLINE_FIT[t["fit"]])}</em></li>' for i, t in enumerate(finder.TYPES) if t['group'] == gid)
+        directory += f'<div class="fm-grp"><h3>{e(gname)}</h3><p>{e(gblurb)}</p><ul>{rows}</ul></div>'
+    body = f"""
+<section class="fhero fm-hero"><div class="wrap"><p class="crumb"><a href="index.html">Home</a> / Find my system</p><h1>Find the right system for your business</h1>
+<p class="lead">Type what your business does, in your own words. We show the system that fits, and say plainly where it does not do everything.</p>
+<form id="fm-form" class="fm-form" role="search"><label for="fm-q" class="fm-vh">What does your business do?</label><input id="fm-q" type="search" autocomplete="off" placeholder="For example: bakery, builder, clinic, charity" maxlength="80"><button class="btn" type="submit">Find my system</button></form>
+<div class="fm-chips" role="group" aria-label="Examples">{chips}</div><p id="fm-status" class="fm-vh" role="status" aria-live="polite"></p></div></section>
+<section class="blk fm-res"><div class="wrap"><div id="fm-out" class="fm-out" hidden></div><div id="fm-pool" hidden>{pool}</div>
+<noscript><p class="sub">The search needs JavaScript. The list further down shows every kind of business we have listed and the system we suggest for it.</p></noscript></div></section>
+<section class="blk tinted" id="fm-pick-s"><div class="wrap"><h2>Not sure? Answer two questions</h2><p class="sub">Pick what your business mainly does. If it does more than one kind of work, say so, and we will work out the best way to buy.</p>
+<form id="fm-pick" class="fm-pick" onsubmit="return false"><fieldset><legend>What does your business mainly do?</legend><div class="fm-opts">{mains}</div></fieldset>
+<fieldset id="fm-step2" hidden><legend>Does it also do any of these?</legend><div class="fm-opts" id="fm-extras">{extras}</div><p class="small">Leave them all empty if it does one kind of work.</p></fieldset></form>
+<div id="fm-pick-out" class="fm-out" hidden></div></div></section>
+<section class="blk"><div class="wrap"><h2>Every kind of business we have listed</h2><p class="sub">{len(finder.TYPES)} kinds of business, with the system we suggest for each. <b>Built for this</b> means the system was made for it. <b>Fits well</b> means everything is there, apart from records that are particular to the trade. <b>Covers your accounts</b> means the accounts are fully covered but one workflow of the trade, which the note names, is not built in. If yours is not here, <a href="mailto:{e(ST['email'])}?subject=Which%20system%20for%20my%20business">tell us what you do</a>.</p>
+<div class="fm-dir">{directory}</div></div></section>
+<section class="blk fm-more"><div class="wrap"><h2>Still not sure?</h2><p class="sub">Open the live demo of any system before you buy, or write to us and describe your business.</p><p class="acts" style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="shop.html">See all {len(PR)} systems</a><a class="btn ghost" href="mailto:{e(ST['email'])}?subject=Which%20system%20for%20my%20business">Email us</a></p></div></section>
+<script>window.FINDER={json.dumps(FD, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')};</script>"""
+    return page('Find my system | ' + ST['name'], 'Type your kind of business, or answer two questions, and see which Accounting Software system fits.', body, script='<script src="finder.js"></script>', here='find')
 
 def features():
     erp = next(p for p in PR if p['id'] == 'erp'); low = min(p['price'] for p in PR); save = CAT['toolsList'] - erp['price']
@@ -705,6 +742,7 @@ def learn_index():
 SEO = {
  'index.html': ('Offline accounting software to own or rent from $7 a month', 'Complete offline accounting software for retail, manufacturing, contractors, services and accounting firms. Own it once or rent from $7 a month. Try a live demo.'),
  'shop.html': ('Buy accounting software: a system for every business', 'Pick the accounting system for your business: retail, manufacturing, projects, services or an accounting practice, or the All-in-One ERP. Own it or rent it.'),
+ 'find.html': ('Which accounting software for my business? Find your system', 'Not sure which system to buy? Type your kind of business, from a bakery to a builder to a clinic, or answer two questions, and see the Accounting Software system that fits.'),
  'features.html': ('Offline accounting software features, to own or rent', 'Keep your books on your own computer or server, with no internet needed and no subscription lock-in. See how buying works, what you get and how it compares with online software.'),
  'sample-reports.html': ('Sample IFRS and US GAAP financial statements and management accounts', 'See real IFRS and US GAAP financial statements and a management accounts pack, produced by the software from a sample company. Download the PDF pack.'),
 }
@@ -782,7 +820,7 @@ def main(out, shots=None):
         for p in PR:
             if os.path.exists(os.path.join(shots, p['id'] + '_dash.png')): SHOTS.add(p['id'])
         if os.path.exists(os.path.join(shots, 'hero_dash.png')): SHOTS.add('hero')
-    w('store.js', STORE_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index()); w('sample-reports.html', sample_reports()); shutil.copytree(os.path.join(HERE, 'web', 'real'), os.path.join(out, 'real'), dirs_exist_ok=True); [os.remove(os.path.join(out, 'real', x)) for x in ('pages.json',) if os.path.exists(os.path.join(out, 'real', x))]; shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('learn.html', learn_index()); [w('learn/' + a['slug'] + '.html', learn_article(a)) for a in __import__('learn').ARTICLES]; w('shop.html', shop()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('support.html', support()); w('portal.html', portal())
+    w('store.js', STORE_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index()); w('sample-reports.html', sample_reports()); shutil.copytree(os.path.join(HERE, 'web', 'real'), os.path.join(out, 'real'), dirs_exist_ok=True); [os.remove(os.path.join(out, 'real', x)) for x in ('pages.json',) if os.path.exists(os.path.join(out, 'real', x))]; shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('learn.html', learn_index()); [w('learn/' + a['slug'] + '.html', learn_article(a)) for a in __import__('learn').ARTICLES]; w('shop.html', shop()); w('find.html', find()); w('finder.js', open(os.path.join(HERE, 'web', 'finder.js'), encoding='utf-8').read()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('support.html', support()); w('portal.html', portal())
     for k, _ in LG.PAGES: w(k + '.html', legal_page(k))
     fd = os.path.join(out, 'fonts'); shutil.rmtree(fd, ignore_errors=True); shutil.copytree(os.path.join(HERE, 'web', 'fonts'), fd)
     w(AP['index'], guide_index()); os.makedirs(os.path.join(out, AP['dir']), exist_ok=True)
