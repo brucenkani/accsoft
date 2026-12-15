@@ -207,7 +207,7 @@ PRICES = {'statements': 75, 'payroll': 60, 'manufacturing': 60, 'audit': 50, 'po
 def safe(name): return name.replace('&', 'and').replace(',', '').strip()
 
 # The promotion. 'pct' is the discount on every list price in PRICES; set it to 0 to end the promotion. Nothing else changes.
-PROMO = {'pct': 30, 'name': 'Launch offer'}
+PROMO = {'pct': 90, 'name': 'Launch promotion'}
 FEATURED = ['trading', 'services', 'projects']   # the three on the home page until an admin ticks others (admin area, Products)
 # Build your own system: the discount on the chosen modules grows with how many there are. [at least this many, percent off]
 # The basis of the books a buyer chooses at checkout. 'ifrs' covers full IFRS and IFRS for SMEs; 'usgaap' is built in
@@ -225,9 +225,9 @@ BUNDLE_SAVING = 0.30    # the All-in-One always costs this much less than the to
 
 # Kinds of business. Each system is one kind; a company works in one kind. The operations a kind turns on in a company:
 TYPE_OPS = {'trading': ['trade'], 'production': ['mfg', 'trade'], 'projects': ['svc', 'trade'], 'services': ['svc'], 'npo': ['svc'], 'clinic': ['svc', 'trade'], 'trust': ['svc'], 'hotel': ['svc', 'trade'], 'school': ['svc'], 'practices': ['svc'], 'group': ['svc'], 'erp': ['trade', 'mfg', 'svc']}
-SYSTEM_LIST = 149; ERP_LIST = 199   # the regular price of every system, and of the All-in-One. The promotion (PROMO) takes its percentage off these.
-FIXED_PRICE = {k: (SYSTEM_LIST, SYSTEM_LIST * (100 - PROMO['pct']) // 100) for k in ('trading', 'production', 'projects', 'services', 'clinic', 'trust', 'hotel', 'school', 'npo', 'practices', 'group')}
-FIXED_PRICE['erp'] = (ERP_LIST, ERP_LIST * (100 - PROMO['pct']) // 100)
+SYSTEM_LIST = 149; ERP_LIST = 199; LAUNCH_SYSTEM = 15; LAUNCH_ERP = 20   # the regular price of every system, and of the All-in-One. The promotion (PROMO) takes its percentage off these.
+FIXED_PRICE = {k: (SYSTEM_LIST, LAUNCH_SYSTEM) for k in ('trading', 'production', 'projects', 'services', 'clinic', 'trust', 'hotel', 'school', 'npo', 'practices', 'group')}
+FIXED_PRICE['erp'] = (ERP_LIST, LAUNCH_ERP)
 TYPE_DISCOUNT = 30   # a system's owner adds another kind of business for this much less than that system costs
 
 def build():
