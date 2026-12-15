@@ -205,7 +205,9 @@ BUNDLE_SAVING = 0.30    # the All-in-One always costs this much less than the to
 
 # Kinds of business. Each system is one kind; a company works in one kind. The operations a kind turns on in a company:
 TYPE_OPS = {'trading': ['trade'], 'production': ['mfg', 'trade'], 'projects': ['svc', 'trade'], 'services': ['svc'], 'npo': ['svc'], 'practices': ['svc'], 'group': ['svc'], 'erp': ['trade', 'mfg', 'svc']}
-FIXED_PRICE = {'group': (379, 265)}   # Group Accounting: $265 today, which is 30% off its $379 list
+SYSTEM_LIST = 149; ERP_LIST = 199   # the regular price of every system, and of the All-in-One. The promotion (PROMO) takes its percentage off these.
+FIXED_PRICE = {k: (SYSTEM_LIST, SYSTEM_LIST * (100 - PROMO['pct']) // 100) for k in ('trading', 'production', 'projects', 'services', 'npo', 'practices', 'group')}
+FIXED_PRICE['erp'] = (ERP_LIST, ERP_LIST * (100 - PROMO['pct']) // 100)
 TYPE_DISCOUNT = 30   # a system's owner adds another kind of business for this much less than that system costs
 
 def build():
@@ -229,7 +231,7 @@ def build():
     TOOLS = [p for p in PRODUCTS if not p.get('includes') and p['id'] not in ('erp', 'suite')]
     tools = sum(p['price'] for p in TOOLS); tools_list = sum(p['list'] for p in TOOLS)
     erp = next(p for p in PRODUCTS if p['id'] == 'erp')
-    erp['price'] = min(erp['list'], int(tools * (1 - BUNDLE_SAVING)))   # follows the tools: whatever they cost today, the All-in-One is 30% less
+    if 'erp' not in FIXED_PRICE: erp['price'] = min(erp['list'], int(tools * (1 - BUNDLE_SAVING)))   # follows the tools: whatever they cost today, the All-in-One is 30% less
     assert erp['list'] <= (1 - BUNDLE_SAVING) * tools_list + 0.01 and erp['price'] <= (1 - BUNDLE_SAVING) * tools + 0.01, 'the All-in-One must save 30% on the tools'
     STORE['featured'] = FEATURED; STORE['bases'] = [{'id': b, 'name': n, 'hint': h, 'onSale': b != 'usgaap' or US_GAAP_ON_SALE} for b, n, h in BASES]
     STORE['featured'] = FEATURED; STORE['suite'] = SUITE; STORE['rent'] = RENT
@@ -256,7 +258,7 @@ def build():
         if p['id'] in TYPE_OPS and p['id'] != 'erp': p['ops'] = TYPE_OPS[p['id']]
         if p['id'] == 'erp': p['ops'] = TYPE_OPS['erp']
     STORE['typeDiscount'] = TYPE_DISCOUNT
-    return {'store': STORE, 'common': COMMON, 'products': PRODUCTS, 'types': types, 'owners': owners, 'sold': SOLD_ORDER, 'toolsTotal': tools, 'toolsList': tools_list}
+    return {'store': STORE, 'common': COMMON, 'products': PRODUCTS, 'types': types, 'owners': owners, 'sold': SOLD_ORDER, 'toolsTotal': tools, 'toolsList': erp['list'] if 'erp' in FIXED_PRICE else tools_list}
 
 if __name__ == '__main__':
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'catalog.json')
