@@ -84,6 +84,15 @@ def npo():
     return _wrap(body, 'Open hands holding a heart beside a funds chart with a tick')
 
 
+def clinic():
+    cross = f'<rect x="150" y="62" width="30" height="96" rx="9" fill="{G}"/><rect x="117" y="95" width="96" height="30" rx="9" fill="{G}"/><rect x="156" y="68" width="18" height="84" rx="6" fill="{W}" fill-opacity=".25"/>'
+    pulse = f'<path d="M232 118h26l12-34 18 62 14-42 10 14h22" fill="none" stroke="{Y}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
+    card = (f'<rect x="240" y="40" width="96" height="44" rx="8" fill="{D}"/><rect x="249" y="49" width="30" height="5" rx="2.5" fill="{L}"/><rect x="249" y="60" width="52" height="5" rx="2.5" fill="{L}" opacity=".6"/>'
+            f'<circle cx="320" cy="62" r="10" fill="{Y}"/><path d="M315 62l3.5 3.5 6-7" fill="none" stroke="{D}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>')
+    body = f'<rect x="96" y="46" width="138" height="128" rx="14" fill="{W}"/>{cross}{card}{pulse}<circle cx="70" cy="70" r="9" fill="{Y}"/><circle cx="106" cy="36" r="6" fill="{Y2}" opacity=".8"/>'
+    return _wrap(body, 'A medical cross on a clinic card with a pulse line and a claim tick')
+
+
 def erp():
     cx, cy = 200, 106; pos = [(88, 56), (200, 34), (312, 56), (88, 156), (200, 178), (312, 156)]
     spokes = ''.join(f'<path d="M{cx} {cy}L{x} {y}" stroke="{G}" stroke-width="2.5" stroke-dasharray="2 6" stroke-linecap="round" opacity=".6"/>' for x, y in pos)
@@ -112,7 +121,7 @@ def group():
     return _wrap(body, 'A holding company above three subsidiaries, joined to one consolidated total')
 
 
-ART = {'trading': trading, 'production': production, 'projects': projects, 'services': services, 'npo': npo, 'practices': practices, 'group': group, 'erp': erp}
+ART = {'trading': trading, 'production': production, 'projects': projects, 'services': services, 'npo': npo, 'clinic': clinic, 'practices': practices, 'group': group, 'erp': erp}
 
 
 def art(pid):

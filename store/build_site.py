@@ -121,6 +121,7 @@ def syscard(p, root=''):
              'projects': ['Quote, win and cost every job', 'Materials, suppliers and stock for site and store', 'Invoices, receipts and unbilled work', 'Payroll, tax, statements and management accounts'],
              'services': ['Quotes, invoices and collections', 'Cost and bill projects and engagements', 'Payroll, leave and expense claims', 'Tax, financial statements and management accounts'],
              'npo': ['Donations, grants, memberships and sponsorships', 'Restricted and accumulated funds, programme costs', 'Payroll, expense claims, cashbook and bank', 'Statements with committee report, budgets and notes'],
+             'clinic': ['Patients, appointments and visits billed in one step', 'Claims to medical aids and insurers, tracked to payment', 'Medicine batches, expiry dates and practitioner fee shares', 'Takings, claims ageing, statements and budgets'],
              'practices': ['Clients, engagements, tasks and deadlines', 'Fee quotes, invoices and collections', 'Trial balance to financial statements, with notes', 'Group consolidation, tax workbench and audit files'],
              'group': ['Subsidiaries, associates and joint ventures', 'Eliminations, goodwill and non-controlling interests', 'Consolidated statements with notes', 'Group management accounts, tax and review files'],
              'erp': ['Every system and tool, on one ledger', 'One company file for the whole business', 'Opens files from any single tool', 'Offline, or shared on your own network or domain']}
@@ -209,7 +210,7 @@ def shop():
 <div class="grp-h"><h2>Systems by kind of business</h2><p>Each one is a complete accounting system: sales, purchases, cash, payroll, tax and financial statements, set up for how that business works.</p></div>
 <div class="grid4 sys">{''.join(card(p) for p in sysl + [erp])}</div>
 </div></section>"""
-    return page('Shop | ' + ST['name'], 'The shop page of Accounting Software: a complete accounting system for each kind of business (trading and retail, manufacturing, contractors, services, accounting practices) and the All-in-One ERP, each to own with one payment or rent by the month.', body)
+    return page('Shop | ' + ST['name'], 'The shop page of Accounting Software: a complete accounting system for each kind of business (trading and retail, manufacturing, contractors, services, healthcare and clinics, accounting practices) and the All-in-One ERP, each to own with one payment or rent by the month.', body)
 
 def features():
     erp = next(p for p in PR if p['id'] == 'erp'); low = min(p['price'] for p in PR); save = CAT['toolsList'] - erp['price']

@@ -2215,6 +2215,84 @@
    "sold": true
   },
   {
+   "id": "clinic",
+   "name": "Healthcare & Clinics",
+   "tagline": "The whole system for a clinic, practice or pharmacy.",
+   "blurb": "Patients and appointments, visits that become invoices, claims to medical aids and insurers with what they pay and refuse, practitioners and their fee shares, medicines with expiry, and the payroll, cash, tax and statements behind them, all on one set of books.",
+   "features": [
+    "Patients, appointments and visits, billed in one click",
+    "Claims to medical aids and insurers: sent, paid, refused, moved to the patient",
+    "Practitioner fee shares worked out and raised as a bill",
+    "Medicines by batch, first expired first out, with expiry warnings",
+    "Daily takings, income by practitioner and claims ageing",
+    "Your own words, code lists, fees, taxes and extra fields"
+   ],
+   "audience": "Clinics, doctors, dentists, physiotherapists and pharmacies",
+   "stage": 5,
+   "price": 104,
+   "icon": "person",
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "accent": "#0E7C86",
+   "ops": [
+    "svc",
+    "trade"
+   ],
+   "mode": "",
+   "addonOf": [],
+   "demo": true,
+   "includes": [
+    "invoicing",
+    "purchases",
+    "stock",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "registers",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "status": "available",
+   "list": 149,
+   "appName": "Healthcare and Clinics",
+   "exe": "AS-Clinic.exe",
+   "setup": "Healthcare-and-Clinics-Setup.exe",
+   "version": "1.0.0",
+   "kind": "system",
+   "modules": [
+    "invoicing",
+    "purchases",
+    "stock",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "registers",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "addons": [
+    "invoicing",
+    "purchases",
+    "stock",
+    "cashbook",
+    "payroll",
+    "claims",
+    "assets",
+    "registers",
+    "tax",
+    "statements",
+    "management"
+   ],
+   "sold": true
+  },
+  {
    "id": "npo",
    "name": "Non-profit & NGO Accounting",
    "tagline": "The whole system for a non-profit organisation.",
@@ -2441,6 +2519,7 @@
     "production",
     "projects",
     "services",
+    "clinic",
     "npo",
     "practices",
     "group"
@@ -2478,6 +2557,7 @@
     "trading",
     "projects",
     "services",
+    "clinic",
     "npo",
     "practices",
     "group"
@@ -2515,6 +2595,7 @@
     "trading",
     "production",
     "services",
+    "clinic",
     "npo",
     "practices",
     "group"
@@ -2551,6 +2632,7 @@
     "trading",
     "production",
     "projects",
+    "clinic",
     "npo",
     "practices",
     "group"
@@ -2575,6 +2657,44 @@
    "blurb": ""
   },
   {
+   "id": "type-clinic",
+   "name": "Another kind of business: Healthcare & Clinics",
+   "tagline": "Open Healthcare & Clinics companies in the system you already own.",
+   "kind": "type",
+   "typeOf": "clinic",
+   "ops": [
+    "svc",
+    "trade"
+   ],
+   "addonOf": [
+    "trading",
+    "production",
+    "projects",
+    "services",
+    "npo",
+    "practices",
+    "group"
+   ],
+   "status": "available",
+   "sold": true,
+   "includes": [],
+   "pages": [],
+   "menu": [],
+   "reports": [],
+   "quick": [],
+   "also": [],
+   "list": 104,
+   "price": 72,
+   "accent": "#0E7C86",
+   "icon": "person",
+   "stage": 0,
+   "mode": "",
+   "demo": false,
+   "version": "1.0.0",
+   "setup": "",
+   "blurb": ""
+  },
+  {
    "id": "type-npo",
    "name": "Another kind of business: Non-profit & NGO Accounting",
    "tagline": "Open Non-profit & NGO Accounting companies in the system you already own.",
@@ -2588,6 +2708,7 @@
     "production",
     "projects",
     "services",
+    "clinic",
     "practices",
     "group"
    ],
@@ -2624,6 +2745,7 @@
     "production",
     "projects",
     "services",
+    "clinic",
     "npo",
     "group"
    ],
@@ -2660,6 +2782,7 @@
     "production",
     "projects",
     "services",
+    "clinic",
     "npo",
     "practices"
    ],
@@ -2990,6 +3113,7 @@
   "production",
   "projects",
   "services",
+  "clinic",
   "npo",
   "practices",
   "group",

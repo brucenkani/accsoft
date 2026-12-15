@@ -29,6 +29,7 @@ def edition(p, **extra):
         e['typeOps'] = {t['typeOf']: t['ops'] for t in CAT.get('types', [])}; e['typeOps'].setdefault(p['id'], p.get('ops') or [])
         e['kinds'] = [{'id': t['typeOf'], 'name': t['name'].split(': ', 1)[1], 'ops': t['ops'], 'price': t['price'], 'key': t['id']} for t in CAT.get('types', [])]
         e['own'] = p['id'] if p['id'] != 'erp' else ''
+    if p['id'] == 'clinic': e['sample'] = json.load(open(os.path.join(HERE, 'clinic_sample.json'), encoding='utf-8'))   # its demo company: a family clinic
     if p['id'] == 'npo': e['sample'] = json.load(open(os.path.join(HERE, 'npo_sample.json'), encoding='utf-8'))   # its demo company: a community care organisation
     e.update(extra); return e
 
@@ -66,7 +67,7 @@ def engine(p, **extra):
     for old, new in (("'UIF/NAPSA employee'", "'Social security employee'"), ("'UIF/NAPSA employer'", "'Social security employer'"), ("'NHIMA','SDL/levy'", "'Health fund','Levy'")): app = app.replace(old, new)   # Excel headings
     app = app.replace('hello@bizmanager.co.za', CAT['store']['email']).replace('Virtual Business Managers', CAT['store']['name'])
     app = re.sub(r"(?<![@/.A-Za-z])bizmanager\.co\.za(?![/A-Za-z])", CAT['store']['domain'], app)
-    return pack('window.AFS_EDITION=' + json.dumps(edition(p, **extra), ensure_ascii=False) + ';\n' + app + '\n' + rd('books/edition.js'))
+    return pack('window.AFS_EDITION=' + json.dumps(edition(p, **extra), ensure_ascii=False) + ';\n' + app + '\n' + rd('books/edition.js') + ('\n' + rd('books/clinic.js') if p['id'] == 'clinic' else ''))
 
 def web(out):
     css = rd('books/styles.css'); A = os.path.join(ROOT, 'site_static', 'assets')
