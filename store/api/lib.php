@@ -276,7 +276,8 @@ function promo_norm(string $c): string { return strtoupper(substr(preg_replace('
 function promo_uses(string $code): int { $q = db()->prepare('SELECT COUNT(*) c FROM orders WHERE promo = ?'); $q->execute([$code]); return (int)$q->fetch()['c']; }
 function promo_kinds(): array { return ['fixed' => 'Sell for a fixed price', 'percent' => 'Percent off', 'off' => 'Amount off']; }
 /* $grace: seconds of leeway after the code expires, so a payment started in time is honoured */
-function promo_check(string $code, string $product, int $price, int $grace = 0): array {
+function promo_check(string $code, string $product, int $price, int $grace = 0, int $list = 0): array {
+    $list = max($list, $price);   // percent and amount-off codes are worked out from the regular price, not from the launch price
     $code = promo_norm($code); if ($code === '') return ['ok' => false, 'error' => 'Enter a promotion code.'];
     $q = db()->prepare('SELECT * FROM promos WHERE code = ?'); $q->execute([$code]); $r = $q->fetch();
     if (!$r || !$r['active']) return ['ok' => false, 'error' => 'That promotion code is not valid.'];
@@ -284,9 +285,9 @@ function promo_check(string $code, string $product, int $price, int $grace = 0):
     if ((int)$r['max_uses'] > 0 && promo_uses($code) >= (int)$r['max_uses']) return ['ok' => false, 'error' => 'That promotion code has been used up.'];
     $only = array_values(array_filter(explode(',', (string)$r['products']))); if ($only && !in_array($product, $only, true)) return ['ok' => false, 'error' => 'That promotion code does not apply to this product.'];
     $v = (int)$r['value'];
-    $new = $r['kind'] === 'fixed' ? $v : ($r['kind'] === 'percent' ? (int)floor($price * (100 - $v) / 100) : $price - $v);
+    $new = $r['kind'] === 'fixed' ? $v : ($r['kind'] === 'percent' ? (int)floor($list * (100 - $v) / 100) : $list - $v);
     $new = max(1, $new);
-    if ($new >= $price) return ['ok' => false, 'error' => 'That promotion code gives no discount on this product.'];
+    if ($new >= $price) return ['ok' => false, 'error' => 'The price is already as low as that code would make it.'];
     return ['ok' => true, 'code' => $code, 'price' => $new, 'was' => $price];
 }
 function fulfil(array $t): array {
@@ -306,7 +307,7 @@ function fulfil(array $t): array {
         }
         $rent = (($m['plan'] ?? '') === 'rent'); $promoUsed = '';
         if ($rent) $p = array_merge($p, ['price' => (int)rent_cfg()['price']]);
-        elseif (!$parent && !empty($m['promo'])) { $pr = promo_check((string)$m['promo'], $p['id'], (int)$p['price'], 3600); if (!$pr['ok']) fail(400, $pr['error'] . ' Write to ' . cfg('email') . ' with reference ' . $ref . '.'); $p = array_merge($p, ['price' => $pr['price']]); $promoUsed = $pr['code']; }
+        elseif (!$parent && !empty($m['promo'])) { $pr = promo_check((string)$m['promo'], $p['id'], (int)$p['price'], 3600, (int)($p['list'] ?? 0)); if (!$pr['ok']) fail(400, $pr['error'] . ' Write to ' . cfg('email') . ' with reference ' . $ref . '.'); $p = array_merge($p, ['price' => $pr['price']]); $promoUsed = $pr['code']; }
         $c = charge($p);
         if ((int)$t['amount'] < $c['minor'] || strtoupper((string)$t['currency']) !== $c['currency']) fail(400, 'The amount paid does not match the price of ' . $p['name'] . '. Write to ' . cfg('email') . ' with reference ' . $ref . '.');
         $name = trim(mb_substr((string)($m['licensee'] ?? ''), 0, 120)) ?: (string)($t['customer']['email'] ?? 'Licensee');

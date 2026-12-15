@@ -41,7 +41,7 @@ TX = {  # reference -> what "Paystack" says
  'ref-promo-fake': dict(status='success', amount=USD(10), currency='ZAR', product='trading', licensee='Cheat', promo='NOSUCH'),
  'ref-promo-scope': dict(status='success', amount=USD(10), currency='ZAR', product='invoicing', licensee='Cheat', promo='ONLYTRADING'),
  'ref-promo-suite': dict(status='success', amount=USD(10), currency='ZAR', product='suite', licensee='Suite Promo', modules=','.join(S3), promo='LAUNCH$10'),
- 'ref-promo-pct': dict(status='success', amount=USD(_PR['cashbook']['price'] // 2), currency='ZAR', product='cashbook', licensee='Half Buyer', promo='HALF'),
+ 'ref-promo-pct': dict(status='success', amount=USD(_PR['cashbook']['list'] // 2), currency='ZAR', product='cashbook', licensee='Half Buyer', promo='HALF'),
  'ref-promo-two': dict(status='success', amount=USD(10), currency='ZAR', product='trading', licensee='Second', promo='ONCE'),
  'ref-promo-two2': dict(status='success', amount=USD(10), currency='ZAR', product='trading', licensee='Third', promo='ONCE'),
  'ref-hook1': dict(status='success', amount=CENTS('cashbook'), currency='ZAR', product='cashbook', licensee='Hook Buyer'),
@@ -264,7 +264,7 @@ try:
     import sqlite3 as _s3; _dbp = re.search(r"'db'=>'([^']+)'", open(os.path.join(T, 'cfg.php')).read()).group(1); _cx = _s3.connect(_dbp)
     _now = int(time.time()); _rt = float(json.loads(call('rates.php')[1])['rate'])   # earlier tests may have changed the exchange rate
     for _k, _t in TX.items():
-        if _k.startswith('ref-promo'): _t['amount'] = int(math.ceil((_PR['cashbook']['price'] // 2 if _k == 'ref-promo-pct' else 10) * _rt)) * 100
+        if _k.startswith('ref-promo'): _t['amount'] = int(math.ceil((_PR['cashbook']['list'] // 2 if _k == 'ref-promo-pct' else 10) * _rt)) * 100
     for row in [('LAUNCH$10', 'fixed', 10, '', 0, 0, 1), ('ONLYTRADING', 'fixed', 10, 'trading', 0, 0, 1), ('HALF', 'percent', 50, '', 0, 0, 1), ('OLD', 'fixed', 10, '', 0, _now - 86400 * 3, 1), ('OFF', 'fixed', 10, '', 0, 0, 0), ('ONCE', 'fixed', 10, '', 1, 0, 1)]:
         _cx.execute('INSERT INTO promos (code, kind, value, products, max_uses, expires, active, created) VALUES (?,?,?,?,?,?,?,?)', row + (_now,))
     _cx.commit()
@@ -272,7 +272,9 @@ try:
     r = q(code='launch$10', product='trading'); ok(r.get('ok') and r['price'] == 10 and r['was'] == _PR['trading']['price'] and r['charge'] == math.ceil(10 * _rt), 'LAUNCH$10 sells a product for $10 (typed in lower case) and says what the card is charged')
     ok(q(code='LAUNCH$10', product='suite', modules=S3).get('price') == 10, 'the fixed-price code also prices a Suite at $10')
     ok(q(code='ONLYTRADING', product='invoicing').get('ok') is False and q(code='ONLYTRADING', product='trading').get('ok'), 'a code limited to some products works only for them')
-    ok(q(code='HALF', product='cashbook').get('price') == _PR['cashbook']['price'] // 2, 'a percent code takes that share off')
+    ok(q(code='HALF', product='cashbook').get('price') == _PR['cashbook']['list'] * 50 // 100, 'a percent code takes that share off the regular price')
+    _cx.execute("INSERT INTO promos (code, kind, value, products, max_uses, expires, active, created) VALUES ('TWENTY','percent',20,'',0,0,1,?)", (_now,)); _cx.commit()
+    ok(not q(code='TWENTY', product='trading')['ok'], 'a 20% code is refused while the launch price is already lower than 20% off the regular price')
     ok(not q(code='OLD', product='trading')['ok'] and 'expired' in q(code='OLD', product='trading')['error'], 'an expired code is refused')
     ok(not q(code='OFF', product='trading')['ok'] and not q(code='NOSUCH', product='trading')['ok'], 'a switched-off code and an unknown code are refused')
     ok(not q(code='LAUNCH$10', product='trading', plan='rent')['ok'], 'a code is refused on a rental')
@@ -290,8 +292,8 @@ try:
     st, b = call('order.php?reference=ref-promo-two2'); ok(st == 400, 'a second payment with a used-up code is refused')
     # the admin page: create, list, switch off, delete (owner only)
     st, pg = adm('admin.php?p=promos'); cs1 = re.search(r'name="csrf" value="([a-f0-9]+)"', pg).group(1); ok(st == 200 and 'LAUNCH$10' in pg and 'New code' in pg, 'the admin Promotions page lists the codes')
-    st, pg = adm('admin.php?p=promos', {'csrf': cs1, 'do': 'add', 'code': 'summer 25', 'kind': 'off', 'value': '20', 'max_uses': '', 'expires': '', 'note': 'test'}); ok('SUMMER25' in pg and '$20 off' in pg, 'an admin creates a code: it is tidied up and shown')
-    ok(q(code='summer25', product='trading')['price'] == _PR['trading']['price'] - 20, 'the amount-off code takes that amount off')
+    st, pg = adm('admin.php?p=promos', {'csrf': cs1, 'do': 'add', 'code': 'summer 25', 'kind': 'off', 'value': '60', 'max_uses': '', 'expires': '', 'note': 'test'}); ok('SUMMER25' in pg and '$60 off' in pg, 'an admin creates a code: it is tidied up and shown')
+    ok(q(code='summer25', product='trading')['price'] == _PR['trading']['list'] - 60, 'the amount-off code takes that amount off the regular price')
     st, pg = adm('admin.php?p=promos', {'csrf': cs1, 'do': 'add', 'code': 'x', 'kind': 'fixed', 'value': '10'}); ok(st == 400, 'a too-short code is refused')
     st, pg = adm('admin.php?p=promos', {'csrf': cs1, 'do': 'add', 'code': 'BADPCT', 'kind': 'percent', 'value': '100'}); ok(st == 400, 'a percentage of 100 is refused')
     st, pg = adm('admin.php?p=promos', {'csrf': cs1, 'do': 'toggle', 'code': 'SUMMER25'}); ok(not q(code='SUMMER25', product='trading')['ok'], 'switching a code off stops it working')
