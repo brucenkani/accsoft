@@ -52,10 +52,10 @@ def page(title, desc, body, root='', script='', here=''):
 {FONTS}<link rel="stylesheet" href="{root}style.css"></head>
 <body><div class="sheet">
 {PBAR}<header class="top"><div class="wrap"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a>
-<nav aria-label="Main">{nav('shop', 'shop.html', 'Shop')}<a class="fm-nav" href="{root}find.html"{' aria-current="page"' if here == 'find' else ''}>Which system?</a>{nav('features', 'features.html', 'Features')}{nav('learn', 'learn.html', 'Blog')}{nav('applied', 'applied.html', '<span class="lg">Applied </span>IFRS &amp; US GAAP')}<a class="btn sm" href="{root}portal.html"{' aria-current="page"' if here == 'portal' else ''}>Portal</a></nav></div></header>
+<nav aria-label="Main">{nav('shop', 'shop.html', 'Shop')}<a class="fm-nav" href="{root}find.html"{' aria-current="page"' if here == 'find' else ''}>Which system?</a>{nav('features', 'features.html', 'Features')}{nav('learn', 'learn.html', 'Blog')}{nav('applied', 'applied.html', 'IFRS &amp; US GAAP')}<a class="btn sm" href="{root}portal.html"{' aria-current="page"' if here == 'portal' else ''}>Portal</a></nav></div></header>
 {body}
 <footer><div class="wrap"><div class="f-brand"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a><p>Offline accounting software to own for good or rent by the month. Your data stays on your own computer.</p></div>
-<div><b>Store</b><a href="{root}shop.html">Shop all products</a><a href="{root}find.html">Find my system</a><a href="{root}product/erp.html">All-in-One ERP</a><a href="{root}features.html">Features</a><a href="{root}applied.html">Applied IFRS &amp; US GAAP</a><a href="{root}learn.html">Blog</a></div>
+<div><b>Store</b><a href="{root}shop.html">Shop all products</a><a href="{root}find.html">Find my system</a><a href="{root}product/erp.html">All-in-One ERP</a><a href="{root}features.html">Features</a><a href="{root}applied.html">IFRS &amp; US GAAP</a><a href="{root}learn.html">Blog</a></div>
 <div><b>Buying</b><a href="{root}features.html#how">How buying works</a><a href="{root}features.html#faq">Questions</a><a href="{root}portal.html">Portal</a><a href="{root}support.html">Support</a><a href="{root}refunds.html">Refund policy</a></div>
 <div><b>Contact</b><a href="mailto:{e(ST['email'])}">{e(ST['email'])}</a><span>A store of {e(ST['owner'])}</span></div></div>
 <div class="wrap f-low"><span>Prices are in US dollars: pay once to own, or rent by the month. Payments are handled by Paystack.</span><span class="f-legal"><a href="{root}terms.html">Terms of use</a><a href="{root}licence.html">Licence terms</a><a href="{root}privacy.html">Privacy policy</a><a href="{root}cookies.html">Cookie policy</a></span></div></footer>
@@ -439,7 +439,7 @@ import re
 import legal as LG
 from hard import HARD
 GAAP = {t['slug']: t for t in UG.TOPICS}
-AP = dict(name='Applied IFRS & US GAAP', dir='applied', index='applied.html')
+AP = dict(name='IFRS & US GAAP', dir='applied', index='applied.html')
 num = lambda n: format(int(n), ',')
 APPLIED_NOTE = 'General guidance based on IFRS Accounting Standards as issued at December 2026, the IFRS for SMEs Accounting Standard in its third edition (periods from 1 January 2027, earlier application permitted) and the FASB Accounting Standards Codification as amended to December 2026. It is not professional advice: check the standards and your own facts. US private companies may have alternatives and later effective dates not covered here. IFRS and IFRS for SMEs are trade marks of the IFRS Foundation. ' + ST['name'] + ' is not connected with the IFRS Foundation or the FASB.'
 
@@ -772,7 +772,7 @@ def jsonld(n, url, title=''):
         crumbs = [('Home', ST['url'] + '/')]
         if n.startswith('product/'): crumbs += [('Shop', ST['url'] + '/shop.html')]
         if n.startswith('learn/'): crumbs += [('Blog', ST['url'] + '/learn.html')]
-        if n.startswith(AP['dir'] + '/'): crumbs += [('Applied IFRS & US GAAP', ST['url'] + '/' + AP['index'])]
+        if n.startswith(AP['dir'] + '/'): crumbs += [('IFRS & US GAAP', ST['url'] + '/' + AP['index'])]
         crumbs.append((title, url))
         out.append({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': nm, 'item': u} for i, (nm, u) in enumerate(crumbs)]})
     if n.startswith(AP['dir'] + '/'):
