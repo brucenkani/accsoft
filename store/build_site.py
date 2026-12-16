@@ -42,6 +42,21 @@ HAS_DESIGNER = False
 DESIGN = set()  # products with a designer screenshot (filled in main)
 icon = lambda k: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC.get(k, IC['doc']) + '</svg>'
 
+# Light / dark switch. The choice is remembered in the browser; until the visitor picks one, the site follows the device.
+THEME_INIT = ("<script>(function(){var t;try{t=localStorage.getItem('accsoft-theme')}catch(e){}"
+              "if(t!=='light'&&t!=='dark'){t=window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'}"
+              "document.documentElement.setAttribute('data-theme',t)})()</script>")
+THEME_BTN = ('<button type="button" class="theme-t" aria-label="Switch to dark mode" title="Switch to dark mode">'
+             '<svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/>'
+             '<path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>'
+             '<svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2z"/></svg></button>')
+THEME_JS = ("<script>(function(){var r=document.documentElement,b=document.querySelector('.theme-t');if(!b)return;"
+            "function set(t,save){r.setAttribute('data-theme',t);if(save){try{localStorage.setItem('accsoft-theme',t)}catch(e){}}"
+            "var d=t==='dark',l=d?'Switch to light mode':'Switch to dark mode';b.setAttribute('aria-label',l);b.setAttribute('title',l)}"
+            "set(r.getAttribute('data-theme')||'light',false);"
+            "b.addEventListener('click',function(){set(r.getAttribute('data-theme')==='dark'?'light':'dark',true)});"
+            "try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',function(e){var s;try{s=localStorage.getItem('accsoft-theme')}catch(x){}if(s!=='light'&&s!=='dark')set(e.matches?'dark':'light',false)})}catch(e){}})()</script>")
+
 def page(title, desc, body, root='', script='', here=''):
     PBAR = f'<a class="pbar" data-pr="promo" href="{root}shop.html"{"" if PROMO else " hidden"}><b>{e((PROMO or {"name": "Offer"})["name"])}</b> {(PROMO or {"pct": 0})["pct"]}% off every product.<span class="cd" data-cd hidden></span></a>'
     nav = lambda k, href, label: f'<a href="{root}{href}"{" aria-current=\"page\"" if here == k else ""}>{label}</a>'
@@ -49,17 +64,17 @@ def page(title, desc, body, root='', script='', here=''):
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
-{FONTS}<link rel="stylesheet" href="{root}style.css"></head>
+{THEME_INIT}{FONTS}<link rel="stylesheet" href="{root}style.css"></head>
 <body><div class="sheet">
 {PBAR}<header class="top"><div class="wrap"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a>
-<nav aria-label="Main">{nav('shop', 'shop.html', 'Shop')}<a class="fm-nav" href="{root}find.html"{' aria-current="page"' if here == 'find' else ''}>Which system?</a>{nav('features', 'features.html', 'Features')}{nav('learn', 'learn.html', 'Learn')}{nav('applied', 'applied.html', 'IFRS &amp; US GAAP')}<a class="btn sm" href="{root}portal.html"{' aria-current="page"' if here == 'portal' else ''}>Portal</a></nav></div></header>
+<nav aria-label="Main">{nav('shop', 'shop.html', 'Shop')}<a class="fm-nav" href="{root}find.html"{' aria-current="page"' if here == 'find' else ''}>Which system?</a>{nav('features', 'features.html', 'Features')}{nav('learn', 'learn.html', 'Learn')}{nav('applied', 'applied.html', 'IFRS &amp; US GAAP')}<a class="btn sm" href="{root}portal.html"{' aria-current="page"' if here == 'portal' else ''}>Portal</a>{THEME_BTN}</nav></div></header>
 {body}
 <footer><div class="wrap"><div class="f-brand"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a><p>Offline accounting software to own for good or rent by the month. Your data stays on your own computer.</p></div>
 <div><b>Store</b><a href="{root}shop.html">Shop all products</a><a href="{root}find.html">Find my system</a><a href="{root}product/erp.html">All-in-One ERP</a><a href="{root}features.html">Features</a><a href="{root}applied.html">IFRS &amp; US GAAP</a><a href="{root}learn.html">Learn</a></div>
 <div><b>Buying</b><a href="{root}features.html#how">How buying works</a><a href="{root}features.html#faq">Questions</a><a href="{root}portal.html">Portal</a><a href="{root}support.html">Support</a><a href="{root}refunds.html">Refund policy</a></div>
 <div><b>Contact</b><a href="mailto:{e(ST['email'])}">{e(ST['email'])}</a><span>A store of {e(ST['owner'])}</span></div></div>
 <div class="wrap f-low"><span>Prices are in US dollars: pay once to own, or rent by the month. Payments are handled by Paystack.</span><span class="f-legal"><a href="{root}terms.html">Terms of use</a><a href="{root}licence.html">Licence terms</a><a href="{root}privacy.html">Privacy policy</a><a href="{root}cookies.html">Cookie policy</a></span></div></footer>
-</div><script src="{root}config.js"></script><script src="{root}prices.js"></script>{script}</body></html>
+</div><script src="{root}config.js"></script><script src="{root}prices.js"></script>{THEME_JS}{script}</body></html>
 """
 
 def _join(L): return L[0] if len(L) == 1 else ', '.join(L[:-1]) + ' or ' + L[-1]

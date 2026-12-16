@@ -6,9 +6,9 @@
 /* Accounting Software. Design plan: a columnar ledger pad. Paper white, ledger-green tint, ink green, ruled-line blue,
    and the red margin rule used once per view. Display: Bricolage Grotesque. Text: Instrument Sans. Receipt: DM Mono.
    Left aligned throughout; the catalogue is a ruled price list, not a grid of cards. */
-:root{--paper:#FBFCFA;--tint:#E6F1E8;--tint2:#D3E6D7;--ink:#12211C;--green:#0F3D33;--blue:#2456A6;--red:#C2382E;--rule:#C9DCCD;--mute:#51655E;--card:#fff;
+:root{color-scheme:light;--paper:#FBFCFA;--tint:#E6F1E8;--tint2:#D3E6D7;--ink:#12211C;--green:#0F3D33;--blue:#2456A6;--red:#C2382E;--rule:#C9DCCD;--mute:#51655E;--card:#fff;
   --disp:"Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;--text:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"DM Mono",ui-monospace,Menlo,monospace}
-@media (prefers-color-scheme:dark){:root{--paper:#0E1714;--tint:#15251F;--tint2:#1D332B;--ink:#E7F0EA;--green:#9AD6B5;--blue:#8FB6F2;--red:#F0766B;--rule:#274237;--mute:#9DB3A9;--card:#13201B}}
+:root[data-theme=dark]{--paper:#0E1714;--tint:#15251F;--tint2:#1D332B;--ink:#E7F0EA;--green:#9AD6B5;--blue:#8FB6F2;--red:#F0766B;--rule:#274237;--mute:#9DB3A9;--card:#13201B}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.55 var(--text);-webkit-font-smoothing:antialiased}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
@@ -53,7 +53,7 @@ a.row:hover{background:var(--tint)}
 .erp{margin-top:34px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;background:var(--green);color:var(--paper);padding:30px 32px;border-radius:14px}
 .erp h3{font-size:1.7rem;color:inherit}.erp p{margin:8px 0 0;opacity:.9}.erp .price{font:500 1.5rem var(--mono)}
 .erp .btn{background:var(--paper);color:var(--green);border-color:var(--paper)}
-@media (prefers-color-scheme:dark){.erp{background:var(--tint2);color:var(--ink)}.erp .btn{background:var(--green);color:var(--paper);border-color:var(--green)}}
+:root[data-theme=dark] .erp{background:var(--tint2);color:var(--ink)}:root[data-theme=dark] .erp .btn{background:var(--green);color:var(--paper);border-color:var(--green)}
 /* three ways to run */
 .ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--rule);border-radius:14px;overflow:hidden;background:var(--card)}
 .ways>div{padding:28px 26px}.ways>div+div{border-left:1px solid var(--rule)}.ways svg{width:34px;height:34px;color:var(--green);margin-bottom:14px}.ways p{font-size:.98rem;margin:8px 0 0;color:var(--mute)}
@@ -126,7 +126,7 @@ footer{padding:44px 0 60px;color:var(--mute);font-size:.92rem}footer .wrap{displ
 @media(max-width:600px){.grid4,.grid3{grid-template-columns:1fr}.top .wrap{gap:12px}.top nav{gap:18px}}
 
 .works{font-size:.82rem!important;font-weight:600;color:var(--acc)!important;margin:-2px 0 0!important}
-@media (prefers-color-scheme:dark){.works{color:var(--green)!important}}
+:root[data-theme=dark] .works{color:var(--green)!important}
 
 /* ---- hero: a deep green band. Left, the offer; right, the tool running offline on Windows with the phone app beside it ---- */
 .hero{background:#0F3D33;color:#F2F7F3;padding:72px 0 64px;border-bottom:0;overflow:hidden}
@@ -400,7 +400,7 @@ ul.plain{list-style:none;padding:0;margin:0;border:0;font-size:.94rem}.buy ul.pl
 .pc.sc.live:hover .wshot{transform:translateY(-4px)}
 .pc.sc .wshot img,.pc.sc.live:hover .wshot img{position:static;left:auto;top:auto;width:100%;height:100%;border-radius:0;box-shadow:none;transform:none}
 
-@media (prefers-color-scheme:dark){.pc.sc .for,.pc.sc .rentl b,.pc.sc .rentl a{color:color-mix(in srgb,var(--acc) 45%,#fff)}}
+:root[data-theme=dark] .pc.sc .for,:root[data-theme=dark] .pc.sc .rentl b,:root[data-theme=dark] .pc.sc .rentl a{color:color-mix(in srgb,var(--acc) 45%,#fff)}
 /* the system cards share one calm colour: the site's own green, with a plain soft background */
 .pc.sc{--acc:#1B7A62!important}
 .pc.sc .cover,.pc.sc[data-id="erp"] .cover{background:var(--tint2)}
@@ -412,7 +412,7 @@ ul.plain{list-style:none;padding:0;margin:0;border:0;font-size:.94rem}.buy ul.pl
 .sc-feat li{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;font-size:.95rem;line-height:1.4}
 .sc-feat svg{width:20px;height:20px;padding:3px;border-radius:50%;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc);margin-top:1px}
 .pc.sc .pc-f{margin-top:auto}
-@media (prefers-color-scheme:dark){.sc-feat svg{color:color-mix(in srgb,var(--acc) 45%,#fff)}}
+:root[data-theme=dark] .sc-feat svg{color:color-mix(in srgb,var(--acc) 45%,#fff)}
 
 /* system cards: a clean drawing of the business on top; the whole card opens the product */
 .pc.sc{position:relative}
@@ -441,7 +441,7 @@ ul.plain{list-style:none;padding:0;margin:0;border:0;font-size:.94rem}.buy ul.pl
 .pc.sc .pc-o small{color:var(--mute);font-size:.78rem;margin-bottom:8px}
 .pc.sc .pc-o .btn{margin-top:auto;width:100%;text-align:center;justify-content:center}
 .pc.sc .pc-r{border-color:var(--acc)}.pc.sc .pc-r b{color:var(--acc)}
-@media (prefers-color-scheme:dark){.pc.sc .pc-r b{color:color-mix(in srgb,var(--acc) 45%,#fff)}}
+:root[data-theme=dark] .pc.sc .pc-r b{color:color-mix(in srgb,var(--acc) 45%,#fff)}
 .pc.sc .rentl{justify-content:center;margin-top:12px}.pc.sc .rentl a{margin-left:0}
 
 [data-pr][hidden]{display:none!important}
@@ -506,14 +506,14 @@ ul.plain{list-style:none;padding:0;margin:0;border:0;font-size:.94rem}.buy ul.pl
 .real{margin:0;background:#fff;border-radius:10px;box-shadow:0 20px 40px -26px rgba(0,0,0,.5),0 0 0 1px rgba(15,61,51,.14);overflow:hidden}
 .real a{display:block;max-height:560px;overflow:hidden;position:relative}.real img{display:block;width:100%;height:auto}
 .real a:after{content:"";position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(transparent,#fff)}
-.real figcaption{padding:12px 16px;font-weight:700;border-top:1px solid #E4ECE6}
+.real figcaption{padding:12px 16px;font-weight:700;border-top:1px solid #E4ECE6;color:#12211C}
 .real:target{outline:3px solid #F2B84B;outline-offset:4px}
 @media print{.reals{display:block}.real{box-shadow:none;border:1px solid #ccc;margin:0 0 18px;page-break-after:always}.real a{max-height:none}.real a:after{display:none}}
 .fhero .acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}.fhero .acts .btn{background:#F2F7F3;color:#0F3D33;border:1px solid #F2F7F3;padding:12px 20px;border-radius:10px;font-weight:700;text-decoration:none}.fhero .acts .btn.ghost{background:transparent;color:#F2F7F3;border-color:rgba(255,255,255,.5)}
 
 .prose{max-width:70ch}.prose h2{font-size:1.55rem;margin:38px 0 10px}.prose p,.prose li{font-size:1.06rem;line-height:1.7}.prose ul,.prose ol{padding-left:1.3em;margin:10px 0}.prose li{margin:6px 0}.prose a{color:var(--g,#1B7A62);text-decoration:underline}
 .prose h3{font-size:1.15rem;margin:22px 0 4px}
-.prose-cta{margin:40px 0 10px;padding:22px 24px;background:#F1F7F3;border:1px solid #DCE8E0;border-radius:12px}.prose-cta p{margin:6px 0}.prose-cta .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.prose-cta .btn,.prose-cta .btn.ghost{text-decoration:none}
+.prose-cta{margin:40px 0 10px;padding:22px 24px;background:var(--tint);color:var(--ink);border:1px solid var(--rule);border-radius:12px}.prose-cta p{margin:6px 0}.prose-cta .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.prose-cta .btn,.prose-cta .btn.ghost{text-decoration:none}
 /* hero: give the real reports more room */
 @media(min-width:901px){.hero .wrap{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:40px}.hero .rp{max-width:none}.hero .rp-stack{aspect-ratio:1/1.02}.hero .rp-page{inset:0 9% 0 0}}
 /* hero: both sides the same height, platform strip at the bottom of the left side */
@@ -562,9 +562,9 @@ ul.plain{list-style:none;padding:0;margin:0;border:0;font-size:.94rem}.buy ul.pl
 .fm-pick,.fm-note{margin:5px 0 0;font-size:.97rem;line-height:1.45}.fm-note{color:var(--mute)}
 .fm-fit{font:600 .74rem var(--text);font-style:normal;padding:3px 9px;border-radius:99px;border:1.5px solid currentColor;white-space:nowrap}
 .fm-fit.fm-full{color:#0F6B4F}.fm-fit.fm-good{color:#2456A6}.fm-fit.fm-partial{color:#8A5A00}
-@media (prefers-color-scheme:dark){.fm-fit.fm-full{color:#8FD9B6}.fm-fit.fm-good{color:#9DBDF2}.fm-fit.fm-partial{color:#E8BE6A}}
+:root[data-theme=dark] .fm-fit.fm-full{color:#8FD9B6}:root[data-theme=dark] .fm-fit.fm-good{color:#9DBDF2}:root[data-theme=dark] .fm-fit.fm-partial{color:#E8BE6A}
 .fm-why{margin:0 0 2px;font:600 .8rem var(--text);color:var(--green);text-transform:none}
-@media (prefers-color-scheme:dark){.fm-why{color:var(--green)}}
+:root[data-theme=dark] .fm-why{color:var(--green)}
 .fm-acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
 .fm-cards{margin-top:6px}
 .fm-pick fieldset{border:0;margin:0 0 26px;padding:0;min-width:0}.fm-pick legend{font:600 1.15rem var(--disp);margin-bottom:14px;padding:0}
@@ -587,3 +587,21 @@ ul.plain{list-style:none;padding:0;margin:0;border:0;font-size:.94rem}.buy ul.pl
 @media(max-width:700px){.top nav a.fm-nav{display:none}}
 
 .short{max-width:70ch;margin:12px 0 0;padding:12px 16px;background:rgba(255,255,255,.08);border-left:3px solid #7FD1A5;border-radius:6px;font-size:1.02rem;line-height:1.6}.short b{margin-right:4px}
+
+/* ---- light / dark switch ---- */
+:root[data-theme=dark]{color-scheme:dark}
+.theme-t{flex:none;width:38px;height:38px;display:inline-grid;place-items:center;padding:0;border-radius:50%;border:1.5px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer}
+.theme-t:hover{border-color:var(--green);color:var(--green)}
+.theme-t svg{width:20px;height:20px}
+.theme-t .i-moon{display:none}
+:root[data-theme=light] .theme-t .i-sun{display:none}:root[data-theme=light] .theme-t .i-moon{display:block}
+@media(max-width:600px){.theme-t{width:34px;height:34px}.theme-t svg{width:18px;height:18px}}
+
+/* readable in both themes */
+:root[data-theme=dark] .prose a{color:var(--green)}
+section.blk.dark .btn{background:#F2F7F3;color:#0F3D33;border-color:#F2F7F3}
+section.blk.dark .btn.ghost{background:transparent;color:#F2F7F3;border-color:rgba(242,247,243,.45)}
+.hero .notsure{color:#D5E6DB}.hero .notsure a{color:#fff}
+@media(max-width:600px){.top nav a[href$="applied.html"]{display:none}.top nav{gap:10px}}
+@media(max-width:345px){.top nav a[href$="features.html"]{display:none}}
+@media(max-width:860px){.top nav a[href$="applied.html"]{display:none}}
