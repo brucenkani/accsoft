@@ -76,3 +76,8 @@ ARTICLES = [
    ('See it in a working example', '<p>The Non-profit &amp; NGO Accounting system opens with a sample organisation that has three grants, restricted funds, a fund transfer and a full set of statements. Open the live demo, which costs nothing, or read the <a href="../sample-reports.html">real report packs</a> to see the statement of changes in funds.</p>')],
   'links': [('Non-profit & NGO Accounting', '../product/npo.html'), ('See real reports', '../sample-reports.html'), ('Live demo', '../demo/npo/')]},
 ]
+
+
+from learn_more import NEW as _NEW, OLD_FAQ as _OLD_FAQ
+ARTICLES += _NEW
+for _a in ARTICLES: _a.setdefault('faq', _OLD_FAQ.get(_a['slug'], []))

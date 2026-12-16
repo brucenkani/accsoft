@@ -730,15 +730,16 @@ def learn_article(a):
     links = ''.join(f'<a class="btn ghost" href="{h}">{e(l)}</a>' for l, h in a['links'])
     exs = ''.join(f'<li><a href="{h}">{e(l)}</a></li>' for l, h in a.get('examples', []))
     exs = f'<h2>Worked examples</h2><p>Each of these starts from a real business situation and ends in journal entries under IFRS, IFRS for SMEs and US GAAP.</p><ul>{exs}</ul>' if exs else ''
+    faq = ('<h2>Questions people ask</h2>' + ''.join(f'<h3>{e(q)}</h3><p>{e(an)}</p>' for q, an in a.get('faq', []))) if a.get('faq') else ''
     others = ''.join(f'<li><a href="{x["slug"]}.html">{e(x["h1"])}</a></li>' for x in learn.ARTICLES if x['slug'] != a['slug'])
     body = f"""<section class="fhero"><div class="wrap"><p class="crumb"><a href="../index.html">Home</a> / <a href="../learn.html">Learn</a></p><h1>{e(a['h1'])}</h1><p class="lead">{e(a['lead'])}</p></div></section>
-<section class="blk"><div class="wrap"><article class="prose">{parts}{exs}<div class="prose-cta"><b>Try it yourself</b><p>Every system opens as a live demo with a sample company, before you pay anything.</p><p class="acts">{links}</p></div><h2>More guides</h2><ul>{others}</ul></article></div></section>"""
+<section class="blk"><div class="wrap"><article class="prose">{parts}{exs}<div class="prose-cta"><b>Try it yourself</b><p>Every system opens as a live demo with a sample company, before you pay anything.</p><p class="acts">{links}</p></div>{faq}<h2>More guides</h2><ul>{others}</ul></article></div></section>"""
     return page(a['title'], a['desc'], body, root='../')
 
 def learn_index():
     import learn
     cards = ''.join(f'<a class="ifc" href="learn/{a["slug"]}.html"><b>{e(a["h1"])}</b><span>{e(a["desc"])}</span></a>' for a in learn.ARTICLES)
-    body = f"""<section class="fhero"><div class="wrap"><h1>Learn</h1><p class="lead">Plain answers on IFRS 18, IFRS and US GAAP, management accounts, and choosing accounting software.</p></div></section>
+    body = f"""<section class="fhero"><div class="wrap"><h1>Learn</h1><p class="lead">Plain answers on IFRS 18, IFRS and US GAAP, management accounts, and choosing accounting software for your kind of business.</p></div></section>
 <section class="blk"><div class="wrap"><div class="ifg">{cards}</div><p class="sub" style="margin-top:26px">Looking for worked examples and journal entries? See the <a href="{AP['index']}">Applied IFRS and US GAAP guides</a>.</p></div></section>"""
     return page('Learn: IFRS, US GAAP and accounting software guides', 'Plain guides on IFRS 18, IFRS versus US GAAP, management accounts packs, and choosing between offline and online accounting software.', body)
 
@@ -783,6 +784,7 @@ def jsonld(n, url, title=''):
     if n.startswith('learn/'):
         import learn
         a = next((x for x in learn.ARTICLES if x['slug'] == n[6:-5]), None)
+        if a and a.get('faq'): out.append({'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': an}} for q, an in a['faq']]})
         if a: out.append({'@context': 'https://schema.org', '@type': 'Article', 'headline': a['h1'], 'description': a['desc'], 'dateModified': __import__('datetime').date.today().isoformat(), 'mainEntityOfPage': url, 'author': {'@id': ST['url'] + '/#org'}, 'publisher': {'@id': ST['url'] + '/#org'}, 'image': ST['url'] + '/og.png'})
     if n.startswith('product/'):
         pid = n[8:-5]; p = next((x for x in ALL if x['id'] == pid), None)
