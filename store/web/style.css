@@ -585,3 +585,5 @@ ul.plain{list-style:none;padding:0;margin:0;border:0;font-size:.94rem}.buy ul.pl
 @media(max-width:600px){.fm-form{flex-direction:column}.fm-form .btn{padding:14px 20px}.fm-opts{grid-template-columns:1fr}.fm-res>.wrap{padding-top:40px;padding-bottom:40px}}
 .fm-pick .small{margin:12px 0 0;color:var(--mute);font-size:.9rem}.top nav a.fm-nav{white-space:nowrap}
 @media(max-width:700px){.top nav a.fm-nav{display:none}}
+
+.short{max-width:70ch;margin:12px 0 0;padding:12px 16px;background:rgba(255,255,255,.08);border-left:3px solid #7FD1A5;border-radius:6px;font-size:1.02rem;line-height:1.6}.short b{margin-right:4px}

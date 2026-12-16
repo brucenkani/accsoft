@@ -438,6 +438,10 @@ import usgaap as UG
 import re
 import legal as LG
 from hard import HARD
+import hard_q; hard_q.apply(HARD)
+
+def in_short(t):
+    s = re.split(r'(?<=[.])\s+', t['effect'].strip()); return ' '.join(s[:2])
 GAAP = {t['slug']: t for t in UG.TOPICS}
 AP = dict(name='IFRS & US GAAP', dir='applied', index='applied.html')
 num = lambda n: format(int(n), ',')
@@ -472,7 +476,7 @@ def guide_topic(t):
     hard = ''.join(f'<details class="hd"{" open" if n == 0 else ""}><summary><h3>{e(p["h"])}</h3></summary><div class="hd-b"><p><b>The difficulty</b>{e(p["why"])}</p><p><b>Working it</b>{e(p["how"])}</p>'
                    + (f'<dl>{fwl(p)}</dl>' if fwl(p) else '') + '</div></details>' for n, p in enumerate(hp))
     body = f"""
-<section class="fhero"><div class="wrap"><div class="crumb"><a href="../{AP['index']}">{e(AP['name'])}</a> / {e(grp)}</div><h1>{e(t['title'])}</h1><p class="lead">{e(t['ask'])}</p><p class="hd-j"><a href="#hard">Skip to the {len(hp)} difficult points</a></p></div></section>
+<section class="fhero"><div class="wrap"><div class="crumb"><a href="../{AP['index']}">{e(AP['name'])}</a> / {e(grp)}</div><h1>{e(t['title'])}</h1><p class="lead">{e(t['ask'])}</p><p class="short"><b>In short.</b> {e(in_short(t))}</p><p class="hd-j"><a href="#hard">Skip to the {len(hp)} difficult points</a></p></div></section>
 <section class="blk"><div class="wrap it"><div class="it-m">
 <h2>The situation</h2><p>{e(t['situation'])}</p>{f'<p class="fw"><b>For the US GAAP answer</b> {e(extra)}</p>' if extra else ''}
 <h2>Side by side</h2>{sbs(F3, UG.THREE[t['slug']])}
@@ -490,6 +494,12 @@ def guide_topic(t):
     script = '<script>' + IFRS_JS + '</script>' if calc else ''
     return page(_clip(t['short'] + ' under IFRS and US GAAP: worked example', 62), _clip(t['ask'] + ' Worked numbers and journal entries under IFRS, IFRS for SMEs and US GAAP.', 165), body, root='../', script=script, here='applied')
 
+GUIDE_FAQ = [
+ ('What are the Applied IFRS and US GAAP guides?', 'A free set of 31 working guides. Each starts with something that happened in a business, ends with the journal entries to post, and then covers the difficult points where the standard is hard to apply.'),
+ ('Which accounting frameworks do the guides cover?', 'Full IFRS, IFRS for SMEs and US GAAP, side by side on every guide, so you can see where the three give the same answer and where they differ.'),
+ ('Are the guides free?', 'Yes. They are free, and there is nothing to sign up for.'),
+ ('Can I post these journal entries in accounting software?', 'Yes. Each guide shows which tool posts the entries. The systems build IFRS or US GAAP statements from one ledger, and every system opens as a live demo with a sample company.'),
+ ('Do the guides replace the standards or professional advice?', 'No. They are working guides. Many answers depend on the facts of a contract, so check the standard itself, and your auditor or adviser, before relying on a treatment.')]
 def guide_index():
     short = lambda r: 'IAS 16' if r.startswith('IAS 16,') else ' '.join(r.replace(';', ' ').split(' ')[:2])
     groups = ''.join(f'<section class="grp"><div class="grp-h"><h2>{e(l)}</h2></div><div class="ifg">' + ''.join(
@@ -500,7 +510,7 @@ def guide_index():
 <ul class="trust"><li>Free, nothing to sign up for</li><li>Three frameworks on one page</li><li>{sum(len(v) for v in HARD.values())} difficult points worked through</li></ul></div></section>
 <section class="blk shelf"><div class="wrap">
 <div class="how4"><div><b>The situation</b>What happened, in business words.</div><div><b>Side by side</b>The answer under full IFRS, IFRS for SMEs and US GAAP.</div><div><b>The numbers and journals</b>Worked through, first day and after.</div><div><b>Where it gets difficult</b>The judgements, exceptions and traps, and how to work each one.</div></div>
-{groups}<p class="basis" style="margin-top:44px">{e(APPLIED_NOTE)}</p></div></section>"""
+{groups}<h2 style="margin-top:44px">Questions people ask</h2>{''.join(f'<h3>{e(q)}</h3><p>{e(an)}</p>' for q, an in GUIDE_FAQ)}<p class="basis" style="margin-top:44px">{e(APPLIED_NOTE)}</p></div></section>"""
     return page('Applied IFRS and US GAAP: worked examples and journal entries', 'Free guides for 31 business situations, from leases to group accounts, with numbers and journal entries under IFRS, IFRS for SMEs and US GAAP.', body, here='applied')
 
 IFRS_JS = r"""(function(){
@@ -775,12 +785,13 @@ def jsonld(n, url, title=''):
         if n.startswith(AP['dir'] + '/'): crumbs += [('IFRS & US GAAP', ST['url'] + '/' + AP['index'])]
         crumbs.append((title, url))
         out.append({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': nm, 'item': u} for i, (nm, u) in enumerate(crumbs)]})
+    if n == AP['index']: out.append({'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': an}} for q, an in GUIDE_FAQ]})
     if n.startswith(AP['dir'] + '/'):
         t = next((x for x in IF.TOPICS if x['slug'] == n.split('/')[1][:-5]), None)
         if t:
             out.append({'@context': 'https://schema.org', '@type': 'Article', 'headline': t['title'], 'description': t['ask'], 'about': t['short'], 'dateModified': __import__('datetime').date.today().isoformat(), 'mainEntityOfPage': url, 'author': {'@id': ST['url'] + '/#org'}, 'publisher': {'@id': ST['url'] + '/#org'}, 'image': ST['url'] + '/og.png'})
             hp = HARD.get(t['slug']) or []
-            if hp: out.append({'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': p['h'], 'acceptedAnswer': {'@type': 'Answer', 'text': p['why'] + ' ' + p['how']}} for p in hp]})
+            if hp: out.append({'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': t['ask'], 'acceptedAnswer': {'@type': 'Answer', 'text': in_short(t)}}] + [{'@type': 'Question', 'name': p['h'], 'acceptedAnswer': {'@type': 'Answer', 'text': p['why'] + ' ' + p['how']}} for p in hp]})
     if n.startswith('learn/'):
         import learn
         a = next((x for x in learn.ARTICLES if x['slug'] == n[6:-5]), None)
