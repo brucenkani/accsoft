@@ -823,13 +823,21 @@ def jsonld(n, url, title=''):
             if sl and sl.get('faq'): out.append({'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in sl['faq']]})
     return out
 
+def clean_links(s):
+    """Clean addresses: every link to one of our own pages drops the .html (shop.html becomes shop, index.html becomes the folder)."""
+    def f(m):
+        pre, name = m.group(1), m.group(2)
+        if name == 'index': return pre if pre else './'
+        return pre + name
+    return re.sub(r'(?<![A-Za-z0-9_.-])((?:\.\./|\./)*(?:[A-Za-z0-9_-]+/)*)([A-Za-z0-9_-]+)\.html(?![A-Za-z0-9_])', f, s)
+
 def main(out, shots=None):
     global HAS_DESIGNER; HAS_DESIGNER = bool(shots) and os.path.exists(os.path.join(shots, 'designer.png'))
     os.makedirs(os.path.join(out, 'product'), exist_ok=True); os.makedirs(os.path.join(out, 'learn'), exist_ok=True)
     PAGES = []; NOINDEX = ('checkout.html', 'portal.html', 'support.html')
     def w(n, s):
         if n.endswith('.html'):   # every page says which address is its own, how it looks when shared, and carries the icon
-            url = ST['url'] + '/' + ('' if n == 'index.html' else n); root = '../' * n.count('/')
+            url = ST['url'] + '/' + ('' if n == 'index.html' else n[:-5]); root = '../' * n.count('/')
             ov = seo_for(n)
             if ov:
                 s = re.sub(r'<title>.*?</title>', lambda m: f'<title>{e(ov[0])}</title>', s, count=1, flags=re.S); s = re.sub(r'<meta name="description" content=".*?">', lambda m: f'<meta name="description" content="{e(ov[1])}">', s, count=1, flags=re.S)
@@ -842,6 +850,7 @@ def main(out, shots=None):
                 + f'<meta property="og:image" content="{img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Accounting Software: offline accounting systems to own or rent"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{img}">' \
                 + ('<meta name="robots" content="noindex">' if n in NOINDEX else '<meta name="robots" content="index,follow,max-image-preview:large">') + (ld if n not in NOINDEX else '')
             s = s.replace('</head>', head + '</head>', 1)
+            s = clean_links(s)
             if n not in NOINDEX: PAGES.append(url)
         open(os.path.join(out, n), 'w', encoding='utf-8').write(s)
     shutil.copy(os.path.join(HERE, 'web', 'style.css'), out)
@@ -875,7 +884,7 @@ def main(out, shots=None):
     open(os.path.join(out, 'favicon.svg'), 'w').write(LOGO.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ', 1).replace(' aria-hidden="true"', ''))
     seen = []; [seen.append(u) for u in PAGES if u not in seen]
     open(os.path.join(out, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc><lastmod>{__import__("datetime").date.today().isoformat()}</lastmod></url>\n' for u in seen) + '</urlset>\n')
-    open(os.path.join(out, 'robots.txt'), 'w').write('User-agent: *\nDisallow: /api/\nDisallow: /demo/\nDisallow: /checkout.html\nDisallow: /portal.html\nSitemap: ' + ST['url'] + '/sitemap.xml\n')
+    open(os.path.join(out, 'robots.txt'), 'w').write('User-agent: *\nDisallow: /api/\nDisallow: /demo/\nDisallow: /checkout\nDisallow: /portal\nSitemap: ' + ST['url'] + '/sitemap.xml\n')
     shutil.copy(os.path.join(HERE, 'web', 'htaccess'), os.path.join(out, '.htaccess'))
     print('site written to', out)
 
