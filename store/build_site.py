@@ -52,10 +52,10 @@ def page(title, desc, body, root='', script='', here=''):
 {FONTS}<link rel="stylesheet" href="{root}style.css"></head>
 <body><div class="sheet">
 {PBAR}<header class="top"><div class="wrap"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a>
-<nav aria-label="Main">{nav('shop', 'shop.html', 'Shop')}<a class="fm-nav" href="{root}find.html"{' aria-current="page"' if here == 'find' else ''}>Which system?</a>{nav('features', 'features.html', 'Features')}{nav('applied', 'applied.html', '<span class="lg">Applied </span>IFRS &amp; US GAAP')}<a class="btn sm" href="{root}portal.html"{' aria-current="page"' if here == 'portal' else ''}>Portal</a></nav></div></header>
+<nav aria-label="Main">{nav('shop', 'shop.html', 'Shop')}<a class="fm-nav" href="{root}find.html"{' aria-current="page"' if here == 'find' else ''}>Which system?</a>{nav('features', 'features.html', 'Features')}{nav('learn', 'learn.html', 'Blog')}{nav('applied', 'applied.html', '<span class="lg">Applied </span>IFRS &amp; US GAAP')}<a class="btn sm" href="{root}portal.html"{' aria-current="page"' if here == 'portal' else ''}>Portal</a></nav></div></header>
 {body}
 <footer><div class="wrap"><div class="f-brand"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a><p>Offline accounting software to own for good or rent by the month. Your data stays on your own computer.</p></div>
-<div><b>Store</b><a href="{root}shop.html">Shop all products</a><a href="{root}find.html">Find my system</a><a href="{root}product/erp.html">All-in-One ERP</a><a href="{root}features.html">Features</a><a href="{root}applied.html">Applied IFRS &amp; US GAAP</a><a href="{root}learn.html">Learn</a></div>
+<div><b>Store</b><a href="{root}shop.html">Shop all products</a><a href="{root}find.html">Find my system</a><a href="{root}product/erp.html">All-in-One ERP</a><a href="{root}features.html">Features</a><a href="{root}applied.html">Applied IFRS &amp; US GAAP</a><a href="{root}learn.html">Blog</a></div>
 <div><b>Buying</b><a href="{root}features.html#how">How buying works</a><a href="{root}features.html#faq">Questions</a><a href="{root}portal.html">Portal</a><a href="{root}support.html">Support</a><a href="{root}refunds.html">Refund policy</a></div>
 <div><b>Contact</b><a href="mailto:{e(ST['email'])}">{e(ST['email'])}</a><span>A store of {e(ST['owner'])}</span></div></div>
 <div class="wrap f-low"><span>Prices are in US dollars: pay once to own, or rent by the month. Payments are handled by Paystack.</span><span class="f-legal"><a href="{root}terms.html">Terms of use</a><a href="{root}licence.html">Licence terms</a><a href="{root}privacy.html">Privacy policy</a><a href="{root}cookies.html">Cookie policy</a></span></div></footer>
@@ -732,16 +732,16 @@ def learn_article(a):
     exs = f'<h2>Worked examples</h2><p>Each of these starts from a real business situation and ends in journal entries under IFRS, IFRS for SMEs and US GAAP.</p><ul>{exs}</ul>' if exs else ''
     faq = ('<h2>Questions people ask</h2>' + ''.join(f'<h3>{e(q)}</h3><p>{e(an)}</p>' for q, an in a.get('faq', []))) if a.get('faq') else ''
     others = ''.join(f'<li><a href="{x["slug"]}.html">{e(x["h1"])}</a></li>' for x in learn.ARTICLES if x['slug'] != a['slug'])
-    body = f"""<section class="fhero"><div class="wrap"><p class="crumb"><a href="../index.html">Home</a> / <a href="../learn.html">Learn</a></p><h1>{e(a['h1'])}</h1><p class="lead">{e(a['lead'])}</p></div></section>
+    body = f"""<section class="fhero"><div class="wrap"><p class="crumb"><a href="../index.html">Home</a> / <a href="../learn.html">Blog</a></p><h1>{e(a['h1'])}</h1><p class="lead">{e(a['lead'])}</p></div></section>
 <section class="blk"><div class="wrap"><article class="prose">{parts}{exs}<div class="prose-cta"><b>Try it yourself</b><p>Every system opens as a live demo with a sample company, before you pay anything.</p><p class="acts">{links}</p></div>{faq}<h2>More guides</h2><ul>{others}</ul></article></div></section>"""
-    return page(a['title'], a['desc'], body, root='../')
+    return page(a['title'], a['desc'], body, root='../', here='learn')
 
 def learn_index():
     import learn
     cards = ''.join(f'<a class="ifc" href="learn/{a["slug"]}.html"><b>{e(a["h1"])}</b><span>{e(a["desc"])}</span></a>' for a in learn.ARTICLES)
-    body = f"""<section class="fhero"><div class="wrap"><h1>Learn</h1><p class="lead">Plain answers on IFRS 18, IFRS and US GAAP, management accounts, and choosing accounting software for your kind of business.</p></div></section>
+    body = f"""<section class="fhero"><div class="wrap"><h1>Blog</h1><p class="lead">Plain answers on IFRS 18, IFRS and US GAAP, management accounts, and choosing accounting software for your kind of business.</p></div></section>
 <section class="blk"><div class="wrap"><div class="ifg">{cards}</div><p class="sub" style="margin-top:26px">Looking for worked examples and journal entries? See the <a href="{AP['index']}">Applied IFRS and US GAAP guides</a>.</p></div></section>"""
-    return page('Learn: IFRS, US GAAP and accounting software guides', 'Plain guides on IFRS 18, IFRS versus US GAAP, management accounts packs, and choosing between offline and online accounting software.', body)
+    return page('Blog: IFRS, US GAAP and accounting software guides', 'Plain guides on IFRS 18, IFRS versus US GAAP, management accounts packs, and choosing accounting software for your kind of business.', body, here='learn')
 
 SEO = {
  'index.html': ('Offline accounting software to own or rent from $7 a month', 'Complete offline accounting software for retail, manufacturing, contractors, services and accounting firms. Own it once or rent from $7 a month. Try a live demo.'),
@@ -771,7 +771,7 @@ def jsonld(n, url, title=''):
     elif n not in ('checkout.html', 'portal.html', 'support.html'):
         crumbs = [('Home', ST['url'] + '/')]
         if n.startswith('product/'): crumbs += [('Shop', ST['url'] + '/shop.html')]
-        if n.startswith('learn/'): crumbs += [('Learn', ST['url'] + '/learn.html')]
+        if n.startswith('learn/'): crumbs += [('Blog', ST['url'] + '/learn.html')]
         if n.startswith(AP['dir'] + '/'): crumbs += [('Applied IFRS & US GAAP', ST['url'] + '/' + AP['index'])]
         crumbs.append((title, url))
         out.append({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': nm, 'item': u} for i, (nm, u) in enumerate(crumbs)]})
