@@ -605,3 +605,18 @@ section.blk.dark .btn.ghost{background:transparent;color:#F2F7F3;border-color:rg
 @media(max-width:600px){.top nav a[href$="applied.html"]{display:none}.top nav{gap:10px}}
 @media(max-width:345px){.top nav a[href$="features.html"]{display:none}}
 @media(max-width:860px){.top nav a[href$="applied.html"]{display:none}}
+
+/* free eBook on the Applied IFRS & US GAAP landing page */
+.ebk{padding:56px 0;border-bottom:1px solid var(--rule);background:var(--tint)}
+.ebk-in{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:56px;align-items:center}
+.ebk-book{aspect-ratio:3/4;background:#0F3D33;color:#F2F7F3;border-radius:6px 14px 14px 6px;padding:28px 24px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;box-shadow:-8px 0 0 #0A2B24 inset,0 24px 44px -22px rgba(15,61,51,.6);transform:rotate(-2.5deg)}
+.ebk-book i{font:italic 600 1rem var(--disp);color:#F0766B;font-style:normal}.ebk-book b{font:700 1.9rem/1.05 var(--disp);letter-spacing:-.02em}.ebk-book small{color:#B9D2C4;font-size:.8rem}
+.ebk-t h2{font-size:clamp(1.7rem,3.2vw,2.5rem);max-width:20ch}.ebk-t p{max-width:52ch;color:var(--ink);margin:14px 0 0}
+.ebk-arrow{display:block;width:110px;height:92px;color:var(--red);margin:8px 0 0 70px}
+.ebk-btn{font-size:1.1rem;padding:15px 26px;border-radius:10px;box-shadow:0 10px 24px -12px rgba(15,61,51,.7);transition:transform .15s}.ebk-btn:hover{transform:translateY(2px)}
+.ebk-t p.ebk-s{font-size:.88rem;color:var(--mute);margin-top:12px}
+.ebk-ov{position:fixed;inset:0;z-index:30;background:rgba(10,30,25,.62);display:flex;align-items:center;justify-content:center;padding:20px}.ebk-ov[hidden]{display:none}
+.ebk-card{background:var(--card);color:var(--ink);border-radius:16px;padding:32px;max-width:520px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
+.ebk-card h3{font-size:1.6rem;margin-bottom:10px}.ebk-card p{margin:0 0 16px}.ebk-fb{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}.ebk-n{color:var(--mute);font-size:.95rem}
+@media(max-width:760px){.ebk-in{grid-template-columns:1fr;gap:32px}.ebk-book{max-width:220px}}
+@media(prefers-reduced-motion:reduce){.ebk-btn{transition:none}}

@@ -515,6 +515,26 @@ GUIDE_FAQ = [
  ('Are the guides free?', 'Yes. They are free, and there is nothing to sign up for.'),
  ('Can I post these journal entries in accounting software?', 'Yes. Each guide shows which tool posts the entries. The systems build IFRS or US GAAP statements from one ledger, and every system opens as a live demo with a sample company.'),
  ('Do the guides replace the standards or professional advice?', 'No. They are working guides. Many answers depend on the facts of a contract, so check the standard itself, and your auditor or adviser, before relying on a treatment.')]
+EBOOK = r'''
+<section class="ebk"><div class="wrap"><div class="ebk-in">
+<div class="ebk-art" aria-hidden="true"><div class="ebk-book"><i>Applied</i><b>IFRS &amp; US GAAP</b><small>32 chapters · one company · complete statements</small></div></div>
+<div class="ebk-t"><h2>The free eBook: Applied IFRS &amp; US GAAP</h2>
+<p>One company, followed from its first entry to complete financial statements. 209 pages, 32 chapters, IFRS with the US GAAP differences. Free, no sign-up.</p>
+<svg class="ebk-arrow" viewBox="0 0 120 100" aria-hidden="true"><path d="M10 12C70 -2 104 24 78 52C62 70 76 76 84 84" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="2 8"/><path d="M68 78l16 16l15-19" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<a class="btn ebk-btn" id="ebk-go" href="ebooks/Applied_IFRS_and_US_GAAP.pdf" download="Applied_IFRS_and_US_GAAP.pdf"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 11l5 5 5-5M4 20h16"/></svg>Download the free eBook (PDF)</a>
+<p class="ebk-s">PDF · about 4 MB · opens on any phone or computer</p></div></div></div>
+<div class="ebk-ov" id="ebk-ov" hidden role="dialog" aria-modal="true" aria-labelledby="ebk-h"><div class="ebk-card">
+<h3 id="ebk-h">Your download has started</h3>
+<p>Enjoy the book. If it helps you, follow, like and share our Facebook page so more accountants find it.</p>
+<div class="ebk-fb"><a class="btn" target="_blank" rel="noopener" href="https://www.facebook.com/profile.php?id=1543250432200070">Follow and like on Facebook</a><a class="btn ghost" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Faccsoft.store%2Fapplied">Share this book</a></div>
+<p class="ebk-n">While you are here, see the offline accounting systems on sale. Taking you to the shop in <b id="ebk-c">10</b> seconds.</p>
+<div class="ebk-fb"><a class="btn" href="shop.html">Go to the shop now</a><button type="button" class="btn ghost" id="ebk-stay">Stay on this page</button></div></div></div></section>
+<script>(function(){var a=document.getElementById('ebk-go'),o=document.getElementById('ebk-ov');if(!a||!o)return;var t,n=10,c=document.getElementById('ebk-c');
+function stop(){clearInterval(t);o.hidden=true}
+a.addEventListener('click',function(){setTimeout(function(){o.hidden=false;n=10;c.textContent=n;clearInterval(t);t=setInterval(function(){n--;c.textContent=n;if(n<=0){clearInterval(t);location.href='shop.html'}},1000)},700)});
+document.getElementById('ebk-stay').addEventListener('click',stop);document.addEventListener('keydown',function(e){if(e.key==='Escape')stop()})})()</script>
+'''
+
 def guide_index():
     short = lambda r: 'IAS 16' if r.startswith('IAS 16,') else ' '.join(r.replace(';', ' ').split(' ')[:2])
     groups = ''.join(f'<section class="grp"><div class="grp-h"><h2>{e(l)}</h2></div><div class="ifg">' + ''.join(
@@ -523,6 +543,8 @@ def guide_index():
 <section class="fhero"><div class="wrap"><h1>From the transaction to the journal.</h1>
 <p class="lead">Applied IFRS &amp; US GAAP is a free set of working guides. Each one starts with something that happened in a business, ends with the entries to post, and then goes where the trouble is: the judgements and exceptions that make each standard hard. Full IFRS, IFRS for SMEs and US GAAP side by side.</p>
 <ul class="trust"><li>Free, nothing to sign up for</li><li>Three frameworks on one page</li><li>{sum(len(v) for v in HARD.values())} difficult points worked through</li></ul></div></section>
+
+{EBOOK}
 <section class="blk shelf"><div class="wrap">
 <div class="how4"><div><b>The situation</b>What happened, in business words.</div><div><b>Side by side</b>The answer under full IFRS, IFRS for SMEs and US GAAP.</div><div><b>The numbers and journals</b>Worked through, first day and after.</div><div><b>Where it gets difficult</b>The judgements, exceptions and traps, and how to work each one.</div></div>
 {groups}<h2 style="margin-top:44px">Questions people ask</h2>{''.join(f'<h3>{e(q)}</h3><p>{e(an)}</p>' for q, an in GUIDE_FAQ)}<p class="basis" style="margin-top:44px">{e(APPLIED_NOTE)}</p></div></section>"""
