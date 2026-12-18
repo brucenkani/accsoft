@@ -134,7 +134,9 @@ stLeaseExp: z3(), stCommit: {lt1:z3(), y1to5:z3(), gt5:z3()}, leasePeriod: 3,
 par: 1, authorised: [2500000,2500000,2500000],
 remun: z3(),
 contingent: z3(), eventAmt: 0, eventDate: '',
-mpms: []
+mpms: [],
+eps: {on:false, pref:[0,0], open:[0,0], moves:[], dil:[]},
+fvm: []
 };
 }
 const DEFAULT_COMPANY = {
@@ -205,6 +207,33 @@ function parseISO(s){ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||''); return m?{
 function lastDay(y,m){ return new Date(Date.UTC(y,m,0)).getUTCDate(); }
 function fmtDateLong(y,m,d){ return d+' '+MONTHS[m-1]+' '+y; }
 function isoText(s){ const p=parseISO(s); return fmtDateLong(p.y,p.m,p.d); }
+
+function epsCalc(P,earn,E){
+const iso=p=>p.y+'-'+String(p.m).padStart(2,'0')+'-'+String(p.d).padStart(2,'0');
+const dn=t=>{ const q=parseISO(t); return Date.UTC(q.y,q.m-1,q.d)/864e5; };
+const moves=(E.moves||[]).filter(x=>x.date&&num(x.n)).map(x=>({d:dn(x.date),n:num(x.n),kind:x.kind||'issue'})).sort((a,b)=>a.d-b.d);
+const out={basic:[null,null],dil:[null,null],earn:[0,0],wsh:[0,0],dilEarn:[0,0],dilSh:[0,0],added:[[],[]]};
+[0,1].forEach(y=>{
+ const s=dn(iso(P.starts[y])), e=dn(iso(P.ends[y])), D=e-s+1;
+ const items=[{n:num((E.open||[])[y]),from:s}];
+ moves.filter(x=>x.d>=s&&x.d<=e&&x.kind!=='bonus').forEach(x=>items.push({n:x.kind==='buyback'?-x.n:x.n,from:x.d}));
+ moves.filter(x=>x.kind==='bonus'&&x.d>s).forEach(b=>items.forEach(it=>{ if(it.from<b.d) it.n=it.n*(1+b.n); }));
+ const w=items.reduce((t,it)=>t+it.n*(e-Math.max(it.from,s)+1)/D,0);
+ const eg=(earn[y]||0)-num((E.pref||[])[y]);
+ out.earn[y]=eg; out.wsh[y]=Math.round(w);
+ if(w<=0) return;
+ const basic=eg/w; out.basic[y]=basic;
+ const cand=[];
+ (E.dil||[]).filter(x=>+x.y===y).forEach(x=>{
+  if(x.kind==='option'){ const n=num(x.n), ex=num(x.ex), av=num(x.avg); if(n>0&&av>ex&&av>0) cand.push({name:x.name||'Options',e:0,sh:n*(av-ex)/av}); }
+  else { const sh=num(x.shares); if(sh>0) cand.push({name:x.name||'Convertible',e:num(x.interest),sh}); }
+ });
+ cand.sort((a,b)=>a.e/a.sh-b.e/b.sh);
+ let cE=eg, cS=w, cur=basic;
+ cand.forEach(c=>{ const nv=(cE+c.e)/(cS+c.sh); if(nv<cur-1e-12){ cE+=c.e; cS+=c.sh; cur=nv; out.added[y].push(c); } });
+ out.dil[y]=cur; out.dilEarn[y]=cE; out.dilSh[y]=Math.round(cS);
+});
+return out; }
 function periodInfo(company){ const P=periodInfo0(company); if(company._labSuffix) P.lab=P.lab.map((l,i)=>l+(company._labSuffix[i]||'')); return P; }
 function periodInfo0(company){
 if(company._view&&company._view.ends){ const v=company._view; const pp=parseISO(company.yearEnd); const mk=iso=>{ const q=parseISO(iso); return {y:q.y,m:q.m,d:q.d,text:fmtDateLong(q.y,q.m,q.d)}; };
@@ -324,6 +353,8 @@ const profit=V(y=>pCont[y]+disc[y]);
 pl.push({t:'grand',label:'Profit / (loss) for the year',v:profit, req:true});
 const nciPL=V(y=>u(((S.supp||{}).nciProfit||[])[y]));
 if(nciPL[0]||nciPL[1]){ pl.push({t:'head',label:'Profit / (loss) attributable to:'}); pl.push(line('Owners of the parent',V(y=>profit[y]-nciPL[y]),{ind:1})); pl.push(line('Non-controlling interests',nciPL,{ind:1})); }
+const EPSX=(S.supp||{}).eps; let epsR=null;
+if(EPSX&&EPSX.on){ try{ epsR=epsCalc(P,V(y=>profit[y]-nciPL[y]),EPSX); const f2=a=>a===null?'n/a':a.toFixed(2); pl.push({t:'head',label:'Earnings per share ('+(S.company.symbol||'')+')'}); pl.push(line('Basic earnings per share',epsR.basic.map(f2),{ind:1,note:'eps',eps:1})); pl.push(line('Diluted earnings per share',epsR.dil.map(f2),{ind:1,note:'eps',eps:1})); }catch(e){ epsR=null; } }
 const nz3=a=>a.some(x=>x);
 const resL=role('reserve').filter(c=>!c.nonOci&&!c.nci), oresL=role('reserve').filter(c=>c.nonOci&&!c.nci), nciL=role('reserve').filter(c=>c.nci);
 const res=Y.map(y=>-sum(y,resL));
@@ -737,6 +768,14 @@ N('events','Events after the reporting period',[{p:(SS.eventAmt?'{n_event}':'The
 if(reg) N('rp',reg.title,reg.blocks,reg.show);
 else { const rp=[{label:'Amounts owed by related parties, included in trade and other receivables',v:yrsB.map(y=>B(y,'B-0801G'))},{label:'Amounts owed to related parties, included in trade and other payables',v:yrsB.map(y=>-B(y,'B-1201G'))}];
 N('rp','Related party transactions',[T(yrHead3,rp),{h:'Key management personnel'},{p:'{n_remun}'}], true); } }
+if(epsR){ const f2=a=>a===null?'n/a':a.toFixed(2); const rows=[{label:'Profit attributable to owners of the parent',v:[0,1].map(y=>epsR.earn[y]+num((EPSX.pref||[])[y]))},{label:'Less preference dividends',v:[0,1].map(y=>-num((EPSX.pref||[])[y]))},{label:'Earnings used for basic earnings per share',v:epsR.earn},{label:'Weighted average number of ordinary shares',v:epsR.wsh},{label:'Basic earnings per share ('+(S.company.symbol||'')+')',v:epsR.basic.map(f2)},{label:'Earnings used for diluted earnings per share',v:epsR.dilEarn},{label:'Weighted average number of shares, diluted',v:epsR.dilSh},{label:'Diluted earnings per share ('+(S.company.symbol||'')+')',v:epsR.dil.map(f2)}];
+ const adds=[0,1].flatMap(y=>epsR.added[y].map(c=>P.lab[y]+': '+c.name+' ('+fmtN(Math.round(c.sh))+' potential shares)')); const blocks=[{p:'Basic earnings per share is the profit attributable to ordinary shareholders divided by the weighted average number of ordinary shares in issue. Shares count from the date they were issued. Bonus issues are applied to all periods presented. Diluted earnings per share adds the shares that options and convertible instruments could create, but only when they reduce earnings per share (IAS 33).'},T(yrHead,rows)]; if(adds.length) blocks.push({p:'Included in the diluted figures: '+adds.join('; ')+'.'}); N('eps','Earnings per share',blocks,true); }
+{ const FV=(SS.fvm||[]).filter(x=>x.name&&((x.fv||[]).some(v=>num(v))||num(x.close))); if(FV.length){ const lv=l=>l==='1'?'Level 1':l==='3'?'Level 3':'Level 2'; const f=(x,y)=>num((x.fv||[])[y]);
+ const blocks=[{p:'Assets and liabilities measured at fair value are classified by the inputs used (IFRS 13). Level 1: quoted prices in active markets for identical items. Level 2: inputs other than quoted prices that are observable for the item. Level 3: inputs that are not based on observable market data.'},T(yrHead,FV.map(x=>({label:x.name+' ('+lv(x.level)+')',v:[f(x,0),f(x,1)]})))];
+ ['1','2','3'].forEach(l=>{ const g=FV.filter(x=>(x.level||'2')===l); if(g.length>1) blocks.push(T(yrHead,[{label:'Total, '+lv(l),v:[0,1].map(y=>r2(g.reduce((t,x)=>t+f(x,y),0)))}])); });
+ FV.filter(x=>x.level==='3').forEach(x=>{ const rows=[{label:'Opening balance',v:[num(x.open)]},{label:'Gains or losses in profit or loss',v:[num(x.gain)]},{label:'Purchases',v:[num(x.buy)]},{label:'Sales',v:[-num(x.sold)]},{label:'Transfers into or out of Level 3',v:[num(x.trans)]},{label:'Closing balance',v:[r2(num(x.open)+num(x.gain)+num(x.buy)-num(x.sold)+num(x.trans))]}]; blocks.push({h:'Level 3 reconciliation: '+x.name}); blocks.push(T([P.lab[0]],rows)); });
+ const tech=FV.filter(x=>String(x.tech||'').trim()||String(x.inputs||'').trim()); if(tech.length){ blocks.push({h:'Valuation techniques and inputs'}); tech.forEach(x=>blocks.push({p:x.name+': '+String(x.tech||'').trim()+(String(x.inputs||'').trim()?' Significant inputs: '+String(x.inputs).trim()+'.':'')})); }
+ N('fvm','Fair value measurement',blocks,true); } }
 const noteNo={}; let n=0; notes.forEach(nt=>{ if(!nt.show && S.settings.hideEmpty) return; nt.no=++n; noteNo[nt.key]=n; });
 const fmtAmt=x=>fmtN(x);
 const lbRow=ppeN.rows.find(r=>/land/i.test(r.label));
@@ -753,7 +792,7 @@ expenseMethod: method==='function' ? 'Operating expenses are presented by functi
 Object.keys(noteNo).forEach(k=>tokens['note_'+k]=noteNo[k]);
 ['events','rp','invinc','opexp'].forEach(k=>{ if(!tokens['note_'+k]) tokens['note_'+k]='–'; });
 const kpi={rev,profit,opProfit,pbfit,pbt,tax,divs,cash:netCash,eq,ta};
-return {P,R,issues,tbTot,unmapped,hasPPY,pl,ociRows,sofp,soce,cfs,cfV,cfDiff,pyCfOk,notes,noteNo,tokens,kpi,bal,ppeN,intN,thirdCol:S.settings.thirdSofp};
+return {P,R,epsR,issues,tbTot,unmapped,hasPPY,pl,ociRows,sofp,soce,cfs,cfV,cfDiff,pyCfOk,notes,noteNo,tokens,kpi,bal,ppeN,intN,thirdCol:S.settings.thirdSofp};
 }
 var model_tmp={};
 function fillTokens(text,tokens,narr){
@@ -1507,6 +1546,8 @@ s.supp=Object.assign(d,s.supp||{});
 s.supp.assets=s.supp.assets||{};
 s.classes.filter(c=>c.role==='ppe_cost'||c.role==='int_cost').forEach(c=>{ if(!s.supp.assets[c.code]) s.supp.assets[c.code]={rate:'',disp:[0,0,0],dispAD:[0,0,0],imp:[0,0,0],impAD:[0,0,0]}; });
 s.supp.mpms=s.supp.mpms||[];
+s.supp.eps=Object.assign({on:false,pref:[0,0],open:[0,0],moves:[],dil:[]},s.supp.eps||{});
+s.supp.fvm=s.supp.fvm||[];
 if(!s.supp.loanMat||typeof s.supp.loanMat!=='object') s.supp.loanMat={lt1:[0,0,0],y1to5:[0,0,0],gt5:[0,0,0]};
 return s;
 }
@@ -1947,12 +1988,45 @@ main.innerHTML=head('Annual · Step 4','Supplementary information','Figures the 
     <tr><td>Event after the reporting period: amount</td><td>${numIn('supp.eventAmt')}</td><td></td></tr>
     <tr><td>Event after the reporting period: date</td><td><input class="inp" type="date" data-bind="supp.eventDate" value="${esc(SS.eventDate||'')}" aria-label="Event date"></td><td></td></tr>
   </tbody></table></div><p class="hint">The wording of each disclosure is edited on the Narrative page.</p>`)}
+  ${sec('eps','Earnings per share','IAS 33',`<p class="hint">Only companies whose ordinary shares are traded, or about to be, must present this. Tick below to show basic and diluted earnings per share under the statement of profit or loss and in a note. Earnings are the profit attributable to the owners of the parent, less the preference dividends you enter.</p><label class="chk"><input type="checkbox" data-bind="supp.eps.on" data-rerender> Present earnings per share</label><div id="eps-box"></div>`)}
+  ${sec('fvm','Fair value measurement','IFRS 13',`<p class="hint">List each asset or liability measured at fair value (investment property, biological assets, investments). Give its level, the fair value at each year end and how it was measured. For Level 3, give the reconciliation from the opening to the closing balance.</p><div id="fvm-box"></div>`)}
   ${sec('mpm','Management-defined performance measures','IFRS 18.117–125',`<p class="hint">Add a measure only if the company uses it in public communications outside the financial statements (for example an "underlying operating profit" in the directors' report or investor presentations). Subtotals such as gross profit or operating profit before depreciation, amortisation and impairment are not MPMs.</p><div id="mpm-list" class="stack"></div><div><button class="btn" data-act="mpm-add">Add a measure</button></div>`)}
   </div>`;
-drawMPMs(); suppChecks();
+drawMPMs(); drawEps(); drawFvm(); suppChecks();
 };
 AFTER.none=()=>{};
 document.addEventListener('input',()=>{ if(cur==='supp'){ clearTimeout(window._sc); window._sc=setTimeout(suppChecks,250); } });
+
+function drawEps(){
+const box=$('#eps-box'); if(!box) return; const E=S.supp.eps; const P=model().P;
+if(!E.on){ box.innerHTML=''; return; }
+const yl=[P.lab[0],P.lab[1]];
+const kindSel=(i,k)=>`<select class="inp" data-bind="supp.eps.moves.${i}.kind"><option value="issue"${k==='issue'?' selected':''}>Shares issued for cash</option><option value="buyback"${k==='buyback'?' selected':''}>Shares bought back</option><option value="bonus"${k==='bonus'?' selected':''}>Bonus issue (free shares for each share held)</option></select>`;
+box.innerHTML=`<div class="tblwrap" style="margin-top:10px"><table class="grid"><thead><tr><th>Item</th><th class="n w-num">${esc(yl[0])}</th><th class="n w-num">${esc(yl[1])}</th></tr></thead><tbody>
+<tr><td>Ordinary shares in issue at the start of the year</td><td>${numIn('supp.eps.open.0')}</td><td>${numIn('supp.eps.open.1')}</td></tr>
+<tr><td>Preference dividends and other amounts to deduct from earnings</td><td>${numIn('supp.eps.pref.0')}</td><td>${numIn('supp.eps.pref.1')}</td></tr></tbody></table></div>
+<h3 class="fsec">Changes in shares in issue</h3><p class="hint">Enter the date and the number of shares. For a bonus issue enter the free shares per share held (for example 0.2 for one free share for every five held). Bonus issues are applied to every year shown.</p>
+${(E.moves||[]).map((m,i)=>`<div class="tools" style="margin-bottom:6px"><input class="inp" type="date" data-bind="supp.eps.moves.${i}.date" value="${esc(m.date||'')}" aria-label="Date" style="max-width:160px">${kindSel(i,m.kind||'issue')}${numIn('supp.eps.moves.'+i+'.n')}<button class="btn sm ghost" data-act="eps-mv-del" data-i="${i}">Remove</button></div>`).join('')}<button class="btn sm" data-act="eps-mv-add">+ Change in shares</button>
+<h3 class="fsec">Options and convertible instruments</h3><p class="hint">Options: number, exercise price and the average market price in the year (only options below the average price add shares). Convertibles: the interest saved after tax, and the shares they would become. An item is included only if it lowers earnings per share.</p>
+${(E.dil||[]).map((d,i)=>`<div class="stack" style="gap:6px;margin-bottom:10px"><div class="tools"><input class="inp" data-bind="supp.eps.dil.${i}.name" value="${esc(d.name||'')}" placeholder="Name" aria-label="Name"><select class="inp" data-bind="supp.eps.dil.${i}.kind" data-rerender-eps><option value="option"${d.kind!=='conv'?' selected':''}>Options</option><option value="conv"${d.kind==='conv'?' selected':''}>Convertible</option></select><select class="inp" data-bind="supp.eps.dil.${i}.y" aria-label="Year"><option value="0"${+d.y===0?' selected':''}>${esc(yl[0])}</option><option value="1"${+d.y===1?' selected':''}>${esc(yl[1])}</option></select><button class="btn sm ghost" data-act="eps-dil-del" data-i="${i}">Remove</button></div>
+<div class="tools">${d.kind==='conv'?`<span class="small muted">Interest saved after tax</span>${numIn('supp.eps.dil.'+i+'.interest')}<span class="small muted">Shares on conversion</span>${numIn('supp.eps.dil.'+i+'.shares')}`:`<span class="small muted">Options</span>${numIn('supp.eps.dil.'+i+'.n')}<span class="small muted">Exercise price</span>${numIn('supp.eps.dil.'+i+'.ex')}<span class="small muted">Average price</span>${numIn('supp.eps.dil.'+i+'.avg')}`}</div></div>`).join('')}<button class="btn sm" data-act="eps-dil-add">+ Options or convertible</button><div id="eps-res" class="small" style="margin-top:12px"></div>`;
+epsRes(); }
+function epsRes(){ const b=$('#eps-res'); if(!b) return; try{ const m=model(); const r=m.epsR; if(!r){ b.innerHTML=''; return; } const f2=a=>a===null?'n/a':a.toFixed(2); b.innerHTML=[0,1].map(y=>`<span class="pill ok">${esc(m.P.lab[y])}: basic ${f2(r.basic[y])} · diluted ${f2(r.dil[y])} · ${fmtN(r.wsh[y])} weighted shares</span>`).join(' '); }catch(e){ b.innerHTML=''; } }
+ACTS['eps-mv-add']=()=>{ S.supp.eps.moves.push({date:'',kind:'issue',n:0}); dirty(); drawEps(); };
+ACTS['eps-mv-del']=a=>{ S.supp.eps.moves.splice(+a.dataset.i,1); dirty(); drawEps(); };
+ACTS['eps-dil-add']=()=>{ S.supp.eps.dil.push({name:'',kind:'option',y:0,n:0,ex:0,avg:0,interest:0,shares:0}); dirty(); drawEps(); };
+ACTS['eps-dil-del']=a=>{ S.supp.eps.dil.splice(+a.dataset.i,1); dirty(); drawEps(); };
+document.addEventListener('change',e=>{ const b=e.target.dataset&&e.target.dataset.bind; if(cur==='supp'&&b&&/^supp\.eps\./.test(b)){ if(/\.(kind)$/.test(b)||b==='supp.eps.on'){ setTimeout(drawEps,0); } else epsRes(); } });
+document.addEventListener('input',e=>{ const b=e.target.dataset&&e.target.dataset.bind; if(cur==='supp'&&b&&/^supp\.eps\./.test(b)){ clearTimeout(window._ep); window._ep=setTimeout(()=>{ _M=null; epsRes(); },300); } });
+
+function drawFvm(){ const box=$('#fvm-box'); if(!box) return; const P=model().P; const A=S.supp.fvm;
+box.innerHTML=A.map((x,i)=>`<div class="card" style="margin-bottom:10px"><div class="bd stack" style="gap:8px"><div class="tools"><input class="inp" data-bind="supp.fvm.${i}.name" value="${esc(x.name||'')}" placeholder="Item, e.g. Investment property" aria-label="Item"><select class="inp" data-bind="supp.fvm.${i}.level" data-rerender-fvm aria-label="Level"><option value="1"${x.level==='1'?' selected':''}>Level 1: quoted prices</option><option value="2"${(x.level||'2')==='2'?' selected':''}>Level 2: observable inputs</option><option value="3"${x.level==='3'?' selected':''}>Level 3: unobservable inputs</option></select><button class="btn sm ghost" data-act="fvm-del" data-i="${i}">Remove</button></div>
+<div class="tools"><span class="small muted">Fair value ${esc(P.lab[0])}</span>${numIn('supp.fvm.'+i+'.fv.0')}<span class="small muted">${esc(P.lab[1])}</span>${numIn('supp.fvm.'+i+'.fv.1')}</div>
+<div class="field"><label>Valuation technique</label><input class="inp" data-bind="supp.fvm.${i}.tech" value="${esc(x.tech||'')}" placeholder="e.g. Income approach: discounted cash flows"></div><div class="field"><label>Significant inputs</label><input class="inp" data-bind="supp.fvm.${i}.inputs" value="${esc(x.inputs||'')}" placeholder="e.g. discount rate 12%, rental growth 5%"></div>
+${x.level==='3'?`<div class="tools"><span class="small muted">Opening</span>${numIn('supp.fvm.'+i+'.open')}<span class="small muted">Gains or losses in profit or loss</span>${numIn('supp.fvm.'+i+'.gain')}<span class="small muted">Purchases</span>${numIn('supp.fvm.'+i+'.buy')}<span class="small muted">Sales</span>${numIn('supp.fvm.'+i+'.sold')}<span class="small muted">Transfers</span>${numIn('supp.fvm.'+i+'.trans')}</div>`:''}</div></div>`).join('')+'<button class="btn sm" data-act="fvm-add">+ Item measured at fair value</button>'; }
+ACTS['fvm-add']=()=>{ S.supp.fvm.push({name:'',level:'2',fv:[0,0],tech:'',inputs:'',open:0,gain:0,buy:0,sold:0,trans:0}); dirty(); drawFvm(); };
+ACTS['fvm-del']=a=>{ S.supp.fvm.splice(+a.dataset.i,1); dirty(); drawFvm(); };
+document.addEventListener('change',e=>{ if(cur==='supp'&&e.target.dataset&&e.target.dataset.bind&&/^supp\.fvm\.\d+\.level$/.test(e.target.dataset.bind)) setTimeout(drawFvm,0); });
 function suppChecks(){
 const m=model(); const P=m.P; const box=$('#supp-status'); if(!box) return;
 const cf=[0,1].filter(y=>y===0||m.pyCfOk).map(y=>`<span class="pill ${m.cfDiff[y]?'warn':'ok'}">${m.cfDiff[y]?'✕':'✓'} Cash flow ${P.lab[y]} ${m.cfDiff[y]?'differs by '+fmtN(m.cfDiff[y]):'reconciles to cash'}</span>`).join(' ');
@@ -5741,7 +5815,7 @@ function faPlan(S,upTo){ const I=bkIfrs(S); const range=bkIfrsRange(S,upTo); con
 const dep={}; const add=(k,date,ref,lines)=>plan.push({k,date,ref,lines});
 I.assets.forEach(a=>{ if(a.rou) return; const s=faSchedule(S,a,toYm); const ac=s.acc;
 s.rows.forEach(r=>{ if(r.dep){ const g=dep[r.ym]||(dep[r.ym]={}); const k=ac.exp+'|'+ac.ad; g[k]=r2((g[k]||0)+r.dep); }
-if(r.imp) add('imp-'+a.id+'-'+r.ym, ymEnd(r.ym), 'Impairment: '+a.name+' (IAS 36)', [{acc:bkIfrsAcc(S,'impExp'),dr:r.imp,cr:0,desc:a.name},{acc:ac.ad,dr:0,cr:r.imp,desc:a.name}]); });
+if(r.imp>0) add('imp-'+a.id+'-'+r.ym, ymEnd(r.ym), 'Impairment: '+a.name+' (IAS 36)', [{acc:bkIfrsAcc(S,'impExp'),dr:r.imp,cr:0,desc:a.name},{acc:ac.ad,dr:0,cr:r.imp,desc:a.name}]); else if(r.imp<0) add('imp-'+a.id+'-'+r.ym, ymEnd(r.ym), 'Reversal of impairment: '+a.name+' (IAS 36)', [{acc:ac.ad,dr:-r.imp,cr:0,desc:a.name},{acc:bkIfrsAcc(S,'revRev'),dr:0,cr:-r.imp,desc:a.name}]); });
 if(a.disposal&&a.disposal.date&&ymOf(a.disposal.date)<=toYm&&a.disposal.date>=S.books.startDate){ const adD=faADAt(S,a,a.disposal.date); const cost=faCostAt(S,a,a.disposal.date), pr=r2(bkNum(a.disposal.proceeds)); const gl=r2(pr-(cost-adD));
 const held=a.hfs&&a.hfs.date&&a.hfs.date<=a.disposal.date&&typeof faHfsAccs==='function'; const dc=held?faHfsAccs(S):ac;
 const L=[{acc:dc.ad,dr:adD,cr:0,desc:a.name},{acc:dc.cost,dr:0,cr:cost,desc:a.name}]; if(pr) L.push({acc:bkIfrsAcc(S,'dispClear'),dr:pr,cr:0,desc:'Proceeds: '+a.name});
@@ -6178,32 +6252,38 @@ modal('Unregistered additions',`<p>These postings to asset accounts are not in t
 ACTS['fa-reg']=a=>{ const {l,cls}=u[+a.dataset.i]; FA_PRE={name:l.desc||'Asset from '+l.no,cls,acqDate:l.date,cost:l.amt,src:l.k}; IX=null; closeModal(); go('fa.new'); }; };
 function impCarrying(a,iso,testId){ const b=Object.assign({},a,{impairments:(a.impairments||[]).filter(x=>x.testId!==testId)}); return faCarryingAt(S,b,iso); }
 function impCalc(t){ const I=ifrsI(); const assets=I.assets.filter(a=>(t.assets||[]).includes(a.id)); const r=num(t.rate)/100, g=num(t.growth)/100; const cf=(t.cf||[]).map(num);
-let viu=0; cf.forEach((c,i)=>{ viu+=c/Math.pow(1+r,i+1); }); const n=cf.length; if(n&&r>g&&cf[n-1]) viu+=cf[n-1]*(1+g)/(r-g)/Math.pow(1+r,n);
-viu=r2(viu); const fv=num(t.fvlcd); const rec=Math.max(viu,fv); const rows=assets.map(a=>({a,carrying:impCarrying(a,t.date,t.id),gw:faAccounts(S,a).gw})); const carrying=r2(rows.reduce((s,x)=>s+x.carrying,0));
-let loss=r2(Math.max(0,carrying-(t.method==='fv'?fv:t.method==='viu'?viu:rec))); if(!rows.length) loss=0; let left=loss;
+let viu=0; cf.forEach((c,i)=>{ viu+=c/Math.pow(1+r,i+1); }); const n=cf.length; if(t.tv!=='no'&&n&&r>g&&cf[n-1]) viu+=cf[n-1]*(1+g)/(r-g)/Math.pow(1+r,n);
+viu=r2(viu); const fv=num(t.fvlcd); const rec=Math.max(viu,fv); const recAmt=t.method==='fv'?fv:t.method==='viu'?viu:rec; const rows=assets.map(a=>({a,carrying:impCarrying(a,t.date,t.id),gw:faAccounts(S,a).gw,alloc:0})); const carrying=r2(rows.reduce((s,x)=>s+x.carrying,0));
+let loss=r2(Math.max(0,carrying-recAmt)); if(!rows.length) loss=0; let left=loss;
 rows.filter(x=>x.gw).forEach(x=>{ x.alloc=r2(Math.min(left,x.carrying)); left=r2(left-x.alloc); });
-const others=rows.filter(x=>!x.gw); const base=others.reduce((s,x)=>s+x.carrying,0); others.forEach((x,i)=>{ x.alloc=i===others.length-1?left:r2(base?left*x.carrying/base:0); if(i<others.length-1) left=r2(left-x.alloc); }); if(!others.length&&left>0) rows.forEach(x=>x.alloc=x.alloc||0);
-return {viu,fv,rec:t.method==='fv'?fv:t.method==='viu'?viu:rec,carrying,loss,rows}; }
+const floors=t.floors||{}; const others=rows.filter(x=>!x.gw); others.forEach(x=>{ x.floor=Math.max(0,num(floors[x.a.id])); x.cap=Math.max(0,r2(x.carrying-x.floor)); });
+// IAS 36.105: no asset is written down below its own fair value less costs of disposal (or zero); the excess goes to the other assets pro rata
+for(let k=0;k<12&&left>0.004;k++){ const open=others.filter(x=>x.cap-x.alloc>0.004); if(!open.length) break; const base=open.reduce((s,x)=>s+x.carrying,0); let used=0; open.forEach((x,i)=>{ let sh=i===open.length-1?left-used:left*(base?x.carrying/base:0); sh=r2(Math.min(x.cap-x.alloc,Math.max(0,sh))); x.alloc=r2(x.alloc+sh); used=r2(used+sh); }); left=r2(left-used); }
+const unalloc=left>0.004?left:0;
+// IAS 36.114-117: an earlier loss on an asset other than goodwill is reversed when the recoverable amount is now higher, up to the carrying amount there would have been without the loss
+let reversal=0; if(!loss&&rows.length&&carrying<recAmt){ others.forEach(x=>{ const clean=faCarryingAt(S,Object.assign({},x.a,{impairments:[]}),t.date); x.head=Math.max(0,r2(clean-x.carrying)); }); const hs=others.reduce((s,x)=>s+x.head,0); reversal=r2(Math.min(recAmt-carrying,hs)); if(reversal>0){ let used=0; others.filter(x=>x.head>0).forEach((x,i,arr)=>{ const sh=i===arr.length-1?r2(reversal-used):r2(Math.min(x.head,reversal*x.head/hs)); x.alloc=-sh; used=r2(used+sh); }); } }
+return {viu,fv,rec:recAmt,carrying,loss,reversal,unalloc,rows}; }
 PAGES.imptest=(main,arg)=>{ const I=ifrsI(); if(!I.impTests) I.impTests=[]; if(arg) return impForm(main,arg);
 listPage(main,{eyebrow:'IFRS helpers',title:'Impairment tests',sub:'<span class="stdtag">IAS 36</span> Compare the carrying amount of an asset or cash-generating unit with its recoverable amount: the higher of fair value less costs of disposal and value in use.',tools:'<a class="btn pri" href="#imptest.new">New impairment test</a>',rows:I.impTests,
 text:t=>t.name,href:t=>'imptest.'+t.id,cols:[{h:'Test',f:t=>`<b>${esc(t.name)}</b>`},{h:'Date',f:t=>fmtD(t.date)},{h:'Assets',n:1,f:t=>(t.assets||[]).length},{h:'Recoverable amount',n:1,f:t=>fmtM(impCalc(t).rec)},{h:'Impairment',n:1,f:t=>fmtM(impCalc(t).loss)},{h:'Status',f:t=>t.recorded?pill('posted','Recorded'):pill('draft','Not recorded')}],
 emptyTitle:'No impairment tests yet',emptyBody:'Test goodwill every year, and any asset or cash-generating unit showing signs of impairment.',emptyBtn:'<a class="btn pri" href="#imptest.new">New impairment test</a>'}); };
-function impForm(main,arg){ const X=ixOpen('impTests',arg,()=>({id:ifrsId('T'),name:'',date:ifrsUpTo(),assets:[],method:'higher',fvlcd:0,cf:[0,0,0,0,0],growth:2,rate:15})); if(!X){ main.innerHTML=emptyState('Not found','',''); return; } X.page='imptest'; const t=X.rec;
+function impForm(main,arg){ const X=ixOpen('impTests',arg,()=>({id:ifrsId('T'),name:'',date:ifrsUpTo(),assets:[],method:'higher',fvlcd:0,cf:[0,0,0,0,0],growth:2,rate:15,tv:'yes',floors:{}})); if(!X){ main.innerHTML=emptyState('Not found','',''); return; } X.page='imptest'; const t=X.rec;
 const draw=()=>{ const I=ifrsI(); main.innerHTML=`<div class="pagehead" style="margin-bottom:12px"><div><div class="eyebrow"><a href="#imptest" style="text-decoration:none">Impairment tests</a></div><h1>${esc(X.isNew?'New impairment test':t.name)}</h1></div></div>
     <div class="twocol fs"><div class="docform"><div class="bd" style="padding:20px 22px"><div class="form">${ixF('name','Asset or cash-generating unit',{wide:1,ph:'e.g. Juice factory CGU'})}${ixF('date','Test date',{type:'date'})}${ixF('method','Recoverable amount',{sel:[['higher','Higher of fair value less costs of disposal and value in use'],['viu','Value in use only'],['fv','Fair value less costs of disposal only']]})}</div>
       <h3 class="fsec">Assets in the unit</h3><div class="stack" style="gap:4px">${I.assets.filter(a=>!(a.disposal&&a.disposal.date&&a.disposal.date<=t.date)).map(a=>`<label class="chk"><input type="checkbox" data-ixa="${a.id}" ${(t.assets||[]).includes(a.id)?'checked':''}> ${esc(a.name)} <span class="muted small">carrying ${fmtM(impCarrying(a,t.date,t.id))}</span></label>`).join('')||'<p class="muted">Add assets to the fixed asset register first.</p>'}</div>
       ${t.method!=='viu'?`<h3 class="fsec">Fair value less costs of disposal</h3><div class="form">${ixF('fvlcd','Amount',{n:1,hint:'IFRS 13 fair value, less the costs of selling.'})}</div>`:''}
-      ${t.method!=='fv'?`<h3 class="fsec">Value in use</h3><p class="hint">Pre-tax cash flows the unit will generate in its current condition (no expansion, no financing), from budgets covering at most five years.</p><table class="lines mini"><thead><tr>${(t.cf||[]).map((_,i)=>`<th class="n">Year ${i+1}</th>`).join('')}</tr></thead><tbody><tr>${(t.cf||[]).map((v,i)=>`<td class="c-p"><input class="inp num" data-ix="cf.${i}" data-num value="${esc(v||'')}"></td>`).join('')}</tr></tbody></table><div class="form" style="margin-top:10px">${ixF('growth','Growth after year 5 (% a year)',{n:1})}${ixF('rate','Pre-tax discount rate (% a year)',{n:1})}</div>`:''}
+      ${t.method!=='fv'?`<h3 class="fsec">Value in use</h3><p class="hint">Pre-tax cash flows the unit will generate in its current condition (no expansion, no financing), from budgets covering at most five years.</p><table class="lines mini"><thead><tr>${(t.cf||[]).map((_,i)=>`<th class="n">Year ${i+1}</th>`).join('')}</tr></thead><tbody><tr>${(t.cf||[]).map((v,i)=>`<td class="c-p"><input class="inp num" data-ix="cf.${i}" data-num value="${esc(v||'')}"></td>`).join('')}</tr></tbody></table><div class="form" style="margin-top:10px">${ixF('tv','After the years entered',{wide:1,sel:[['yes','Cash flows continue: add a value after year 5'],['no','Cash flows stop (finite life): no value after the last year']]})}${t.tv!=='no'?ixF('growth','Growth after year 5 (% a year)',{n:1}):''}${ixF('rate','Pre-tax discount rate (% a year)',{n:1})}</div>`:''}
+      ${(t.assets||[]).length>1?`<h3 class="fsec">Fair value of individual assets (optional)</h3><p class="hint">IAS 36.105: no asset is written down below its own fair value less costs of disposal. Enter it for an asset where it can be measured; any loss above that is shared among the other assets.</p><div class="form">${I.assets.filter(a=>(t.assets||[]).includes(a.id)&&!faAccounts(S,a).gw).map(a=>ixF('floors.'+a.id,a.name,{n:1})).join('')}</div>`:''}
     </div><div class="actionbar">${!X.isNew?`<div class="left"><button class="btn ghost danger" data-act="ix-del" data-what="test" data-back="imptest">Delete</button></div>`:''}<a class="btn" href="#imptest">Cancel</a><button class="btn" data-act="imp-save">Save</button><button class="btn pri" data-act="imp-rec">Record impairment</button></div></div><div id="ix-side"></div></div>`; live(); };
 const live=()=>{ const side=$('#ix-side'); if(!side) return; const c=impCalc(t);
 side.innerHTML=`<div class="card sticky"><div class="hd"><h2>Result</h2></div><div class="bd"><div class="kstat"><div><b>${fmtM(c.carrying)}</b><span>Carrying amount</span></div><div><b>${fmtM(c.rec)}</b><span>Recoverable amount</span></div><div><b class="${c.loss?'adv':''}">${fmtM(c.loss)}</b><span>Impairment loss</span></div></div>
-      <p class="small muted">Value in use ${fmtM(c.viu)} · fair value less costs of disposal ${fmtM(c.fv)}</p>${c.loss?yrTable(['Allocated to','Carrying','Impairment'],c.rows.map(x=>[x.a.name+(x.gw?' (goodwill first)':''),x.carrying,x.alloc||0])):'<p class="muted">No impairment: the recoverable amount covers the carrying amount.</p>'}</div></div>`; };
+      <p class="small muted">Value in use ${fmtM(c.viu)} · fair value less costs of disposal ${fmtM(c.fv)}</p>${c.loss?yrTable(['Allocated to','Carrying','Impairment'],c.rows.map(x=>[x.a.name+(x.gw?' (goodwill first)':''),x.carrying,x.alloc||0])):c.reversal>0?yrTable(['Reversed on','Carrying','Reversal'],c.rows.map(x=>[x.a.name+(x.gw?' (goodwill is never reversed)':''),x.carrying,x.alloc?-x.alloc:0]))+'<p class="small muted">The recoverable amount now exceeds the carrying amount. An earlier loss is reversed only up to the carrying amount there would have been had no loss been recognised (IAS 36.117).</p>':'<p class="muted">No impairment: the recoverable amount covers the carrying amount.</p>'}${c.unalloc?`<p class="small adv">${fmtM(c.unalloc)} of the loss cannot be allocated because every asset is already at its own fair value less costs of disposal (IAS 36.105).</p>`:''}</div></div>`; };
 X.live=live; X.redraw=draw; draw(); }
 document.addEventListener('change',e=>{ const el=e.target; if(!IX||!el.dataset||!el.dataset.ixa) return; const t=IX.rec; t.assets=(t.assets||[]).filter(x=>x!==el.dataset.ixa); if(el.checked) t.assets.push(el.dataset.ixa); if(IX.live) IX.live(); });
 ACTS['imp-save']=()=>{ if(!String(IX.rec.name||'').trim()){ toast('Name the asset or cash-generating unit.'); return; } ixSave('imptest'); };
 ACTS['imp-rec']=()=>{ const t=IX.rec; if(!String(t.name||'').trim()){ toast('Name the asset or cash-generating unit.'); return; } const c=impCalc(t); const I=ifrsI();
-I.assets.forEach(a=>{ a.impairments=(a.impairments||[]).filter(x=>x.testId!==t.id); const r=c.rows.find(x=>x.a.id===a.id); if(r&&r.alloc>0) a.impairments.push({date:t.date,amount:r.alloc,testId:t.id,note:'Impairment test: '+t.name}); });
-t.recorded=true; const back=ixSave('imptest'); bkIfrsRun(S,['fa'],t.date>ifrsUpTo()?t.date:ifrsUpTo()); dirty(); toast(c.loss?'Impairment of '+fmtM(c.loss)+' recorded against the assets and posted.':'No impairment: nothing to post.'); };
+I.assets.forEach(a=>{ a.impairments=(a.impairments||[]).filter(x=>x.testId!==t.id); const r=c.rows.find(x=>x.a.id===a.id); if(r&&r.alloc) a.impairments.push({date:t.date,amount:r.alloc,testId:t.id,note:(r.alloc<0?'Reversal of impairment: ':'Impairment test: ')+t.name}); });
+t.recorded=true; const back=ixSave('imptest'); bkIfrsRun(S,['fa'],t.date>ifrsUpTo()?t.date:ifrsUpTo()); dirty(); toast(c.loss?'Impairment of '+fmtM(c.loss-c.unalloc)+' recorded against the assets and posted.':c.reversal>0?'Reversal of impairment of '+fmtM(c.reversal)+' recorded and posted.':'No impairment: nothing to post.'); };
 let NRV_DATE=null;
 PAGES.nrv=main=>{ const I=ifrsI(); const B=BKS(); const date=NRV_DATE||ifrsUpTo(); const L=L_();
 const items=B.items.filter(i=>i.type==='stock'&&i.active!==false); const res=nrvAt(S,date); const byId={}; res.rows.forEach(r=>byId[r.item.id]=r);
