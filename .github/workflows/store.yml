@@ -66,6 +66,7 @@ jobs:
           npm --prefix store install --no-audit --no-fund --silent
           python3 -m playwright install --with-deps chromium
           npm install -g playwright@1 >/dev/null
+          playwright install chromium >/dev/null
           sudo apt-get install -y -qq xvfb >/dev/null
       - name: Order service
         run: python3 store/test/api_test.py
