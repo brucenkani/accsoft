@@ -596,6 +596,16 @@ var C={
 var draw=function(){ out.innerHTML=C[k]?C[k]():''; }; box.addEventListener('input',draw); draw();
 })();"""
 
+def exclude_page():
+    body = """<section class="blk"><div class="wrap"><h1 style="font-size:clamp(2rem,4vw,3rem)">Do not count my visits</h1>
+<p class="sub" style="max-width:62ch">For the store owner and staff. Switch this on in each browser you use, and visits from that browser are left out of the statistics. It works by saving a small marker in this browser only, which you can remove here at any time.</p>
+<p id="ex-s" style="font-size:1.1rem;margin:20px 0"><b></b></p>
+<p><button class="btn" id="ex-on" type="button">Do not count this browser</button> <button class="btn ghost" id="ex-off" type="button">Count this browser again</button></p></div></section>
+<script>(function(){var s=document.getElementById('ex-s').firstChild;function g(){try{return localStorage.getItem('as_ignore')==='1'}catch(e){return false}}
+function p(){s.textContent=g()?'This browser is not being counted.':'This browser is being counted.'}
+document.getElementById('ex-on').onclick=function(){try{localStorage.setItem('as_ignore','1')}catch(e){}p()};document.getElementById('ex-off').onclick=function(){try{localStorage.removeItem('as_ignore')}catch(e){}p()};p()})()</script>"""
+    return page('Do not count my visits | ' + ST['name'], 'Leave this browser out of the visit statistics.', body)
+
 def licence():
     body = f'''<section class="blk"><div class="wrap"><h1 style="font-size:clamp(2rem,4vw,3rem)">Licence terms</h1>
 <p class="note" style="margin:22px 0 30px">Draft for the owner's review. These terms should be checked by a lawyer before the store takes real payments.</p>
@@ -774,7 +784,8 @@ TRACK_JS = r'''/* Accounting Software visit statistics. No cookies, nothing stor
    messages to api/t.php (page opened, a checkout step reached, time on page). Does nothing when the browser says Do Not Track. */
 (function(){
 var C=window.STORE_CONFIG||{}, N=navigator;
-if(N.doNotTrack==='1'||window.doNotTrack==='1'||N.globalPrivacyControl||location.protocol==='file:') { window.track=function(){}; return; }
+function ign(){ try{ return localStorage.getItem('as_ignore')==='1'; }catch(e){ return false; } }
+if(N.doNotTrack==='1'||window.doNotTrack==='1'||N.globalPrivacyControl||location.protocol==='file:'||ign()) { window.track=function(){}; return; }
 var base=(C.api||'/api/'); if(base.slice(-1)!=='/') base+='/'; var url=base+'t.php';
 function send(o){ try{ var b=JSON.stringify(o); if(N.sendBeacon&&N.sendBeacon(url,new Blob([b],{type:'text/plain'}))) return; fetch(url,{method:'POST',body:b,keepalive:true,mode:'cors',headers:{'Content-Type':'text/plain'}}).catch(function(){}); }catch(e){} }
 var path=location.pathname.replace(/index\.html$/,'')||'/';
@@ -876,7 +887,7 @@ def clean_links(s):
 def main(out, shots=None):
     global HAS_DESIGNER; HAS_DESIGNER = bool(shots) and os.path.exists(os.path.join(shots, 'designer.png'))
     os.makedirs(os.path.join(out, 'product'), exist_ok=True); os.makedirs(os.path.join(out, 'learn'), exist_ok=True)
-    PAGES = []; NOINDEX = ('checkout.html', 'portal.html', 'support.html')
+    PAGES = []; NOINDEX = ('checkout.html', 'portal.html', 'support.html', 'exclude.html')
     def w(n, s):
         if n.endswith('.html'):   # every page says which address is its own, how it looks when shared, and carries the icon
             url = ST['url'] + '/' + ('' if n == 'index.html' else n[:-5]); root = '../' * n.count('/')
@@ -902,7 +913,7 @@ def main(out, shots=None):
         for p in PR:
             if os.path.exists(os.path.join(shots, p['id'] + '_dash.png')): SHOTS.add(p['id'])
         if os.path.exists(os.path.join(shots, 'hero_dash.png')): SHOTS.add('hero')
-    w('store.js', STORE_JS); w('track.js', TRACK_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index()); w('sample-reports.html', sample_reports()); shutil.copytree(os.path.join(HERE, 'web', 'real'), os.path.join(out, 'real'), dirs_exist_ok=True); [os.remove(os.path.join(out, 'real', x)) for x in ('pages.json',) if os.path.exists(os.path.join(out, 'real', x))]; shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('learn.html', learn_index()); [w('learn/' + a['slug'] + '.html', learn_article(a)) for a in __import__('learn').ARTICLES]; w('shop.html', shop()); w('find.html', find()); w('finder.js', open(os.path.join(HERE, 'web', 'finder.js'), encoding='utf-8').read()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('support.html', support()); w('portal.html', portal())
+    w('store.js', STORE_JS); w('track.js', TRACK_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index()); w('sample-reports.html', sample_reports()); shutil.copytree(os.path.join(HERE, 'web', 'real'), os.path.join(out, 'real'), dirs_exist_ok=True); [os.remove(os.path.join(out, 'real', x)) for x in ('pages.json',) if os.path.exists(os.path.join(out, 'real', x))]; shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('learn.html', learn_index()); [w('learn/' + a['slug'] + '.html', learn_article(a)) for a in __import__('learn').ARTICLES]; w('shop.html', shop()); w('find.html', find()); w('finder.js', open(os.path.join(HERE, 'web', 'finder.js'), encoding='utf-8').read()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('exclude.html', exclude_page()); w('support.html', support()); w('portal.html', portal())
     for k, _ in LG.PAGES: w(k + '.html', legal_page(k))
     fd = os.path.join(out, 'fonts'); shutil.rmtree(fd, ignore_errors=True); shutil.copytree(os.path.join(HERE, 'web', 'fonts'), fd)
     w(AP['index'], guide_index()); os.makedirs(os.path.join(out, AP['dir']), exist_ok=True)
