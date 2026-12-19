@@ -780,7 +780,7 @@ $('co-form').addEventListener('submit',function(ev){ ev.preventDefault();
 })();
 '''
 
-TRACK_JS = r'''/* Accounting Software visit statistics. No cookies, nothing stored in the browser, no address kept. Sends a few small
+TRACK_JS = r'''/* Accounting Software visit statistics. No cookies, no address kept; the only thing saved in the browser is the staff opt-out marker (see exclude.html). Sends a few small
    messages to api/t.php (page opened, a checkout step reached, time on page). Does nothing when the browser says Do Not Track. */
 (function(){
 var C=window.STORE_CONFIG||{}, N=navigator;
