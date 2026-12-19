@@ -85,6 +85,11 @@ function db(): PDO {
     if (!in_array('test', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN test INTEGER DEFAULT 0");   // paid in Paystack's test mode: no real money, can be erased in admin
     if (!in_array('sub_off', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN sub_off INTEGER DEFAULT 0");   // rent: cancelled, no further charges
     $d->exec('CREATE TABLE IF NOT EXISTS rent_payments (reference TEXT PRIMARY KEY, order_id INTEGER, amount INTEGER, created INTEGER)');
+    /* visit statistics: no cookies, no IP address kept. vid is a one-way code of address + browser + a salt that changes every day */
+    $d->exec('CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER, day TEXT, vid TEXT, ev TEXT, path TEXT, ref TEXT, src TEXT, med TEXT, camp TEXT, term TEXT, dev TEXT, br TEXT, lang TEXT, x TEXT)');
+    if (!in_array('ctry', array_column($d->query('PRAGMA table_info(events)')->fetchAll(), 'name'), true)) $d->exec("ALTER TABLE events ADD COLUMN ctry TEXT DEFAULT ''");   // two-letter country, worked out from the address and then the address is dropped
+    $d->exec('CREATE INDEX IF NOT EXISTS ev_day ON events (day, ev)'); $d->exec('CREATE INDEX IF NOT EXISTS ev_vid ON events (day, vid)');
+    $d->exec('CREATE TABLE IF NOT EXISTS ad_spend (id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT, camp TEXT, amount INTEGER, note TEXT, created INTEGER)');
     return $d;
 }
 /* a setting the admin can change (exchange rate, computers per licence, where support requests are sent); the config file is the default */
@@ -146,12 +151,14 @@ function b64u(string $s): string { return rtrim(strtr(base64_encode($s), '+/', '
 /* Deletes what the privacy policy says is deleted (store/legal.py): sign-in sessions past their life, used reset links,
    and support requests closed more than SUPPORT_KEEP_YEARS ago. Runs at most once a day. */
 const SUPPORT_KEEP_YEARS = 2;
+const STATS_KEEP_DAYS = 400;   // visit statistics are deleted after this many days (store/legal.py says the same)
 function sweep(PDO $d, int $now): void {
     $q = $d->query("SELECT v FROM settings WHERE k = 'swept'")->fetch(); if ($q && (int)$q['v'] > $now - 86400) return;
     $d->prepare("INSERT INTO settings (k, v) VALUES ('swept', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v")->execute([(string)$now]);
     $d->prepare('DELETE FROM psessions WHERE created < ?')->execute([$now - 14400]);
     $d->prepare('DELETE FROM sessions WHERE created < ?')->execute([$now - 43200]);
     $d->prepare('DELETE FROM resets WHERE expires < ?')->execute([$now]);
+    $d->prepare('DELETE FROM events WHERE t < ?')->execute([$now - STATS_KEEP_DAYS * 86400]);
     $old = $now - SUPPORT_KEEP_YEARS * 31557600;
     $d->prepare("DELETE FROM messages WHERE ticket_id IN (SELECT id FROM tickets WHERE status = 'closed' AND updated < ?)")->execute([$old]);
     $d->prepare("DELETE FROM tickets WHERE status = 'closed' AND updated < ?")->execute([$old]);
@@ -357,4 +364,63 @@ function page(string $title, string $inner): string {
         . '<link rel="stylesheet" href="' . $site . '/style.css"></head><body><div class="sheet"><header class="top"><div class="wrap"><a class="logo" href="' . $site . '/">Accounting Software</a><nav aria-label="Main"><a href="' . $site . '/shop.html">Shop</a><a href="' . $site . '/features.html">Features</a><a href="' . $site . '/applied.html">Applied IFRS &amp; US GAAP</a><a class="btn sm" href="' . $site . '/portal.html">Portal</a></nav></div></header>'
         . '<section class="blk"><div class="wrap"><h1 style="font-size:clamp(2rem,4vw,3rem);margin-bottom:22px">' . h($title) . '</h1>' . $inner . '</div></section>'
         . '<footer><div class="wrap f-low" style="margin-top:0;border-top:0"><span>Accounting Software</span><span class="f-legal"><a href="' . $site . '/terms.html">Terms of use</a><a href="' . $site . '/refunds.html">Refund policy</a><a href="' . $site . '/privacy.html">Privacy policy</a><a href="' . $site . '/cookies.html">Cookie policy</a></span></div></footer></div></body></html>';
+}
+
+/* ---- visit statistics (see store/legal.py: no cookies, no address kept, a daily-changing one-way code) ---- */
+function stats_salt(): string {
+    $d = db(); $day = gmdate('Y-m-d'); $q = $d->query("SELECT v FROM settings WHERE k = 'stat_salt'")->fetch();
+    if ($q && str_starts_with($q['v'], $day . ':')) return $q['v'];
+    $v = $day . ':' . bin2hex(random_bytes(16));
+    $d->prepare("INSERT INTO settings (k, v) VALUES ('stat_salt', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v")->execute([$v]); return $v;   // yesterday's salt is overwritten, so yesterday's codes can never be matched to anyone again
+}
+function stats_vid(): string { return substr(hash('sha256', stats_salt() . '|' . ($_SERVER['REMOTE_ADDR'] ?? '') . '|' . ($_SERVER['HTTP_USER_AGENT'] ?? '')), 0, 16); }
+function stats_is_bot(string $ua): bool { return $ua === '' || (bool)preg_match('/bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|pingdom|uptime|monitor|curl|wget|python|java\/|go-http|scrapy|httpclient|okhttp\/[0-9]|phantom|selenium|puppeteer|playwright/i', $ua); }
+function stats_is_admin(): bool { $tok = (string)($_COOKIE['as_admin'] ?? ''); if (!preg_match('/^[a-f0-9]{64}$/', $tok)) return false; $q = db()->prepare('SELECT 1 FROM sessions WHERE id = ?'); $q->execute([hash('sha256', $tok)]); return (bool)$q->fetch(); }
+function stats_device(string $ua): array {
+    $dev = preg_match('/ipad|tablet|kindle|silk/i', $ua) ? 'tablet' : (preg_match('/mobi|iphone|android/i', $ua) ? 'mobile' : 'desktop');
+    $br = preg_match('/edg\//i', $ua) ? 'Edge' : (preg_match('/opr\/|opera/i', $ua) ? 'Opera' : (preg_match('/samsungbrowser/i', $ua) ? 'Samsung Internet' : (preg_match('/fban|fbav|instagram/i', $ua) ? 'Facebook app' : (preg_match('/firefox|fxios/i', $ua) ? 'Firefox' : (preg_match('/chrome|crios/i', $ua) ? 'Chrome' : (preg_match('/safari/i', $ua) ? 'Safari' : 'Other'))))));
+    return [$dev, $br];
+}
+/* where a visit came from: the link's own labels (utm_*), else the site that sent them */
+function stats_source(string $qs, string $refHost, string $siteHost): array {
+    parse_str($qs, $q); $cl = fn($v) => strtolower(preg_replace('/[^a-z0-9._ \-+]/i', '', mb_substr((string)$v, 0, 60)));
+    $src = $cl($q['utm_source'] ?? ''); $med = $cl($q['utm_medium'] ?? ''); $camp = $cl($q['utm_campaign'] ?? ''); $term = $cl($q['utm_content'] ?? ($q['utm_term'] ?? ''));
+    $h = preg_replace('/^(www|m|l|lm|mobile|web)\./', '', strtolower($refHost)); $own = $h !== '' && ($h === preg_replace('/^www\./', '', strtolower($siteHost)));
+    if ($src === '') {
+        if (!empty($q['fbclid'])) { $src = 'facebook'; $med = $med ?: 'social-or-ad'; }
+        elseif (!empty($q['gclid'])) { $src = 'google'; $med = $med ?: 'cpc'; }
+        elseif ($h !== '' && !$own) {
+            $map = ['facebook.com' => ['facebook', 'social'], 'fb.com' => ['facebook', 'social'], 'instagram.com' => ['instagram', 'social'], 'linkedin.com' => ['linkedin', 'social'], 'lnkd.in' => ['linkedin', 'social'], 'twitter.com' => ['x', 'social'], 't.co' => ['x', 'social'], 'x.com' => ['x', 'social'], 'youtube.com' => ['youtube', 'social'], 'whatsapp.com' => ['whatsapp', 'social'], 'wa.me' => ['whatsapp', 'social'], 'tiktok.com' => ['tiktok', 'social'], 'pinterest.com' => ['pinterest', 'social'], 'reddit.com' => ['reddit', 'social'], 'bing.com' => ['bing', 'organic'], 'duckduckgo.com' => ['duckduckgo', 'organic'], 'yahoo.com' => ['yahoo', 'organic'], 'ecosia.org' => ['ecosia', 'organic'], 'yandex.com' => ['yandex', 'organic']];
+            $hit = null; foreach ($map as $dom => $v) if ($h === $dom || str_ends_with($h, '.' . $dom)) { $hit = $v; break; }
+            if (!$hit && preg_match('/(^|\.)google\./', $h)) $hit = ['google', 'organic'];
+            [$src, $med] = $hit ?: [mb_substr($h, 0, 60), 'referral'];
+        }
+    }
+    return [$src, $med ?: ($src !== '' ? 'link' : ''), $camp, $term, $own ? '' : mb_substr($h, 0, 60)];
+}
+/* The visitor's country: a header from the host's network if there is one, else a local country list (tools/make_geo.py makes it
+   from free DB-IP data). The address is looked up in memory and only the two-letter country is kept. */
+function geo_country(): string {
+    foreach (['HTTP_CF_IPCOUNTRY', 'HTTP_X_COUNTRY_CODE', 'HTTP_GEOIP_COUNTRY_CODE'] as $h) { $v = strtoupper((string)($_SERVER[$h] ?? '')); if (preg_match('/^[A-Z]{2}$/', $v) && $v !== 'XX' && $v !== 'T1') return $v; }
+    $f = (string)(cfg('geo_file') ?? ''); if ($f === '') $f = __DIR__ . '/../../store-data/geo-country.bin'; if (!is_file($f)) return '';
+    $ip = (string)($_SERVER['REMOTE_ADDR'] ?? ''); $bin = @inet_pton($ip); if ($bin === false) return '';
+    $fh = @fopen($f, 'rb'); if (!$fh) return ''; $hd = fread($fh, 12); if (strlen($hd) < 12 || substr($hd, 0, 4) !== 'GEO1') { fclose($fh); return ''; }
+    $n4 = unpack('N', substr($hd, 4, 4))[1]; $n6 = unpack('N', substr($hd, 8, 4))[1];
+    $v6 = strlen($bin) === 16; if ($v6 && substr($bin, 0, 12) === "\0\0\0\0\0\0\0\0\0\0\xff\xff") { $bin = substr($bin, 12); $v6 = false; }
+    $key = $v6 ? substr($bin, 0, 8) : $bin; $rl = $v6 ? 18 : 10; $kl = $v6 ? 8 : 4; $base = 12 + ($v6 ? $n4 * 10 : 0); $lo = 0; $hi = ($v6 ? $n6 : $n4) - 1; $out = '';
+    while ($lo <= $hi) { $mid = ($lo + $hi) >> 1; fseek($fh, $base + $mid * $rl); $r = fread($fh, $rl); if (strlen($r) < $rl) break; $a = substr($r, 0, $kl); $b = substr($r, $kl, $kl);
+        if (strcmp($key, $a) < 0) $hi = $mid - 1; elseif (strcmp($key, $b) > 0) $lo = $mid + 1; else { $out = substr($r, 2 * $kl, 2); break; } }
+    fclose($fh); return preg_match('/^[A-Z]{2}$/', $out) ? $out : '';
+}
+function record_event(string $ev, string $path, array $o = []): void {
+    $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? ''); if (stats_is_bot($ua)) return;
+    [$dev, $br] = stats_device($ua); $lang = strtoupper(substr(preg_replace('/[^A-Za-z\-]/', '', explode(',', (string)($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''))[0] ?? ''), 0, 8));
+    db()->prepare('INSERT INTO events (t, day, vid, ev, path, ref, src, med, camp, term, dev, br, lang, x, ctry) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        ->execute([time(), gmdate('Y-m-d'), stats_vid(), $ev, $path, $o['ref'] ?? '', $o['src'] ?? '', $o['med'] ?? '', $o['camp'] ?? '', $o['term'] ?? '', $dev, $br, $lang, mb_substr((string)($o['x'] ?? ''), 0, 80), ($o['ev_ctry'] ?? null) ?? geo_country()]);
+}
+/* a payment confirmed by Paystack, tied to the visit that made it (when the buyer's own browser asked for the key page the same day) */
+function record_paid(array $o): void {
+    if (stats_is_admin() || empty($o['reference'])) return;
+    $q = db()->prepare("SELECT 1 FROM events WHERE ev = 'paid' AND x = ?"); $q->execute([mb_substr((string)$o['reference'], 0, 80)]); if ($q->fetch()) return;
+    record_event('paid', '/order', ['x' => (string)$o['reference']]);
 }

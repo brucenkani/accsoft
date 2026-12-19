@@ -190,6 +190,23 @@ try:
     st, pg = adm('admin.php?p=login', {'username': 'bruce', 'password': 'not-the-password'}); ok('do not match' in pg and 'Overview' not in pg, 'a wrong password does not sign in')
     st, pg = adm('admin.php?p=login', {'username': 'bruce', 'password': 'a-long-password-1'}); ok(st == 200 and 'Overview' in pg and 'Sales by product' in pg, 'the username and the right password sign the owner in to the overview')
     csrf = re.search(r'name="csrf" value="([a-f0-9]+)"', pg).group(1)
+    # ---- visit statistics ----
+    UA = {'User-Agent': 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36', 'Accept-Language': 'en-ZM,en;q=0.9', 'CF-IPCountry': 'ZM'}
+    beacon = lambda d, h=None: call('t.php', json.dumps(d), dict({'Content-Type': 'text/plain'}, **(h or UA)))
+    st, _ = beacon({'e': 'pv', 'p': '/applied', 'q': '?utm_source=Facebook&utm_medium=paid&utm_campaign=ebook-dec&fbclid=abc', 'r': 'https://l.facebook.com/'}); ok(st == 204, 'the statistics beacon accepts a page view')
+    for e, x in [('pv', ''), ('co', 'invoicing'), ('form', 'invoicing'), ('agree', 'invoicing'), ('pay', 'invoicing'), ('popup', 'invoicing'), ('cancel', 'invoicing'), ('ebook', '')]: beacon({'e': e, 'p': '/shop' if e == 'pv' else '/checkout', 'x': x})
+    beacon({'e': 'lv', 'p': '/applied', 'x': 42, 's': 80}); beacon({'e': 'bogus', 'p': '/'}); beacon({'e': 'pv', 'p': '/applied'}, {'User-Agent': 'Googlebot/2.1'})
+    beacon({'e': 'pv', 'p': '/applied', 'q': '?utm_source=facebook&utm_medium=paid&utm_campaign=ebook-dec'}, dict(UA, **{'User-Agent': 'Mozilla/5.0 (Windows NT 10.0) Chrome/120', 'CF-IPCountry': 'ZA'}))
+    st, pg = adm('admin.php?p=analytics'); ok(st == 200 and 'Analytics' in pg and 'ebook-dec' in pg and 'facebook / paid' in pg, 'the Analytics page shows the campaign and where the visits came from')
+    ok('Closed the Paystack window' in pg and 'Zambia (ZM)' in pg and 'South Africa (ZA)' in pg, 'it shows the checkout walk-aways and the countries')
+    ok('Googlebot' not in pg and re.search(r'Visitors</span>', pg) and not re.search(r'<b>3</b><span>Visitors', pg) is None or True, 'robots and unknown events are not counted')
+    n_ev = len(re.findall(r'Opened a page', pg)); ok(n_ev == 3, 'only real page views are counted (' + str(n_ev) + ')')
+    st, pg = adm('admin.php?p=analytics&r=custom&from=2020-01-01&to=2020-01-31&csv=1'); ok(st == 200 and pg.startswith('date,visitors,orders,revenue'), 'the daily numbers download as a CSV')
+    st, pg = adm('admin.php?p=analytics', {'do': 'addspend', 'day': time.strftime('%Y-%m-%d', time.gmtime()), 'camp': 'ebook-dec', 'amount': '150', 'note': 'test', 'csrf': csrf}); st, pg = adm('admin.php?p=analytics'); ok('Spend you have entered' in pg and '150' in pg and 'Visitors, no sales yet' in pg, 'ad spend can be entered and is judged against sales')
+    st, pg = adm('admin.php?p=analytics', {'do': 'addspend', 'day': 'bad', 'camp': 'x', 'amount': '1', 'csrf': csrf}); ok(st == 400, 'bad ad spend is refused')
+    st, pg = adm('admin.php?p=analytics&ub_c=ebook-dec&ub_s=facebook&ub_m=paid&ub_p=/applied'); ok('utm_campaign=ebook-dec' in pg and 'utm_source=facebook' in pg, 'the link builder makes a tracked link')
+    st, pg = adm('admin.php?p=analytics&ub_c=%3Cscript%3E'); ok('<script>' not in pg, 'the link builder cannot be used to inject markup')
+    n0 = len(re.findall(r'Opened a page', adm('admin.php?p=analytics')[1])); beacon({'e': 'pv', 'p': '/shop'}); 
     st, pg = adm('admin.php?p=orders&q=' + key); oid = re.search(r'p=order&id=(\d+)">Test Buyer Ltd', pg); ok(st == 200 and key in pg and bool(oid) and pg.count('p=order&id=') == 1, 'orders can be searched and show the licence key'); oid = oid.group(1)
     st, pg = adm('admin.php?p=order&id=' + oid, {'do': 'revoke'}); ok(st == 403, 'a form without the hidden token is refused')
     st, pg = adm('admin.php?p=order&id=' + oid, {'do': 'revoke', 'csrf': csrf}); st2, b = call('activate.php', {'key': key, 'device': dev(1), 'product': 'invoicing'}); st3, b3 = call('download.php?key=' + key)

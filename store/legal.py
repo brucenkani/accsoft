@@ -20,7 +20,7 @@ def T(heads, rows):
 def privacy(S):
     n, o, m = S['name'], S['owner'], S['email']
     return dict(
-     lead=f'{n} sells software that runs on your own computer. That shapes this policy: your accounting records never reach us, there are no customer accounts, and the site has no advertising or analytics trackers.',
+     lead=f'{n} sells software that runs on your own computer. That shapes this policy: your accounting records never reach us, there are no customer accounts, and the site uses no cookies and no advertising trackers. It counts visits in a way that cannot identify you.',
      sections=[
       ('short', 'The short version', f"""<ul>
 <li>To sell you a licence we keep the name the licence is made out to, your email address and a record of the order. For a monthly rental we also keep the dates it is paid to and the reference Paystack gives the subscription.</li>
@@ -42,10 +42,13 @@ def privacy(S):
         ('You sign in to the portal with a licence key', 'A sign-in session linked to your order, held in one cookie.', 'To show your products, keys, downloads and requests without an account.', 'Performance of the contract.', 'Until you sign out, 30 minutes without use, or 4 hours at most.'),
         ('You email us', 'Your address and whatever you write.', 'To answer you.', 'Legitimate interest in answering enquiries.', 'Up to two years after the last message.'),
        ]) + f"""<p>Information is collected from you directly, and from Paystack when it confirms your payment. If you do not give a name and email address, a licence cannot be issued.</p>"""),
+      ('stats', 'Visit statistics', f"""<p>To learn which pages help visitors and where they stop before buying, the site counts visits itself, on its own server. When a page opens, or when you reach a step of the checkout (for example, you open the checkout, tick the terms box, or press Pay), your browser sends a short message that holds: the page address; the website or advert link you came from; your device type, browser name and language; and, for a few pages, the time spent and how far down you read. The country is worked out from your IP address and only the two-letter country code is kept.</p>
+<p><b>What is not kept.</b> Your IP address is not stored. No cookie is set and nothing is saved in your browser for this. To count a visit once a day, the server makes a one-way code from your IP address and browser details mixed with a secret that is replaced every day; yesterday's secret is deleted, so the code cannot be turned back into you or matched with another day. Nothing you type (name, email, payment details) is part of these messages. Visits by signed-in staff and by search-engine robots are not counted, and browsers that send a "Do Not Track" or Global Privacy Control signal are not counted at all.</p>
+<p><b>Why and how long.</b> Our legitimate interest in running and improving the store, and in knowing whether paid advertising works. These records are deleted after 400 days. A completed purchase is linked to the visit that made it only on the same day, through the same one-way code. Country lookup uses IP-to-country data by <a href="https://db-ip.com">DB-IP.com</a>.</p>"""),
       ('not', 'What is not collected', f"""<ul>
 <li><b>Your accounting data.</b> Companies, customers, employees, payroll, invoices and everything else entered in a tool stay on your own computer or server. The programs do not upload them and {n} cannot read them.</li>
 <li><b>Live demo data.</b> The demos run inside your browser. What you type is kept in your browser's own storage on your device and is never sent to us.</li>
-<li><b>Tracking and profiling.</b> There are no analytics scripts, advertising pixels, social media plugins or cross-site trackers on this site. Fonts are served from this site, not from a third party.</li>
+<li><b>Tracking and profiling.</b> There are no advertising pixels, social media plugins, third-party analytics services or cross-site trackers on this site, and no profile of you is built. The only counting is the anonymous visit statistics described above. Fonts are served from this site, not from a third party.</li>
 <li><b>Sensitive information.</b> We do not ask for identity numbers, health information or other special categories of information. Please do not put them in a support request.</li></ul>
 <p>If you record information about other people in a tool, such as employees or customers, you are responsible for that information under the laws that apply to you. We do not process it for you and are not your processor or operator.</p>"""),
       ('share', 'Who receives it', f"""<ul>
@@ -158,7 +161,7 @@ def refunds(S):
 def cookies(S):
     n, m = S['name'], S['email']
     return dict(
-     lead=f'{n} uses no advertising, analytics or tracking cookies. The only cookies and browser storage are the ones needed to do what you asked, so there is no cookie banner and nothing to accept or refuse.',
+     lead=f'{n} uses no advertising, analytics or tracking cookies. The only cookies and browser storage are the ones needed to do what you asked, so there is no cookie banner and nothing to accept or refuse. Visits are counted without cookies, as described below.',
      sections=[
       ('what', 'What cookies and browser storage are', """<p>A cookie is a small text file a website asks your browser to keep and send back. Browsers also offer storage that stays on your device and is not sent with each request. European rules treat both in the same way: anything not strictly necessary for a service you asked for needs your consent first. Nothing on this site falls into that category.</p>"""),
       ('ours', 'What this site sets', T(('Name', 'Set when', 'What it does', 'Lasts'), [
@@ -167,10 +170,10 @@ def cookies(S):
         ('Live demo data (local storage and IndexedDB)', 'You open a live demo of a tool.', 'Holds the sample company and anything you type into the demo, entirely on your own device. It is never sent to us.', 'Until you clear your browser\'s site data.'),
        ]) + "<p>Each of these is strictly necessary for the feature it belongs to, and is set only when you use that feature. Browsing the shop, product pages and guides sets nothing at all.</p>"),
       ('third', 'Paystack, at checkout', """<p>When you press "Pay with Paystack", the payment form is loaded from Paystack's servers. Paystack may set its own cookies to take the payment securely and prevent fraud. Those cookies are Paystack's, are set only when you choose to pay, and are covered by Paystack's own policies on paystack.com.</p>"""),
-      ('none', 'What this site does not use', """<ul><li>No analytics or statistics cookies.</li><li>No advertising or retargeting cookies or pixels.</li><li>No social media buttons that track.</li><li>No fonts, scripts or images loaded from third parties on ordinary pages.</li></ul>
-<p>Because of this the site treats every visitor as if a "do not track" or Global Privacy Control signal were switched on.</p>"""),
+      ('none', 'What this site does not use', """<ul><li>No analytics or statistics cookies. The site does count visits, but without any cookie or browser storage: see the privacy policy, section Visit statistics.</li><li>No advertising or retargeting cookies or pixels.</li><li>No social media buttons that track.</li><li>No fonts, scripts or images loaded from third parties on ordinary pages.</li></ul>
+<p>If your browser sends a "Do Not Track" or Global Privacy Control signal, your visit is not counted at all.</p>"""),
       ('control', 'Your control', """<p>You can block or delete cookies and site data in your browser's settings. If you block them for this site, the portal sign-in and the "Build your own system" upgrade will not work, and live demos will not remember what you entered. Buying, downloading and reading the guides work without them, apart from Paystack's payment form.</p>"""),
-      ('changes', 'Changes', f"""<p>If the site ever starts using a cookie that is not strictly necessary, this page will be updated first and your consent will be asked before it is set. Questions: <a href="mailto:{m}">{m}</a>.</p>"""),
+      ('changes', 'Changes', f"""<p>If the site ever starts using a cookie or browser storage that is not strictly necessary, this page will be updated first and your consent will be asked before it is set. Questions: <a href="mailto:{m}">{m}</a>.</p>"""),
      ])
 
 BUILD = {'privacy': privacy, 'terms': terms, 'refunds': refunds, 'cookies': cookies}

@@ -74,7 +74,7 @@ def page(title, desc, body, root='', script='', here=''):
 <div><b>Buying</b><a href="{root}features.html#how">How buying works</a><a href="{root}features.html#faq">Questions</a><a href="{root}portal.html">Portal</a><a href="{root}support.html">Support</a><a href="{root}refunds.html">Refund policy</a></div>
 <div><b>Contact</b><a href="mailto:{e(ST['email'])}">{e(ST['email'])}</a><span>A store of {e(ST['owner'])}</span></div></div>
 <div class="wrap f-low"><span>Prices are in US dollars: pay once to own, or rent by the month. Payments are handled by Paystack.</span><span class="f-legal"><a href="{root}terms.html">Terms of use</a><a href="{root}licence.html">Licence terms</a><a href="{root}privacy.html">Privacy policy</a><a href="{root}cookies.html">Cookie policy</a></span></div></footer>
-</div><script src="{root}config.js"></script><script src="{root}prices.js"></script>{THEME_JS}{script}</body></html>
+</div><script src="{root}config.js"></script><script src="{root}prices.js"></script><script src="{root}track.js" defer></script>{THEME_JS}{script}</body></html>
 """
 
 def _join(L): return L[0] if len(L) == 1 else ', '.join(L[:-1]) + ' or ' + L[-1]
@@ -521,17 +521,17 @@ EBOOK = r'''
 <div class="ebk-t"><h2>The free eBook: Applied IFRS &amp; US GAAP</h2>
 <p>One company, followed from its first entry to complete financial statements. 209 pages, 32 chapters, IFRS with the US GAAP differences. Free, no sign-up.</p>
 <svg class="ebk-arrow" viewBox="0 0 120 100" aria-hidden="true"><path d="M10 12C70 -2 104 24 78 52C62 70 76 76 84 84" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="2 8"/><path d="M68 78l16 16l15-19" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-<a class="btn ebk-btn" id="ebk-go" href="ebooks/Applied_IFRS_and_US_GAAP.pdf" download="Applied_IFRS_and_US_GAAP.pdf"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 11l5 5 5-5M4 20h16"/></svg>Download the free eBook (PDF)</a>
+<a class="btn ebk-btn" id="ebk-go" data-t="ebook" href="ebooks/Applied_IFRS_and_US_GAAP.pdf" download="Applied_IFRS_and_US_GAAP.pdf"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 11l5 5 5-5M4 20h16"/></svg>Download the free eBook (PDF)</a>
 <p class="ebk-s">PDF · about 4 MB · opens on any phone or computer</p></div></div></div>
 <div class="ebk-ov" id="ebk-ov" hidden role="dialog" aria-modal="true" aria-labelledby="ebk-h"><div class="ebk-card">
 <h3 id="ebk-h">Your download has started</h3>
 <p>Enjoy the book. If it helps you, follow, like and share our Facebook page so more accountants find it.</p>
-<div class="ebk-fb"><a class="btn" target="_blank" rel="noopener" href="https://www.facebook.com/profile.php?id=1543250432200070">Follow and like on Facebook</a><a class="btn ghost" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Faccsoft.store%2Fapplied">Share this book</a></div>
+<div class="ebk-fb"><a class="btn" data-t="fb_follow" target="_blank" rel="noopener" href="https://www.facebook.com/profile.php?id=1543250432200070">Follow and like on Facebook</a><a class="btn ghost" data-t="fb_share" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Faccsoft.store%2Fapplied">Share this book</a></div>
 <p class="ebk-n">While you are here, see the offline accounting systems on sale. Taking you to the shop in <b id="ebk-c">10</b> seconds.</p>
-<div class="ebk-fb"><a class="btn" href="shop.html">Go to the shop now</a><button type="button" class="btn ghost" id="ebk-stay">Stay on this page</button></div></div></div></section>
+<div class="ebk-fb"><a class="btn" data-t="ebook_shop" href="shop.html">Go to the shop now</a><button type="button" class="btn ghost" id="ebk-stay" data-t="ebook_stay">Stay on this page</button></div></div></div></section>
 <script>(function(){var a=document.getElementById('ebk-go'),o=document.getElementById('ebk-ov');if(!a||!o)return;var t,n=10,c=document.getElementById('ebk-c');
 function stop(){clearInterval(t);o.hidden=true}
-a.addEventListener('click',function(){setTimeout(function(){o.hidden=false;n=10;c.textContent=n;clearInterval(t);t=setInterval(function(){n--;c.textContent=n;if(n<=0){clearInterval(t);location.href='shop.html'}},1000)},700)});
+a.addEventListener('click',function(){setTimeout(function(){o.hidden=false;n=10;c.textContent=n;clearInterval(t);t=setInterval(function(){n--;c.textContent=n;if(n<=0){clearInterval(t);window.track&&track('ebook_shop','auto');setTimeout(function(){location.href='shop.html'},120)}},1000)},700)});
 document.getElementById('ebk-stay').addEventListener('click',stop);document.addEventListener('keydown',function(e){if(e.key==='Escape')stop()})})()</script>
 '''
 
@@ -711,7 +711,7 @@ if(id.indexOf('suite:')===0&&SU){ mods=id.slice(6).split(',').filter(function(m)
   var pr=up?up.price:Math.min(Math.floor(sum*(100-pct)/100),SU.erp);
   if(up||mods.length>=SU.min) P.suite={name:up?'Modules for your '+SU.name:SU.name,price:pr,list:up?pr:lst};
   var ul=$('co-mods'); ul.hidden=false; mods.forEach(function(m){ var li=document.createElement('li'); li.textContent=SU.m[m].name; ul.appendChild(li); }); }
-var p=P[id];
+var p=P[id]; var T=function(e,x){ try{ window.track&&window.track(e,x); }catch(_){} }; var _f=0; document.addEventListener('focusin',function(ev){ if(!_f&&ev.target&&/^(co-name|co-email)$/.test(ev.target.id)){ _f=1; T('form',id); } }); document.addEventListener('change',function(ev){ if(ev.target&&ev.target.id==='co-agree'&&ev.target.checked) T('agree',id); });
 var msg=function(t,err){ var m=$('co-msg'); m.textContent=t; m.className='msg'+(err?' err':''); };
 if(up){ $('co-name').value=up.licensee||''; $('co-name').readOnly=true; if(up.email) $('co-email').value=up.email; }
 if(!p){ $('co-prod').textContent='No tool chosen'; $('co-pay').disabled=true; msg('Choose a tool in the shop first.',true); return; }
@@ -733,7 +733,7 @@ function paint(){
   $('co-rentnote').hidden=!r; $('co-pay').textContent=r?'Rent with Paystack':'Pay with Paystack';
   $('co-title').textContent=(r?'Rent ':'Buy ')+p.name; document.title=(r?'Rent ':'Buy ')+p.name;
 }
-$('co-prod').textContent=p.name; paint();
+$('co-prod').textContent=p.name; paint(); T('co',id+(wantRent?':rent':''));
 var repriced=function(){ charge=same?p.price:Math.ceil(p.price*rate); paint(); }; window.addEventListener('prices:ready',repriced); if(window.PRICES_READY) repriced();
 Array.prototype.forEach.call(document.querySelectorAll('input[name=plan]'),function(x){ x.addEventListener('change',paint); });
 function setRate(cur,rt){ if(!cur||cur===CUR.code||!(rt>0)) return; chargeCur=cur; rate=rt; same=false; charge=Math.ceil(p.price*rt); paint(); }
@@ -746,16 +746,16 @@ $('co-form').addEventListener('submit',function(ev){ ev.preventDefault();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ msg('Enter a valid email address.',true); $('co-email').focus(); return; }
   if(!$('co-agree').checked){ msg('Tick the box to agree to the terms before paying.',true); $('co-agree').focus(); return; }
   if(!C.paystackKey){ msg('Payments are not switched on yet. Your details look right; nothing was charged.'); return; }
-  var btn=$('co-pay'); btn.disabled=true; msg('Opening Paystack…');
+  var btn=$('co-pay'); btn.disabled=true; msg('Opening Paystack…'); T('pay',id+(isRent()?':rent':''));
   var s=document.createElement('script'); s.src='https://js.paystack.co/v2/inline.js';
   s.onerror=function(){ btn.disabled=false; msg('Paystack could not be loaded. Check your connection and try again.',true); };
   var rent=isRent();
   s.onload=function(){
     var meta={ product:id, licensee:name, basis:((document.querySelector('input[name=basis]:checked')||{}).value||'ifrs'), agreed:window.STORE_TERMS||'yes', plan:rent?'rent':'own', modules:mods?mods.join(','):undefined, upgrade:up?up.pass:undefined, custom_fields:[{display_name:'Tool',variable_name:'tool',value:p.name},{display_name:'Licensed to',variable_name:'licensee',value:name}] };
-    var fail=function(t){ btn.disabled=false; msg(t,true); };
-    var open=function(extra){ try{ var o={ key:C.paystackKey, email:email, metadata:meta,
+    var fail=function(t){ T('err',id); btn.disabled=false; msg(t,true); };
+    var open=function(extra){ try{ T('popup',id); var o={ key:C.paystackKey, email:email, metadata:meta,
         onSuccess:function(t){ msg('Payment received. Preparing your download…'); location.href=(C.api||'/api/')+'order.php?reference='+encodeURIComponent(t.reference); },
-        onCancel:function(){ btn.disabled=false; msg('Payment cancelled. Nothing was charged.'); },
+        onCancel:function(){ T('cancel',id); btn.disabled=false; msg('Payment cancelled. Nothing was charged.'); },
         onError:function(e){ fail('The payment did not go through: '+((e&&e.message)||'please try again')+'.'); } };
       for(var k in extra) o[k]=extra[k]; new PaystackPop().newTransaction(o); }
       catch(e){ fail('Paystack could not start. Please try again.'); } };
@@ -767,6 +767,26 @@ $('co-form').addEventListener('submit',function(ev){ ev.preventDefault();
     fetch((C.api||'/api/')+'plan.php?product='+encodeURIComponent(id)).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.plan) throw 0; open({ plan:j.plan, currency:j.currency }); }).catch(function(){ fail('The monthly rental could not be set up just now. Please try again in a moment.'); });
   };
   document.head.appendChild(s); });
+})();
+'''
+
+TRACK_JS = r'''/* Accounting Software visit statistics. No cookies, nothing stored in the browser, no address kept. Sends a few small
+   messages to api/t.php (page opened, a checkout step reached, time on page). Does nothing when the browser says Do Not Track. */
+(function(){
+var C=window.STORE_CONFIG||{}, N=navigator;
+if(N.doNotTrack==='1'||window.doNotTrack==='1'||N.globalPrivacyControl||location.protocol==='file:') { window.track=function(){}; return; }
+var base=(C.api||'/api/'); if(base.slice(-1)!=='/') base+='/'; var url=base+'t.php';
+function send(o){ try{ var b=JSON.stringify(o); if(N.sendBeacon&&N.sendBeacon(url,new Blob([b],{type:'text/plain'}))) return; fetch(url,{method:'POST',body:b,keepalive:true,mode:'cors',headers:{'Content-Type':'text/plain'}}).catch(function(){}); }catch(e){} }
+var path=location.pathname.replace(/index\.html$/,'')||'/';
+window.track=function(e,x){ send({e:e,p:path,x:x==null?'':String(x)}); };
+send({e:'pv',p:path,q:location.search,r:document.referrer});
+var t0=Date.now(), mx=0, sent=0;
+function sc(){ var h=document.documentElement, d=(h.scrollHeight-h.clientHeight); var v=d>0?Math.round(100*(window.pageYOffset||h.scrollTop)/d):100; if(v>mx) mx=v; }
+window.addEventListener('scroll',sc,{passive:true});
+function leave(){ if(sent) return; sent=1; sc(); send({e:'lv',p:path,x:Math.round((Date.now()-t0)/1000),s:mx}); }
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden') leave(); else sent=0; });
+window.addEventListener('pagehide',leave);
+document.addEventListener('click',function(ev){ var a=ev.target&&ev.target.closest&&ev.target.closest('[data-t]'); if(a) window.track(a.getAttribute('data-t'),a.getAttribute('data-tx')||''); },true);
 })();
 '''
 
@@ -882,7 +902,7 @@ def main(out, shots=None):
         for p in PR:
             if os.path.exists(os.path.join(shots, p['id'] + '_dash.png')): SHOTS.add(p['id'])
         if os.path.exists(os.path.join(shots, 'hero_dash.png')): SHOTS.add('hero')
-    w('store.js', STORE_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index()); w('sample-reports.html', sample_reports()); shutil.copytree(os.path.join(HERE, 'web', 'real'), os.path.join(out, 'real'), dirs_exist_ok=True); [os.remove(os.path.join(out, 'real', x)) for x in ('pages.json',) if os.path.exists(os.path.join(out, 'real', x))]; shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('learn.html', learn_index()); [w('learn/' + a['slug'] + '.html', learn_article(a)) for a in __import__('learn').ARTICLES]; w('shop.html', shop()); w('find.html', find()); w('finder.js', open(os.path.join(HERE, 'web', 'finder.js'), encoding='utf-8').read()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('support.html', support()); w('portal.html', portal())
+    w('store.js', STORE_JS); w('track.js', TRACK_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index()); w('sample-reports.html', sample_reports()); shutil.copytree(os.path.join(HERE, 'web', 'real'), os.path.join(out, 'real'), dirs_exist_ok=True); [os.remove(os.path.join(out, 'real', x)) for x in ('pages.json',) if os.path.exists(os.path.join(out, 'real', x))]; shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('learn.html', learn_index()); [w('learn/' + a['slug'] + '.html', learn_article(a)) for a in __import__('learn').ARTICLES]; w('shop.html', shop()); w('find.html', find()); w('finder.js', open(os.path.join(HERE, 'web', 'finder.js'), encoding='utf-8').read()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('support.html', support()); w('portal.html', portal())
     for k, _ in LG.PAGES: w(k + '.html', legal_page(k))
     fd = os.path.join(out, 'fonts'); shutil.rmtree(fd, ignore_errors=True); shutil.copytree(os.path.join(HERE, 'web', 'fonts'), fd)
     w(AP['index'], guide_index()); os.makedirs(os.path.join(out, AP['dir']), exist_ok=True)

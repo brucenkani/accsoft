@@ -3,7 +3,7 @@
 require __DIR__ . '/lib.php';
 $ref = (string)($_GET['reference'] ?? ''); if (!preg_match('/^[A-Za-z0-9._=-]{6,100}$/', $ref)) fail(400, 'No payment reference.');
 throttle('order', 30, 600);
-$o = fulfil(paystack_verify($ref)); $p = product($o['product']);
+$o = fulfil(paystack_verify($ref)); $p = product($o['product']); try { record_paid($o); } catch (Throwable $e) { /* statistics never stop a buyer getting their key */ }
 $names = fn(array $ids) => '<ul style="max-width:62ch;line-height:1.7">' . implode('', array_map(fn($id) => '<li>' . h(product($id)['name'] ?? $id) . '</li>', $ids)) . '</ul>';
 if ($o['product'] === 'suite-upgrade') {
     echo page('Thank you. Your modules are added.', '<p>These were added to your system:</p>' . $names(order_modules($o))

@@ -55,7 +55,7 @@ function frame(string $title, string $inner, ?array $A = null, string $here = ''
     $nav = '';
     if ($A) {
         $open = (int)one("SELECT COUNT(*) c FROM tickets WHERE status = 'open'")['c'];
-        $items = [['dash', 'Overview'], ['orders', 'Orders and licences'], ['tickets', 'Support' . ($open ? ' (' . $open . ')' : '')], ['products', 'Products']];
+        $items = [['dash', 'Overview'], ['analytics', 'Analytics'], ['orders', 'Orders and licences'], ['tickets', 'Support' . ($open ? ' (' . $open . ')' : '')], ['products', 'Products']];
         if ($A['role'] === 'owner') array_push($items, ['settings', 'Settings'], ['admins', 'Admins'], ['audit', 'Activity']);
         $items[] = ['account', 'My account'];
         foreach ($items as [$k, $l]) $nav .= '<a href="admin.php?p=' . $k . '"' . ($here === $k ? ' aria-current="page"' : '') . '>' . h($l) . '</a>';
@@ -151,6 +151,8 @@ if ($p === 'login' || !$A || !empty($S['pending'])) {
 $OWNER = $A['role'] === 'owner';
 if (in_array($p, ['settings', 'admins', 'audit'], true) && !$OWNER) { http_response_code(403); echo frame('Owners only', '<p>Ask an owner to do this.</p>', $A); exit; }
 if ($p === 'logout') { if ($POST) { audit($A, 'signed out'); session_end(); } header('Location: ' . cfg('site') . '/portal.html', true, 303); exit; }
+
+if ($p === 'analytics') { require __DIR__ . '/analytics_view.php'; }
 
 if ($p === 'dash') {
     $since = fn(int $s) => all("SELECT currency, COUNT(*) n, SUM(amount) a FROM orders WHERE created > ? AND status != 'refunded' AND amount > 0 GROUP BY currency", [time() - $s]);
