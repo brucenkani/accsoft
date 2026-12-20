@@ -59,7 +59,7 @@ THEME_JS = ("<script>(function(){var r=document.documentElement,b=document.query
 
 LEANNAV = lambda r: f'<a href="{r}shop.html">Shop</a><a href="{r}find.html">Help me choose</a><a href="{r}applied.html">Free eBook</a><a href="{r}support.html">Support</a>'
 
-def page(title, desc, body, root='', script='', here='', lean=False):
+def page(title, desc, body, root='', script='', here='', lean=True):
     PBAR = f'<a class="pbar" data-pr="promo" href="{root}shop.html"{"" if PROMO else " hidden"}><b>{e((PROMO or {"name": "Offer"})["name"])}</b> {(PROMO or {"pct": 0})["pct"]}% off every product.<span class="cd" data-cd hidden></span></a>'
     nav = lambda k, href, label: f'<a href="{root}{href}"{" aria-current=\"page\"" if here == k else ""}>{label}</a>'
     return f"""<!DOCTYPE html>
