@@ -65,6 +65,11 @@ try:
         pg.click('[data-open]'); pg.wait_for_function("typeof S!=='undefined'&&S&&S.company&&!S.isSample", timeout=60000); pg.wait_for_timeout(600)
         again = pg.evaluate("({n:S.company.name,t:S.company.tradingName,b:S.company.basis,k:S.company.kind})"); ok(again == {'n': 'Acme Traders', 't': 'Acme Wholesale', 'b': 'usgaap', 'k': 'trading'}, 'opened again, the books are exactly as left: %s' % again)
         ok(pg.evaluate("licEditable()") is True, 'while the rental is active the books can be changed')
+        ok(pg.locator('#web-strip').count() == 1 and 'My companies' in pg.inner_text('#web-strip') and 'Subscription' in pg.inner_text('#web-strip'), 'inside the program a bar leads back to My companies, Add a company, Subscription and Sign out')
+        pg.click('#web-strip [data-h]'); pg.wait_for_selector('[data-open]'); ok('Your companies' in pg.inner_text('h1') and 'Subscription' in pg.inner_text('main'), 'My companies leads back to the account page, with the subscription box')
+        pg.click('[data-open]'); pg.wait_for_function("typeof S!=='undefined'&&S&&S.company&&!S.isSample", timeout=60000); pg.wait_for_timeout(1200)
+        pg.click('#web-strip [data-a]'); pg.wait_for_selector('#f-a'); ok('Add a company' in pg.inner_text('h1'), 'Add a company in the bar opens the add-a-company screen directly')
+        pg.click('#b-b'); pg.wait_for_selector('[data-open]'); pg.click('[data-open]'); pg.wait_for_function("typeof S!=='undefined'&&S&&S.company&&!S.isSample", timeout=60000); pg.wait_for_timeout(1200)
         pg.wait_for_timeout(1500); 
         nav = pg.inner_text('header, nav, .topnav') if pg.locator('header, nav, .topnav').count() else pg.inner_text('body'); ok('Point of sale' in nav or 'Sales' in nav, 'the Trading system shows its sales menus: %s' % nav[:150].replace(chr(10),' | '))
         ok('US GAAP' in nav and 'IFRS' not in nav, 'a US GAAP company shows US GAAP in its menu, not IFRS')

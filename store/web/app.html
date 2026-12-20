@@ -199,11 +199,18 @@ function start(W){
   document.title=(W.name||'Company')+' · Accounting Software';
   document.body.innerHTML='<div id="root"></div>'; document.body.style.background='';
   [].forEach.call(document.head.querySelectorAll('style'),function(x){ x.remove(); });   /* this page's own styles (white .btn text) must not leak into the program's buttons */
-  var fx=document.createElement('style'); fx.id='web-fix'; fx.textContent='#wz-kind{display:none!important}'; document.head.appendChild(fx);   /* the Windows program offers extra licences for other kinds of business; on the web the kind was chosen when the company was added */
+  var fx=document.createElement('style'); fx.id='web-fix'; fx.textContent='#wz-kind{display:none!important}#web-strip{background:#0F3D33;color:#fff;font:600 14px/1.2 "Instrument Sans",system-ui,sans-serif;display:flex;gap:6px 20px;align-items:center;flex-wrap:wrap;padding:8px 20px}#web-strip .sp{flex:1}#web-strip .nm{opacity:.75;font-weight:500}#web-strip button{background:none;border:0;color:#fff;cursor:pointer;font:inherit;padding:2px 0}#web-strip button:hover{text-decoration:underline}#web-strip button:disabled{opacity:.6}'; document.head.appendChild(fx);   /* the Windows program offers extra licences for other kinds of business; on the web the kind was chosen when the company was added */
   fetch('engine.css',{cache:'no-cache'}).then(function(r){ return r.text(); }).then(function(css){
     var st=document.createElement('style'); st.id='app-css'; st.textContent=css; document.head.appendChild(st);
     return ['_lib/xlsx.full.min.js','_lib/chart.umd.js','e/'+W.engine+'.js'].reduce(function(p,src){ return p.then(function(){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src=src+(/^e\//.test(src)?'?v=__V__':''); s.onload=res; s.onerror=function(){ rej(new Error(src)); }; document.body.appendChild(s); }); }); },Promise.resolve());
   }).then(function(){
+    /* a slim bar above the program: the way back to the account page, where companies are added and subscriptions managed */
+    var bar=document.createElement('div'); bar.id='web-strip';
+    bar.innerHTML='<button type="button" data-h="1">&#8249; My companies</button><span class="nm"></span><span class="sp"></span><button type="button" data-h="1" data-a="1">Add a company</button><button type="button" data-h="1">Subscription</button><button type="button" data-o="1">Sign out</button>';
+    document.body.insertBefore(bar,document.body.firstChild);
+    [].forEach.call(bar.querySelectorAll('[data-h]'),function(b){ b.onclick=function(){ b.disabled=true; if(b.dataset.a){ try{ sessionStorage.setItem('as_rent','any'); }catch(e){} } (typeof saveNow==='function'?saveNow():Promise.resolve()).then(function(){ W.home(); }); }; });
+    bar.querySelector('[data-o]').onclick=function(){ (typeof saveNow==='function'?saveNow():Promise.resolve()).then(function(){ W.signOut(); }); };
+    try{ var nmEl=bar.querySelector('.nm'); var setNm=function(){ try{ nmEl.textContent=(S&&S.company&&S.company.name&&W.data)?S.company.name:''; }catch(e){} }; setNm(); setInterval(setNm,2000); }catch(e){}
     /* no company yet: every page except the set-up wizard asks them to add one, instead of showing the demo. The demo opens only when asked for. */
     if(W.data) return; try{
       Object.keys(PAGES).forEach(function(k){ if(k==='wizard') return; var f=PAGES[k]; PAGES[k]=function(main){
