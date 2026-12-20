@@ -36,3 +36,26 @@ if(!WB.data){ location.hash='#wizard'; DEMO_T=Date.now()+86400000; }   // the pl
 /* The US GAAP wording pass runs on page changes. Nudge the page once the company has opened so the
    menu and headings pick up the company's basis even when nothing else changes after the first draw. */
 try{ [150,600,1500].forEach(ms=>setTimeout(()=>{ try{ const i=document.createElement('i'); i.hidden=true; document.body.appendChild(i); i.remove(); }catch(e){} },ms)); }catch(e){}
+
+/* ===== Group accounts across the companies of one group =====
+   Companies rented under the same group name can be pulled into the group consolidation: the other company's books are
+   read from the server (read only) and become a subsidiary of this one, exactly as a Windows company file would. */
+try{
+  const hasGroup=()=>{ try{ return !!(WB.siblings&&WB.siblings.length)||!!(S&&S.group&&(S.group.entities||[]).length); }catch(e){ return false; } };
+  const st=document.createElement('style'); st.id='web-group-nav'; document.head.appendChild(st);
+  const navSync=()=>{ st.textContent=hasGroup()?'':'a[href="#group"],[data-p="group"]{display:none!important}'; };
+  navSync(); setInterval(navSync,1000);
+  const _ga=ACTS['grp-add'];
+  ACTS['grp-add']=function(){ _ga.apply(this,arguments); try{
+    const sib=WB.siblings||[]; const box=$('#modal .stack'); if(!box||!sib.length) return;
+    box.insertAdjacentHTML('afterbegin',sib.map(x=>`<button class="cocard" data-act="grp-imp-web" data-id="${esc(x.id)}" style="text-align:left"><span class="nm">${icon('file','ic')} ${esc(x.name)}</span><span class="meta">A company in your group “${esc(WB.group)}”. Its books come across as they are now; reload whenever they change.</span></button>`).join('')); }catch(e){} };
+  ACTS['grp-imp-web']=async a=>{ const id=a.dataset.id; try{
+      toast('Reading the company…'); const o=await WB.fetchCompany(id); if(!o.company||!o.accounts) throw new Error('x'); delete o.format; delete o.savedAt;
+      const s2=typeof bkNormalize==='function'?bkNormalize(o):o;
+      if(s2.company.yearEnd.slice(5)!==S.company.yearEnd.slice(5)) toast('Note: '+s2.company.name+' has a different year end ('+fmtD(s2.company.yearEnd)+'). IFRS 10 allows up to three months’ difference, adjusted for significant transactions.');
+      const imp=grpFromCompany(s2,S.company.yearEnd); const G=grpCfg(S); const ex=G.entities.find(e=>e.webId===id);
+      if(ex&&!GRP_EDIT) GRP_EDIT=ex.id;
+      grpSaveEntity(Object.assign({name:imp.name,source:'Web company '+s2.company.name,webId:id,importedAt:new Date().toISOString()},imp,{name:imp.name}));
+      navSync();
+    }catch(err){ console.error(err); toast('That company could not be read.'); } };
+}catch(e){ console.error(e); }

@@ -124,6 +124,10 @@ function openCompany(s,btn){
 function start(W){
   var rev=W.rev, queued=null, inflight=null, last=0, dead=false;
   W.user=ME.email; W.types=TYPES; W.err='';
+  /* the other companies of the same group (same group name on the rentals), whose books this company may pull in for the group accounts */
+  W.group=''; W.siblings=[]; (function(){ var me=SLOTS.filter(function(x){ return x.order===W.order; })[0]; W.group=me&&me.group||''; if(!W.group) return;
+    SLOTS.forEach(function(x){ if(x.order!==W.order&&x.group===W.group&&x.company&&x.company.id!==W.id) W.siblings.push({id:x.company.id,name:x.company.name,type:x.company.type,basis:x.company.basis}); }); })();
+  W.fetchCompany=function(id){ return api('open',undefined,'&id='+encodeURIComponent(id)).then(function(j){ if(!j.id||!j.data) throw new Error(j.error||'That company could not be opened.'); return JSON.parse(j.data); }); };
   W.home=function(){ location.href=location.pathname; };
   W.signOut=function(){ api('logout',{}).then(function(){ location.href=location.pathname; }); };
   W.create=function(obj,name,basis){ return api('create',{order:W.order,name:name||W.name,type:W.type,basis:basis||W.basis,data:JSON.stringify(obj)}).then(function(j){ if(!j.ok){ W.err=j.error||'The company could not be created.'; return null; } W.id=j.id; rev=j.rev; W.err=''; return j; }); };

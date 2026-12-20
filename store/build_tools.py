@@ -133,6 +133,7 @@ def webapp(out):
     os.makedirs(os.path.join(d, 'e'), exist_ok=True); size = 0
     for p in CAT['products']:   # one engine per system, so a company opens with the menus of the system rented (the All-in-One has them all)
         if p['id'] not in CAT['sold'] or p['id'] == 'suite' or p.get('addonOf'): continue
+        if p.get('includes') and 'group' not in p['includes']: p = dict(p, includes=list(p['includes']) + ['group'])   # companies in a group need the group accounts; the menu shows it only for a company that is part of a group
         js = engine(p, web=True, **({'addonsOn': p['includes']} if p.get('includes') else {}), back=CAT['store']['url'] + '/', buy=CAT['store']['url'] + '/shop')   # a system's own tools are all on, as in its demo
         open(os.path.join(d, 'e', p['id'] + '.js'), 'w', encoding='utf-8').write(js); size += len(js)
     VERT = {'clinic': ['clinic'], 'trust': ['trust'], 'hotel': ['hotel'], 'school': ['school']}
