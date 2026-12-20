@@ -130,9 +130,11 @@ def webapp(out):
     shutil.copytree(os.path.join(HERE, 'web', 'fonts'), os.path.join(d, 'fonts'), dirs_exist_ok=True); shutil.copy(os.path.join(HERE, 'web', 'logo.png'), d)
     fonts = re.search(r'<style>(@font-face.*?)</style>', rd('books/templates/desk.html'), re.S)
     open(os.path.join(d, 'engine.css'), 'w', encoding='utf-8').write((fonts.group(1).replace('url("fonts/', 'url("_lib/fonts/') if fonts else '') + '\n' + css)
-    erp = next(x for x in CAT['products'] if x['id'] == 'erp')
-    js = engine(erp, web=True, back=CAT['store']['url'] + '/', buy=CAT['store']['url'] + '/shop')
-    open(os.path.join(d, 'engine.js'), 'w', encoding='utf-8').write(js)
+    os.makedirs(os.path.join(d, 'e'), exist_ok=True); size = 0
+    for p in CAT['products']:   # one engine per system, so a company opens with the menus of the system rented (the All-in-One has them all)
+        if p['id'] not in CAT['sold'] or p['id'] == 'suite' or p.get('addonOf'): continue
+        js = engine(p, web=True, **({'addonsOn': p['includes']} if p.get('includes') else {}), back=CAT['store']['url'] + '/', buy=CAT['store']['url'] + '/shop')   # a system's own tools are all on, as in its demo
+        open(os.path.join(d, 'e', p['id'] + '.js'), 'w', encoding='utf-8').write(js); size += len(js)
     VERT = {'clinic': ['clinic'], 'trust': ['trust'], 'hotel': ['hotel'], 'school': ['school']}
     types = {p['id']: {'name': p['name'], 'ops': p.get('ops') or [], 'verticals': VERT.get(p['id'], [])} for p in CAT['products'] if p['id'] in CAT['sold'] and p['id'] != 'suite'}
     types['erp'] = {'name': 'More than one kind of business', 'ops': ['trade', 'mfg', 'svc'], 'verticals': []}
@@ -142,7 +144,7 @@ def webapp(out):
     os.makedirs(os.path.join(d, 'api'), exist_ok=True)   # the web version reaches the store's service through this one small file, so it works on the main site (/app/) and on a subdomain of its own
     open(os.path.join(d, 'api', 'web.php'), 'w').write("<?php\n/* The web version's way in to the store's service (api/web.php, one folder above the app's own). */\nrequire __DIR__ . '/../../api/web.php';\n")
     open(os.path.join(d, '.htaccess'), 'w').write('Options -Indexes\n<FilesMatch "\\.(js|css|html)$">\nHeader set Cache-Control "no-cache"\n</FilesMatch>\n')
-    print('web app: app/ (%d KB engine)' % (len(js) // 1024))
+    print('web app: app/ (%d systems, %d MB of engines)' % (len(os.listdir(os.path.join(d, 'e'))), size // 1048576))
 
 if __name__ == '__main__':
     if len(sys.argv) >= 3 and sys.argv[1] == 'web': web(sys.argv[2])

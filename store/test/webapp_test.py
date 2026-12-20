@@ -60,6 +60,10 @@ try:
         pg.click('[data-open]'); pg.wait_for_function("typeof S!=='undefined'&&S&&S.company&&!S.isSample", timeout=60000); pg.wait_for_timeout(600)
         again = pg.evaluate("({n:S.company.name,t:S.company.tradingName,b:S.company.basis,k:S.company.kind})"); ok(again == {'n': 'Acme Traders', 't': 'Acme Wholesale', 'b': 'usgaap', 'k': 'trading'}, 'opened again, the books are exactly as left: %s' % again)
         ok(pg.evaluate("licEditable()") is True, 'while the rental is active the books can be changed')
+        pg.wait_for_timeout(1500); 
+        nav = pg.inner_text('header, nav, .topnav') if pg.locator('header, nav, .topnav').count() else pg.inner_text('body'); ok('Point of sale' in nav or 'Sales' in nav, 'the Trading system shows its sales menus: %s' % nav[:150].replace(chr(10),' | '))
+        ok('US GAAP' in nav and 'IFRS' not in nav, 'a US GAAP company shows US GAAP in its menu, not IFRS')
+        ok('Manufacturing' not in nav and 'Specialist' not in nav and pg.evaluate("window.AFS_EDITION.id")=='trading', 'and not the ERP-only ones: the company opens with its own system\'s menus')
         # a second browser window changes the same company; the first one is told, not allowed to overwrite
         pg2 = ctx.new_page(); pg2.goto(BASE + '/app/'); pg2.wait_for_selector('[data-open]'); pg2.click('[data-open]'); pg2.wait_for_function("typeof S!=='undefined'&&S&&S.company&&!S.isSample", timeout=60000)
         pg2.evaluate("S.company.tradingName='From the other window'; save();"); pg2.wait_for_function("/Saved to your account/.test(document.querySelector('#savestate').textContent)", timeout=30000)
@@ -70,6 +74,13 @@ try:
         pg.goto(BASE + '/app/'); pg.wait_for_selector('[data-open]'); ok('Rental ended' in pg.inner_text('main') and 'Download a copy' in pg.inner_text('main'), 'an ended rental is marked on the list, with the download still there')
         pg.click('[data-open]'); pg.wait_for_function("typeof S!=='undefined'&&S&&S.company&&!S.isSample", timeout=60000); pg.wait_for_timeout(800)
         ok(pg.evaluate("licEditable()") is False and 'View only' in pg.inner_text('#root'), 'the engine opens it view only, with the banner')
+        # the All-in-One: any kind of business, every menu
+        sql("INSERT INTO orders (reference, product, name, email, amount, currency, lkey, created, plan, expires, status) VALUES ('r2','erp','Renter','amy@example.test',10,'USD','AS-EEEEE-BBBBB-CCCCC-DDDDD',?,'rent',?,'active')", (int(time.time()), int(time.time()) + 20 * 86400))
+        pg.goto(BASE + '/app/'); pg.wait_for_selector('[data-new]'); pg.click('[data-new]'); pg.wait_for_selector('#f-n'); ok(pg.locator('input[name=t]').count() == 12, 'the All-in-One offers every kind of business, and "more than one"')
+        pg.fill('#n', 'Sea View Guest House'); pg.check('input[name=t][value=hotel]'); pg.click('#f-n button[type=submit]')
+        pg.wait_for_function("typeof WZ!=='undefined'&&WZ&&typeof ACTS!=='undefined'", timeout=60000); pg.wait_for_timeout(800)
+        pg.evaluate("WZ.name='Sea View Guest House'; if(typeof wzDates==='function') wzDates(); if(!WZ.start){ WZ.start='2026-03-01'; }"); pg.evaluate("ACTS['wz-create']()"); pg.wait_for_function("window.AFS_WEB&&window.AFS_WEB.data==='created'", timeout=30000)
+        nav = pg.inner_text('body'); ok(pg.evaluate("window.AFS_EDITION.id")=='erp' and 'Specialist' in nav and pg.evaluate("S.books.verticals")==['hotel'] and pg.evaluate("S.company.kind")=='hotel', 'a Hotels company on the All-in-One has every menu and the hotel screens switched on: %s' % [pg.evaluate('window.AFS_EDITION.id'), 'Manufacturing' in nav, pg.evaluate('S.books.verticals'), pg.evaluate('S.company.kind')])
         ok(len(errs) == 0, 'no script errors in the page: %s' % errs[:3])
         br.close()
 finally:

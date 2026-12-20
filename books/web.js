@@ -32,3 +32,7 @@ PAGES.companies=async main=>{
 ACTS['web-home']=async()=>{ await saveNow(); WB.home(); };
 ACTS['web-out']=async()=>{ await saveNow(); WB.signOut(); };
 if(!WB.data){ location.hash='#wizard'; DEMO_T=Date.now()+86400000; }   // the placeholder company the wizard starts from is not shown as a demo
+
+/* The US GAAP wording pass runs on page changes. Nudge the page once the company has opened so the
+   menu and headings pick up the company's basis even when nothing else changes after the first draw. */
+try{ [150,600,1500].forEach(ms=>setTimeout(()=>{ try{ const i=document.createElement('i'); i.hidden=true; document.body.appendChild(i); i.remove(); }catch(e){} },ms)); }catch(e){}

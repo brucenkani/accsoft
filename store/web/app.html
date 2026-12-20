@@ -112,12 +112,12 @@ function viewCreate(s){
   shell(h,true); var f=document.getElementById('f-n'), m=document.getElementById('m'); document.getElementById('b-b').onclick=function(){ viewHome(); };
   f.onsubmit=function(ev){ ev.preventDefault(); var name=f.n.value.trim(); if(!name) return msg(m,'Give the company a name.',true);
     var t=f.querySelector('input[name=t]:checked').value, b='ifrs';
-    start({id:null,data:null,order:s.order,type:t,basis:b,live:true,name:name,typeName:typeName(t,s),rev:0}); };
+    start({id:null,data:null,order:s.order,engine:s.product,type:t,basis:b,live:true,name:name,typeName:typeName(t,s),rev:0}); };
 }
 function openCompany(s,btn){
   busy(btn,true,'Opening…'); api('open',undefined,'&id='+encodeURIComponent(s.company.id)).then(function(j){
     busy(btn,false,'Open'); if(!j.id) return alert(j.error||'The company could not be opened.');
-    start({id:j.id,data:j.data,order:s.order,type:j.type,basis:j.basis,live:j.live,name:j.name,typeName:typeName(j.type,s),rev:j.rev}); });
+    start({id:j.id,data:j.data,order:s.order,engine:s.product,type:j.type,basis:j.basis,live:j.live,name:j.name,typeName:typeName(j.type,s),rev:j.rev}); });
 }
 
 /* ---- starting the accounting engine for one company ---- */
@@ -138,7 +138,7 @@ function start(W){
   document.body.innerHTML='<div id="root"></div>'; document.body.style.background='';
   fetch('engine.css',{cache:'no-cache'}).then(function(r){ return r.text(); }).then(function(css){
     var st=document.createElement('style'); st.id='app-css'; st.textContent=css; document.head.appendChild(st);
-    return ['_lib/xlsx.full.min.js','_lib/chart.umd.js','engine.js'].reduce(function(p,src){ return p.then(function(){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src=src+(src==='engine.js'?'?v=__V__':''); s.onload=res; s.onerror=function(){ rej(new Error(src)); }; document.body.appendChild(s); }); }); },Promise.resolve());
+    return ['_lib/xlsx.full.min.js','_lib/chart.umd.js','e/'+W.engine+'.js'].reduce(function(p,src){ return p.then(function(){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src=src+(/^e\//.test(src)?'?v=__V__':''); s.onload=res; s.onerror=function(){ rej(new Error(src)); }; document.body.appendChild(s); }); }); },Promise.resolve());
   }).catch(function(e){ document.body.innerHTML='<p class="boot">The accounting program could not be loaded ('+esc(e.message)+'). Check your internet connection and <a href="">try again</a>.</p>'; });
 }
 load();
