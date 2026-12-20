@@ -2,12 +2,12 @@
 a buyer asks. Everything here describes what the system really contains; nothing promises a result the program cannot give."""
 
 COMMON_FAQ = [
-    ('Does it need the internet?', 'No. The program runs on your own computer and keeps working with no connection. It uses the internet only to activate your key the first time, to look for updates, and for a rental to renew itself each month. A computer with no connection at all can be activated by a code, using a second device.'),
+    ('Does it need the internet?', 'No. The program runs on your own computer and keeps working with no connection. It uses the internet only to activate your key the first time and to look for updates. The web version, which is what a monthly rental gives you, needs a connection whenever you use it. A computer with no connection at all can be activated by a code, using a second device.'),
     ('Where is my data kept?', 'In a company file on your own computer, or on your own server if you share the system with colleagues. Nothing about your business is sent to Accounting Software.'),
     ('Can I try it first?', 'Yes. The live demo opens in your browser with a made-up company, so you can click through every screen. Nothing you change is saved.'),
     ('How many computers can use one licence?', 'One licence covers one organisation on up to three computers, plus its own server for sharing. Each additional organisation needs its own licence.'),
     ('Is it for my country?', 'Yes. You choose your currency, what your sales tax is called and your tax rates, and you switch the books between IFRS and US GAAP. Documents and reports use your own wording, logo and numbering.'),
-    ('Should I own it or rent it?', 'Owning is one payment and the version you download is yours to keep using for good. Renting is $7 a month, works the same way, and can be cancelled any time; if you stop, your records stay and the program becomes view-only. Both give you the complete system.'),
+    ('Should I own it or rent it?', 'Owning is one payment and the version you download is yours to keep using for good. Renting is $7 a month and gives you the web version: you work in your browser, with nothing to install, and can cancel any time. If you stop, your company becomes view-only and you can download it. Owning is for the Windows program, which keeps your books on your own computer. Both give you the complete system.'),
 ]
 
 SELL = {
@@ -253,7 +253,7 @@ SELL = {
     stats=[('All', 'systems and tools included'), ('1', 'ledger, one company file'), ('0', 'internet needed day to day')],
     wins=[('One set of books for the whole business', 'Sales, buying, stock, production, jobs, people and the statements all post to the same ledger, so every report agrees with every other.'),
           ('Grow without switching', 'Start with the parts you use today and use the rest when you need them. Files from any single tool open here as they are.'),
-          ('Save against buying separately', 'Owning every system separately costs far more. One licence gives you all of it, and the monthly rental gives you the same complete program.')],
+          ('Save against buying separately', 'Owning every system separately costs far more. One licence gives you all of it, and the monthly rental gives you the same complete system in your browser.')],
     flow=[('Set up your company', 'Choose country, currency and tax names, and the basis of its books, IFRS or US GAAP (fixed once the company is created).'),
           ('Record the business', 'Sales, purchases, banking, stock, production and jobs, each on its own screens and all on one ledger.'),
           ('Pay people and manage assets', 'Payroll, expense claims, fixed assets and contracts.'),

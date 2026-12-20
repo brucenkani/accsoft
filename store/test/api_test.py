@@ -110,23 +110,20 @@ try:
     # ---- renting: $7 a month, paid through Paystack's monthly plan
     st, b = call('plan.php'); pj = json.loads(b) if st == 200 else {}; ok(pj.get('plan') == 'PLN_test' and pj.get('minor') == USD(7), 'the checkout is given the monthly plan, at the rental price')
     st, b = call('order.php?reference=ref-rent-cheap'); ok(st == 400, 'a rental paid for less than the rental price gets no licence')
-    st, b = call('order.php?reference=ref-rent1'); rkey = (re.search(r'AS-[A-Z0-9]{5}(?:-[A-Z0-9]{5}){3}', b.decode()) or [''])[0]; ok(st == 200 and rkey and 'monthly rental' in b.decode().lower(), 'a first rental payment gives a key and says it is a rental')
-    ok('https://web.' in b.decode() and 'Set or reset my password' in b.decode(), 'a rental confirmation says it also opens the web version at its own address')
-    st, b = call('activate.php', {'key': rkey, 'device': dev(1), 'product': 'trading'}); R1 = verify(json.loads(b).get('licence', '.')) if st == 200 else None
-    day = 86400; now = int(time.time())
-    ok(bool(R1) and R1.get('rent') is True and 36 * day < R1['until'] - now < 38 * day, 'a rental licence expires after the paid month plus 7 days of grace')
-    ok(bool(R1) and R1.get('modules') == next(p for p in _C['products'] if p['id'] == 'trading')['includes'], 'a rented system carries the same modules as an owned one')
-    hook = lambda ref: (lambda raw: call('webhook.php', raw, {'X-Paystack-Signature': hmac.new(SECRET.encode(), raw.encode(), hashlib.sha512).hexdigest()}))(json.dumps({'event': 'charge.success', 'data': {'reference': ref}}))
-    st, b = hook('ref-rent2'); st, b = call('activate.php', {'key': rkey, 'device': dev(1), 'product': 'trading'}); R2 = verify(json.loads(b).get('licence', '.')) if st == 200 else {}
-    ok(R2 and 29 * day < R2['until'] - R1['until'] < 31 * day, 'Paystack\'s monthly charge adds a month to the rental')
-    hook('ref-rent2'); st, b = call('activate.php', {'key': rkey, 'device': dev(1), 'product': 'trading'}); R3 = verify(json.loads(b).get('licence', '.')) if st == 200 else {}
-    ok(R3 and R3['until'] == R2['until'], 'the same payment reported twice adds only one month')
+    st, b = call('order.php?reference=ref-rent1'); pg = b.decode()
+    ok(st == 200 and 'monthly rental' in pg.lower() and 'https://web.' in pg and 'Set or reset my password' in pg, 'a first rental payment says it is a web rental and where to sign in')
+    ok(not re.search(r'AS-[A-Z0-9]{5}(?:-[A-Z0-9]{5}){3}', pg) and 'Download the installer' not in pg, 'and a rental shows no Windows licence key and no installer')
     import sqlite3; dbp = re.search(r"'db'=>'([^']+)'", open(os.path.join(T, 'cfg.php')).read()).group(1); cx = sqlite3.connect(dbp)
-    cx.execute("UPDATE orders SET expires = ? WHERE lkey = ?", (now - 20 * day, rkey)); cx.commit()
-    st, b = call('activate.php', {'key': rkey, 'device': dev(1), 'product': 'trading'}); ok(st == 402 and 'view only' in b.decode(), 'a rental that ended is refused a new licence, and the message says the program is view only')
-    st, b = call('offline.php', {'key': rkey, 'code': dev(1).upper()}, form=True); ok(st == 402, 'the offline file is refused too')
-    cx.execute("UPDATE orders SET expires = ? WHERE lkey = ?", (now - 5 * day, rkey)); cx.commit()
-    st, b = call('activate.php', {'key': rkey, 'device': dev(1), 'product': 'trading'}); ok(st == 200, 'inside the 7 days of grace the rental still activates')
+    rkey = cx.execute("SELECT lkey FROM orders WHERE reference = 'ref-rent1'").fetchone()[0]
+    day = 86400; now = int(time.time())
+    exp = lambda: cx.execute("SELECT expires FROM orders WHERE lkey = ?", (rkey,)).fetchone()[0]
+    e1 = exp(); ok(29 * day < e1 - now < 31 * day, 'a rental is paid for a month')
+    hook = lambda ref: (lambda raw: call('webhook.php', raw, {'X-Paystack-Signature': hmac.new(SECRET.encode(), raw.encode(), hashlib.sha512).hexdigest()}))(json.dumps({'event': 'charge.success', 'data': {'reference': ref}}))
+    hook('ref-rent2'); e2 = exp(); ok(29 * day < e2 - e1 < 31 * day, 'Paystack\'s monthly charge adds a month to the rental')
+    hook('ref-rent2'); ok(exp() == e2, 'the same payment reported twice adds only one month')
+    st, b = call('activate.php', {'key': rkey, 'device': dev(1), 'product': 'trading'}); ok(st == 403 and 'web' in b.decode().lower(), 'a rental key does not activate the Windows program: rentals are for the web version')
+    st, b = call('offline.php', {'key': rkey, 'code': dev(1).upper()}, form=True); ok(st == 403, 'nor does it make an offline licence file')
+    st, b = call('download.php?key=' + rkey); ok(st == 403, 'nor does it download the installer')
     cx.execute("DELETE FROM hits WHERE k LIKE 'activate|%' OR k LIKE 'offline|%'"); cx.commit(); cx.close()   # the rental checks above share the activation allowance
     st, b = call('offline.php', {'key': key, 'code': dev(1).upper()}, form=True); f = json.loads(b) if st == 200 else {}
     ok(f.get('type') == 'accsoft-licence' and bool(verify(f.get('licence', '.'))), 'the offline page gives a licence file for an activation code')

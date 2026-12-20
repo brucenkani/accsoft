@@ -6,7 +6,7 @@ throttle('activate', 20, 600);
 $in = json_decode((string)file_get_contents('php://input'), true) ?: [];
 $device = strtolower((string)($in['device'] ?? '')); if (!preg_match('/^[a-f0-9]{32}$/', $device)) fail(400, 'This computer could not be identified.');
 $o = find_order_by_key((string)($in['key'] ?? '')); if (!$o) fail(404, 'That licence key was not found. Check it against your purchase email.');
-order_ok($o);
+order_ok($o); no_rent_desktop($o);
 if (!rent_live($o)) fail(402, 'This monthly rental has ended, so the program is view only. Rent it again on ' . (catalog()['store']['domain'] ?? 'the store') . ' to switch it back on with this key. Your records are all still on your computer.');
 $want = (string)($in['product'] ?? '');
 $op = product($o['product']) ?? [];

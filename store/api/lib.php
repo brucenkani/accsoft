@@ -351,14 +351,13 @@ function download_url(array $o): string { return rtrim((string)cfg('api_url'), '
 function send_order_mail(array $o): bool {
     if (!$o['email']) return false;
     $p = product($o['product']); $name = $p['name'] ?? $o['product'];
+    if (($o['plan'] ?? 'own') === 'rent') return send_mail($o['email'], "Your web rental of $name", rent_mail_body($o, $name));
     $body = "Thank you for buying $name from " . (catalog()['store']['name'] ?? 'the store') . ".\r\n\r\n"
         . "Licensed to: {$o['name']}\r\nLicence key: {$o['lkey']}\r\n\r\n"
         . ($o['product'] === 'suite' ? "Your modules:\r\n  " . implode("\r\n  ", array_map(fn($id) => product($id)['name'] ?? $id, order_modules($o))) . "\r\n\r\n" : '')
         . (is_addon($o)
             ? "$name is an add-on. It works inside: " . addon_hosts($o) . ".\r\nOpen that tool, go to Licence, and enter this key under Add-ons. There is nothing more to download.\r\n\r\n"
             : "Download the installer:\r\n" . download_url($o) . "\r\n\r\nInstall it, open it and enter the key when asked. ")
-        . (($o['plan'] ?? 'own') === 'rent' ? "This is a monthly rental: $" . rent_for($o['product'])['price'] . " a month, charged by Paystack. The program works offline and renews itself the next time it is online after each payment. Cancel any time in the portal: " . rtrim((string)cfg_safe('site'), '/') . "/portal.html\r\n\r\n" : '')
-        . (($o['plan'] ?? 'own') === 'rent' ? web_mail_lines($o) : '')
         . "The key activates up to " . (int)(setting('max_devices') ?: 4) . " computers of your own.\r\n"
         . "A computer with no internet? Activate it here: " . rtrim((string)cfg('api_url'), '/') . "/offline.php\r\n\r\n"
         . "Keep this email: it is your proof of purchase.\r\nOrder reference: {$o['reference']}\r\n";
@@ -445,10 +444,20 @@ function web_url() {
     return rtrim($u, '/');
 }
 
-/* What a monthly rental adds: the same rental also opens one company on the web version. */
-function web_mail_lines(array $o): string {
-    return "Prefer to work in a browser? This rental also opens one company on the web version at " . web_url() . "/\r\n"
-        . "Sign in with this email address (" . $o['email'] . "). The first time, choose \"Set or reset my password\" to set one. Your company is kept on our server, a copy is kept every day for 30 days, and you can download it whenever you like.\r\n\r\n";
+/* The email for a monthly rental: the web version only, no installer and no Windows key. */
+function rent_mail_body(array $o, string $name): string {
+    $site = rtrim((string)cfg_safe('site'), '/');
+    return "Thank you for renting $name from " . (catalog()['store']['name'] ?? 'the store') . ".\r\n\r\n"
+        . "Rented by: {$o['name']}\r\n\r\n"
+        . "This is the web version. You work in your browser, so there is nothing to download or install.\r\n"
+        . "1. Open " . web_url() . "/\r\n"
+        . "2. Sign in with this email address (" . $o['email'] . "). The first time, choose \"Set or reset my password\" to set one.\r\n"
+        . "3. Create your company. This rental holds one company.\r\n\r\n"
+        . "Your company is kept on our server, a copy is taken every day for 30 days, and you can download all of it whenever you like.\r\n\r\n"
+        . "It costs $" . rent_for($o['product'])['price'] . " a month, charged by Paystack. Cancel any time in the portal: $site/portal.html. After you cancel it works until the paid date, then it is view only, and you can still download your company.\r\n\r\n"
+        . "Terms: $site/terms.html and $site/licence.html\r\nRefunds: $site/refunds.html\r\nHow your details are used: $site/privacy.html\r\n"
+        . "This email is your receipt. " . (catalog()['store']['owner'] ?? 'The seller') . " is not registered for VAT, so no VAT is charged and this is not a tax invoice.\r\n"
+        . "Order reference: {$o['reference']}\r\nNeed help? Open the portal ($site/portal.html), sign in and report an issue.\r\n";
 }
 
 /* The daily copy of the web version: every company saved since the last copy is stored again, and copies older than 30 days are dropped.
@@ -460,3 +469,6 @@ function web_backup(PDO $d, int $now): void {
     $d->prepare('DELETE FROM web_backups WHERE taken < ?')->execute([$now - 30 * 86400]);
     $d->exec('DELETE FROM web_backups WHERE company_id NOT IN (SELECT id FROM web_companies)');
 }
+
+/* A monthly rental is for the web version only. The Windows programs are bought once, so a rental key never activates one. */
+function no_rent_desktop(array $o): void { if (($o['plan'] ?? 'own') === 'rent') fail(403, 'This is a monthly rental, which is for the web version only. Sign in at ' . web_url() . '/ with the email address you rented with. The Windows program is bought once, on the store.'); }

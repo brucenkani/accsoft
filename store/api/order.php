@@ -10,6 +10,15 @@ if ($o['product'] === 'suite-upgrade') {
         . '<ol style="max-width:62ch;line-height:1.7"><li>Open the program.</li><li>Go to Licence.</li><li>Enter your licence key again and choose Update my modules.</li></ol><p>Nothing is reinstalled, and your company file stays as it is.</p>');
     exit;
 }
+if (($o['plan'] ?? 'own') === 'rent') {   // a rental is for the web version only: nothing to download, no Windows key
+    echo page('Thank you. ' . ($p['name'] ?? '') . ' is rented.',
+        '<p>Rented by <b>' . h($o['name']) . '</b>. A copy of this page has been sent to ' . h($o['email']) . '.</p>'
+        . '<p style="max-width:62ch">This is the <b>web version</b>: you work in your browser, so there is nothing to download or install.</p>'
+        . '<ol style="max-width:62ch;line-height:1.7"><li>Open <a href="' . h(web_url()) . '/">' . h(web_url()) . '</a>.</li><li>Sign in with <b>' . h($o['email']) . '</b>. The first time, choose "Set or reset my password" to set one.</li><li>Create your company. This rental holds one company.</li></ol>'
+        . '<p><a class="btn" href="' . h(web_url()) . '/">Open the web version</a></p>'
+        . '<p style="max-width:62ch"><b>This is a monthly rental</b>, paid up to ' . gmdate('j M Y', (int)$o['expires']) . '. Paystack charges it each month. Cancel any time in the <a href="../portal.html">portal</a>: it keeps working until the paid date, then is view only, and you can still download your company.</p>');
+    exit;
+}
 $key = '<div class="buy" style="max-width:560px;margin:22px 0"><div style="color:var(--mute);font-size:.93rem">Your licence key</div><div class="price" style="font-size:1.5rem;margin:6px 0 16px;user-select:all">' . h($o['lkey']) . '</div>';
 if (($p['kind'] ?? '') === 'type') {
     echo page('Thank you. Your extra kind of business is added.',
