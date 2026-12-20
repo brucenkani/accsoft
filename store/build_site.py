@@ -942,7 +942,7 @@ def clean_links(s):
 def main(out, shots=None):
     global HAS_DESIGNER; HAS_DESIGNER = bool(shots) and os.path.exists(os.path.join(shots, 'designer.png'))
     os.makedirs(os.path.join(out, 'product'), exist_ok=True); os.makedirs(os.path.join(out, 'learn'), exist_ok=True)
-    PAGES = []; NOINDEX = ('checkout.html', 'portal.html', 'support.html', 'exclude.html', 'home2.html')
+    PAGES = []; NOINDEX = ('checkout.html', 'portal.html', 'support.html', 'exclude.html', 'home-classic.html')
     def w(n, s):
         if n.endswith('.html'):   # every page says which address is its own, how it looks when shared, and carries the icon
             url = ST['url'] + '/' + ('' if n == 'index.html' else n[:-5]); root = '../' * n.count('/')
@@ -968,7 +968,7 @@ def main(out, shots=None):
         for p in PR:
             if os.path.exists(os.path.join(shots, p['id'] + '_dash.png')): SHOTS.add(p['id'])
         if os.path.exists(os.path.join(shots, 'hero_dash.png')): SHOTS.add('hero')
-    w('store.js', STORE_JS); w('track.js', TRACK_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index()); w('sample-reports.html', sample_reports()); shutil.copytree(os.path.join(HERE, 'web', 'real'), os.path.join(out, 'real'), dirs_exist_ok=True); [os.remove(os.path.join(out, 'real', x)) for x in ('pages.json',) if os.path.exists(os.path.join(out, 'real', x))]; shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('learn.html', learn_index()); [w('learn/' + a['slug'] + '.html', learn_article(a)) for a in __import__('learn').ARTICLES]; w('shop.html', shop()); w('find.html', find()); w('finder.js', open(os.path.join(HERE, 'web', 'finder.js'), encoding='utf-8').read()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('exclude.html', exclude_page()); w('home2.html', index2()); w('support.html', support()); w('portal.html', portal())
+    w('store.js', STORE_JS); w('track.js', TRACK_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index2()); w('sample-reports.html', sample_reports()); shutil.copytree(os.path.join(HERE, 'web', 'real'), os.path.join(out, 'real'), dirs_exist_ok=True); [os.remove(os.path.join(out, 'real', x)) for x in ('pages.json',) if os.path.exists(os.path.join(out, 'real', x))]; shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('learn.html', learn_index()); [w('learn/' + a['slug'] + '.html', learn_article(a)) for a in __import__('learn').ARTICLES]; w('shop.html', shop()); w('find.html', find()); w('finder.js', open(os.path.join(HERE, 'web', 'finder.js'), encoding='utf-8').read()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('exclude.html', exclude_page()); w('home-classic.html', index()); w('support.html', support()); w('portal.html', portal())
     for k, _ in LG.PAGES: w(k + '.html', legal_page(k))
     fd = os.path.join(out, 'fonts'); shutil.rmtree(fd, ignore_errors=True); shutil.copytree(os.path.join(HERE, 'web', 'fonts'), fd)
     w(AP['index'], guide_index()); os.makedirs(os.path.join(out, AP['dir']), exist_ok=True)
