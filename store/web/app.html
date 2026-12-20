@@ -144,10 +144,13 @@ function viewHome(note){
   SLOTS.forEach(function(s,i){
     var c=s.company; h+='<div class="card"><div class="row"><div class="grow"><h2>'+esc(c?c.name:s.productName)+'</h2><p class="small" style="margin:6px 0 0">'+esc(s.productName)+' · '+(s.live?'<span class="pill">Rental active</span>':'<span class="pill off">Rental ended: view only</span>')+(s.group?' · <span class="pill">Group: '+esc(s.group)+'</span>':'')+'</p>'
       +'<p class="small" style="margin:8px 0 0">'+(c?esc(typeName(c.type,s))+' · '+(c.basis==='usgaap'?'US GAAP':'IFRS')+' · last saved '+dt(c.updated):'No company yet. Create it now: you choose the kind of business, then the basis of the books while you set it up.')+'</p>'
-      +(s.live?'':'<p class="small" style="margin:6px 0 0">The rental ran out on '+dt(s.until)+'. Your records are all kept. Rent the system again to carry on.</p>')+'</div><div>'
+      +(s.live?'':'<p class="small" style="margin:6px 0 0">The rental ran out on '+dt(s.until)+'. Your records are all kept. Rent the system again to carry on.</p>')
+      +'<div class="sub" style="margin:12px 0 0;padding:12px 14px;border:1px solid #CBD2C4;border-radius:12px"><b>Subscription</b><p class="small" style="margin:4px 0 8px">'+(s.cancelled?'Cancelled. It keeps working until '+dt(s.renews)+', then the company is view only and you can still download it.':(s.live?'Paid up to '+dt(s.renews)+'. Renews each month at '+esc(SYM+(+s.amount).toFixed(2))+', charged by Paystack.':'Ended.'))+'</p>'+(!s.cancelled&&s.live?'<button class="btn ghost" style="margin:0 8px 0 0" data-card="'+i+'">Update my card</button><button class="btn ghost" style="margin:0" data-stop="'+i+'">Cancel subscription</button>':'')+'<span id="sm'+i+'"></span></div></div><div>'
       +(c?'<button class="btn" data-open="'+i+'">Open</button><a class="btn ghost" href="'+API+'?a=export&amp;id='+encodeURIComponent(c.id)+'">Download a copy</a>':(s.live?'<button class="btn" data-new="'+i+'">Create company</button>':''))+'</div></div></div>';
   });
   shell(h,true); var ba=document.getElementById('b-add'); if(ba) ba.onclick=function(){ viewAdd(); };
+  [].forEach.call($app.querySelectorAll('[data-card]'),function(b){ b.onclick=function(){ var s=SLOTS[+b.dataset.card], m=document.getElementById('sm'+b.dataset.card); busy(b,true,'Opening…'); api('manage',undefined,'&order='+s.order).then(function(j){ busy(b,false,'Update my card'); if(j.link){ T('w_card'); window.open(j.link,'_blank','noopener'); msg(m,'Paystack\'s card page opened in a new tab.'); } else msg(m,j.error||'Could not open the card page.',true); }); }; });
+  [].forEach.call($app.querySelectorAll('[data-stop]'),function(b){ b.onclick=function(){ var s=SLOTS[+b.dataset.stop], m=document.getElementById('sm'+b.dataset.stop); if(!confirm('Cancel this subscription? It keeps working until '+dt(s.renews)+', and nothing more is charged after that.')) return; busy(b,true,'Cancelling…'); api('cancel',{order:s.order}).then(function(j){ if(j.ok){ T('w_cancel_sub'); s.cancelled=true; viewHome('The subscription is cancelled. It keeps working until '+dt(s.renews)+'.'); } else { busy(b,false,'Cancel subscription'); msg(m,j.error||'Could not cancel just now.',true); } }); }; });
   [].forEach.call($app.querySelectorAll('[data-open]'),function(b){ b.onclick=function(){ openCompany(SLOTS[+b.dataset.open],b); }; });
   [].forEach.call($app.querySelectorAll('[data-new]'),function(b){ b.onclick=function(){ viewCreate(SLOTS[+b.dataset.new]); }; });
 }
@@ -198,6 +201,17 @@ function start(W){
   fetch('engine.css',{cache:'no-cache'}).then(function(r){ return r.text(); }).then(function(css){
     var st=document.createElement('style'); st.id='app-css'; st.textContent=css; document.head.appendChild(st);
     return ['_lib/xlsx.full.min.js','_lib/chart.umd.js','e/'+W.engine+'.js'].reduce(function(p,src){ return p.then(function(){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src=src+(/^e\//.test(src)?'?v=__V__':''); s.onload=res; s.onerror=function(){ rej(new Error(src)); }; document.body.appendChild(s); }); }); },Promise.resolve());
+  }).then(function(){
+    /* no company yet: every page except the set-up wizard asks them to add one, instead of showing the demo. The demo opens only when asked for. */
+    if(W.data) return; try{
+      Object.keys(PAGES).forEach(function(k){ if(k==='wizard') return; var f=PAGES[k]; PAGES[k]=function(main){
+        if(W.data||W.demoOK) return f.apply(this,arguments);
+        main.innerHTML='<div class="steps" style="max-width:620px;margin:60px auto;text-align:center"><h1 style="margin:0 0 10px">Add your company</h1><p class="small muted" style="margin:0 0 22px;font-size:1rem">You do not have a company here yet. Add one and it is ready in a few minutes.</p><p><button class="btn pri" id="gate-add">Add my company</button></p><p style="margin-top:18px"><button class="btn ghost" id="gate-demo">Look at the demo company first</button></p></div>';
+        document.getElementById('gate-add').onclick=function(){ location.hash='#wizard'; };
+        document.getElementById('gate-demo').onclick=function(){ W.demoOK=true; if(typeof rerender==='function') rerender(); };
+      }; });
+      if(typeof rerender==='function') rerender();
+    }catch(e){}
   }).catch(function(e){ document.body.innerHTML='<p class="boot">The accounting program could not be loaded ('+esc(e.message)+'). Check your internet connection and <a href="">try again</a>.</p>'; });
 }
 load();

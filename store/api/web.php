@@ -26,7 +26,7 @@ function w_slots(array $u): array {
     foreach ($q->fetchAll() as $o) {
         $c = db()->prepare('SELECT id, name, type, basis, rev, updated, size FROM web_companies WHERE order_id = ? AND user_id = ? AND deleted = 0'); $c->execute([$o['id'], $u['id']]); $co = $c->fetch() ?: null;
         $p = product($o['product']);
-        $slots[] = ['order' => (int)$o['id'], 'reference' => $o['reference'], 'product' => $o['product'], 'productName' => $p['name'] ?? $o['product'], 'live' => rent_live($o), 'until' => rent_until($o), 'group' => (string)($o['grp'] ?? ''), 'licensee' => (string)($o['name'] ?? ''), 'pct' => (int)($o['pct'] ?? 100), 'types' => w_types($o['product']), 'company' => $co ? ['id' => $co['id'], 'name' => $co['name'], 'type' => $co['type'], 'basis' => $co['basis'], 'rev' => (int)$co['rev'], 'updated' => (int)$co['updated']] : null];
+        $slots[] = ['order' => (int)$o['id'], 'reference' => $o['reference'], 'product' => $o['product'], 'productName' => $p['name'] ?? $o['product'], 'live' => rent_live($o), 'until' => rent_until($o), 'group' => (string)($o['grp'] ?? ''), 'licensee' => (string)($o['name'] ?? ''), 'renews' => (int)$o['expires'], 'cancelled' => !empty($o['sub_off']), 'amount' => rent_price((string)$o['product'], (int)($o['pct'] ?? 100)), 'pct' => (int)($o['pct'] ?? 100), 'types' => w_types($o['product']), 'company' => $co ? ['id' => $co['id'], 'name' => $co['name'], 'type' => $co['type'], 'basis' => $co['basis'], 'rev' => (int)$co['rev'], 'updated' => (int)$co['updated']] : null];
     }
     return $slots;
 }
@@ -120,6 +120,22 @@ if ($METHOD === 'POST' && $A === 'save') {
 if ($A === 'export') {
     $c = $owned((string)($_GET['id'] ?? '')); $raw = gzuncompress((string)$c['data']); if ($raw === false) fail(500, 'This company could not be read.');
     $fn = preg_replace('/[^A-Za-z0-9 ._-]+/', '', $c['name']) ?: 'company'; header('Content-Type: application/json'); header('Content-Disposition: attachment; filename="' . $fn . '.bizmanager"'); echo $raw; exit;
+}
+/* manage the monthly rental: cancel it, or open Paystack's page to change the card */
+if ($METHOD === 'POST' && $A === 'cancel') {
+    $in = json_decode((string)file_get_contents('php://input'), true) ?: []; $slot = $slotOf((int)($in['order'] ?? 0));
+    $q = db()->prepare('SELECT * FROM orders WHERE id = ?'); $q->execute([$slot['order']]); $o = $q->fetch(); if (!$o) fail(404, 'That rental was not found.');
+    if (!empty($o['sub_off'])) out(['ok' => true]);
+    if (empty($o['sub_code']) || empty($o['sub_token'])) fail(409, 'Paystack has not finished setting up this rental yet. Try again in a few minutes, or write to ' . cfg('email') . '.');
+    $j = paystack_call('POST', '/subscription/disable', ['code' => $o['sub_code'], 'token' => $o['sub_token']]);
+    if (empty($j['status'])) fail(502, 'Paystack could not cancel this rental just now. Try again, or write to ' . cfg('email') . '.');
+    db()->prepare('UPDATE orders SET sub_off = 1 WHERE id = ?')->execute([$o['id']]); out(['ok' => true]);
+}
+if ($A === 'manage') {
+    $slot = $slotOf((int)($_GET['order'] ?? 0)); $q = db()->prepare('SELECT sub_code FROM orders WHERE id = ?'); $q->execute([$slot['order']]); $c = (string)$q->fetchColumn();
+    if ($c === '') fail(409, 'Paystack has not finished setting up this rental yet. Try again in a few minutes, or write to ' . cfg('email') . '.');
+    $j = paystack_call('GET', '/subscription/' . rawurlencode($c) . '/manage/link'); $l = (string)($j['data']['link'] ?? '');
+    if ($l === '') fail(502, 'Paystack could not open the card page just now. Try again, or write to ' . cfg('email') . '.'); out(['link' => $l]);
 }
 if ($METHOD === 'POST' && $A === 'delete') {
     $b = body(); $c = $owned((string)($b['id'] ?? '')); if (trim((string)($b['confirm'] ?? '')) !== $c['name']) fail(400, 'Type the company name exactly to confirm.');

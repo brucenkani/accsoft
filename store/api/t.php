@@ -6,7 +6,7 @@ require __DIR__ . '/lib.php';
 header('Access-Control-Allow-Origin: *'); header('Cache-Control: no-store'); http_response_code(204);
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') exit;
 $raw = file_get_contents('php://input', false, null, 0, 2000); $j = json_decode((string)$raw, true); if (!is_array($j)) exit;
-$ev = (string)($j['e'] ?? ''); if (!in_array($ev, ['pv', 'lv', 'co', 'formtry', 'form', 'agree', 'pay', 'popup', 'cancel', 'err', 'ebook', 'ebook_shop', 'ebook_stay', 'fb_follow', 'fb_share', 'click', 'wv', 'w_signup', 'w_signin', 'w_add', 'w_pay', 'w_cancel', 'w_created', 'w_install'], true)) exit;
+$ev = (string)($j['e'] ?? ''); if (!in_array($ev, ['pv', 'lv', 'co', 'formtry', 'form', 'agree', 'pay', 'popup', 'cancel', 'err', 'ebook', 'ebook_shop', 'ebook_stay', 'fb_follow', 'fb_share', 'click', 'wv', 'w_signup', 'w_card', 'w_cancel_sub', 'w_signin', 'w_add', 'w_pay', 'w_cancel', 'w_created', 'w_install'], true)) exit;
 if (stats_is_admin()) exit;
 $k = 'stat|' . stats_vid(); $now = time(); $d = db();
 $q = $d->prepare('SELECT COUNT(*) c FROM hits WHERE k = ? AND t > ?'); $q->execute([$k, $now - 3600]); if ((int)$q->fetch()['c'] >= 150) exit;
