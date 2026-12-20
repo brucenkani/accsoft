@@ -126,6 +126,19 @@ _rk = lambda p: ('renterp', RT['by']['erp']) if (p and p['id'] in RT.get('by', {
 rent_now = lambda p=None: f'<span data-pr="{_rk(p)[0]}:now">{money(_rk(p)[1]["price"])}</span>'; rent_was = lambda p=None: f'<span data-pr="{_rk(p)[0]}:list">{money(_rk(p)[1]["list"])}</span>'
 FOR = lambda p: 'Accounting system for ' + p['audience'][0].lower() + p['audience'][1:]
 
+FEAT4 = {'trading': ['Sell by invoice or at the till, online or offline', 'Buy and pay suppliers; stock by warehouse and bin', 'Cashbook, bank reconciliation and payroll', 'Tax returns, financial statements and budgets'],
+         'production': ['Bills of materials, work orders and quality control', 'Raw materials, finished goods and production costing', 'Quotes, invoices, purchases and suppliers', 'Payroll, tax returns and financial statements'],
+         'projects': ['Quote, win and cost every job', 'Materials, suppliers and stock for site and store', 'Invoices, receipts and unbilled work', 'Payroll, tax, statements and management accounts'],
+         'services': ['Quotes, invoices and collections', 'Cost and bill projects and engagements', 'Payroll, leave and expense claims', 'Tax, financial statements and management accounts'],
+         'npo': ['Donations, grants, memberships and sponsorships', 'Restricted and accumulated funds, programme costs', 'Payroll, expense claims, cashbook and bank', 'Statements with committee report, budgets and notes'],
+         'clinic': ['Patients, appointments and visits billed in one step', 'Claims to medical aids and insurers, tracked to payment', 'Medicine batches, expiry dates and practitioner fee shares', 'Takings, claims ageing, statements and budgets'],
+         'trust': ['A trust ledger for every client and matter', 'Payments that can never overdraw a client', 'Time and costs billed as fee notes, fees moved from trust', 'Three-way reconciliation, reports and statements'],
+         'hotel': ['A calendar of rooms that stops double bookings', 'Check-in, the guest folio, deposits and check-out billing', 'Housekeeping list, arrivals and departures', 'Occupancy, daily rate and revenue per room'],
+         'school': ['Students in classes, with the parent who pays', 'A fee schedule for every class', 'Bill a whole term in one click', 'Fees owed and payments that settle the oldest first'],
+         'practices': ['Clients, engagements, tasks and deadlines', 'Fee quotes, invoices and collections', 'Trial balance to financial statements, with notes', 'Group consolidation, tax workbench and audit files'],
+         'group': ['Subsidiaries, associates and joint ventures', 'Eliminations, goodwill and non-controlling interests', 'Consolidated statements with notes', 'Group management accounts, tax and review files'],
+         'erp': ['Every system and tool, on one ledger', 'One company file for the whole business', 'Opens files from any single tool', 'Offline, or shared on your office network']}
+
 def syscard(p, root=''):
     acc = p['accent']; erp = p['id'] == 'erp'
     href = f'{root}product/{p["id"]}.html'
@@ -133,18 +146,6 @@ def syscard(p, root=''):
     shown = chips[:6]; more = len(chips) - len(shown)
     chip_h = ''.join(f'<li>{e(c)}</li>' for c in shown) + (f'<li class="more">+{more} more</li>' if more > 0 else '')
     CK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
-    FEAT4 = {'trading': ['Sell by invoice or at the till, online or offline', 'Buy and pay suppliers; stock by warehouse and bin', 'Cashbook, bank reconciliation and payroll', 'Tax returns, financial statements and budgets'],
-             'production': ['Bills of materials, work orders and quality control', 'Raw materials, finished goods and production costing', 'Quotes, invoices, purchases and suppliers', 'Payroll, tax returns and financial statements'],
-             'projects': ['Quote, win and cost every job', 'Materials, suppliers and stock for site and store', 'Invoices, receipts and unbilled work', 'Payroll, tax, statements and management accounts'],
-             'services': ['Quotes, invoices and collections', 'Cost and bill projects and engagements', 'Payroll, leave and expense claims', 'Tax, financial statements and management accounts'],
-             'npo': ['Donations, grants, memberships and sponsorships', 'Restricted and accumulated funds, programme costs', 'Payroll, expense claims, cashbook and bank', 'Statements with committee report, budgets and notes'],
-             'clinic': ['Patients, appointments and visits billed in one step', 'Claims to medical aids and insurers, tracked to payment', 'Medicine batches, expiry dates and practitioner fee shares', 'Takings, claims ageing, statements and budgets'],
-             'trust': ['A trust ledger for every client and matter', 'Payments that can never overdraw a client', 'Time and costs billed as fee notes, fees moved from trust', 'Three-way reconciliation, reports and statements'],
-             'hotel': ['A calendar of rooms that stops double bookings', 'Check-in, the guest folio, deposits and check-out billing', 'Housekeeping list, arrivals and departures', 'Occupancy, daily rate and revenue per room'],
-             'school': ['Students in classes, with the parent who pays', 'A fee schedule for every class', 'Bill a whole term in one click', 'Fees owed and payments that settle the oldest first'],
-             'practices': ['Clients, engagements, tasks and deadlines', 'Fee quotes, invoices and collections', 'Trial balance to financial statements, with notes', 'Group consolidation, tax workbench and audit files'],
-             'group': ['Subsidiaries, associates and joint ventures', 'Eliminations, goodwill and non-controlling interests', 'Consolidated statements with notes', 'Group management accounts, tax and review files'],
-             'erp': ['Every system and tool, on one ledger', 'One company file for the whole business', 'Opens files from any single tool', 'Offline, or shared on your office network']}
     feats = ''.join(f'<li>{CK}<span>{e(f)}</span></li>' for f in FEAT4.get(p['id'], p['features'][:4]))
     foot = f'<a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a><a class="btn sm ghost" href="{root}checkout.html#{p["id"]}:rent">Rent</a>'
     return (f'<article class="pc sc live" data-id="{p["id"]}" style="--acc:{acc}"><a class="sc-art" href="{href}" tabindex="-1" aria-hidden="true">{cardart.art(p["id"])}</a>'
@@ -206,14 +207,22 @@ def sample_reports():
 
 SENDLINK_JS = """<script>(function(){var f=document.getElementById('qs-m');if(!f||!window.fetch)return;var C=window.STORE_CONFIG||{},s=document.getElementById('qs-s');f.addEventListener('submit',function(ev){ev.preventDefault();var d=new FormData(f);if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(String(d.get('email')||''))){s.textContent='Enter a valid email address.';return;}s.textContent='Sending...';fetch((C.api||'/api/')+'sendlink.php',{method:'POST',body:d}).then(function(r){return r.json().catch(function(){return {};});}).then(function(j){if(j&&j.ok){s.textContent='Sent. Check your email and open the link on your PC.';f.reset();if(window.track)track('click','emailme');}else s.textContent=(j&&j.error)||'It could not be sent. Please try again.';}).catch(function(){s.textContent='It could not be sent. Please try again.';});});})();</script>"""
 
+CARDPG = {'erp': 'ma-01', 'trading': 'ma-01', 'production': 'ma-02', 'projects': 'ma-03', 'services': 'ma-04', 'clinic': 'ma-01', 'trust': 'ma-05', 'hotel': 'ma-02', 'school': 'ma-03', 'npo': 'npo-07', 'practices': 'ifrs-09', 'group': 'us-08'}
 def bx_card(p, big=False, rent=False):
+    """A boxed-software card that sells: a real report page from the system, three things it does, the saving, a buy button and a demo link."""
     aud = p['audience'][0].lower() + p['audience'][1:] if p['audience'] else ''
-    w = was(p); c = '#17202A' if big else (p.get('accent') or ACC.get(p['id'], '#1B4DB1'))
-    fn = 'Setup.exe'
-    return (f'<a class="bx{" bx-e" if big else ""}" href="product/{p["id"]}.html" style="--c:{c}"><span class="bx-bar"><i></i><i></i><i></i><span>{e(fn)}</span></span>'
-            f'<span class="bx-art"><span class="bx-ic">{icon(p["icon"])}</span>' + ('<span class="bx-stamp">Best value</span>' if big else '') + '</span>'
-            f'<span class="bx-f"><b>{e(p["name"])}</b><span class="bx-a">{("Offline accounting system with every system and tool on one ledger." if big else "Offline accounting system for " + e(aud))}</span>'
-            f'<span class="bx-b"><span class="bx-t">{("<s>" + w + "</s>") if w else ""}<em>{pnow(p)}</em>{("<small>or rent " + rent_now(p) + " a month</small>") if rent else ""}</span><span class="bx-go">Get it</span></span></span></a>')
+    c = '#17202A' if big else (p.get('accent') or ACC.get(p['id'], '#1B4DB1')); href = f'product/{p["id"]}.html'
+    pg = CARDPG.get(p['id'], 'ma-01'); k = pg.split('-')[0]
+    feats = ''.join(f'<li>{e(f)}</li>' for f in FEAT4.get(p['id'], p.get('features', [])[:3])[:3])
+    demo = f'<a class="bx-demo" href="demo/{p["id"]}/">Try the live demo</a>' if p.get('demo', True) else f'<a class="bx-demo" href="{href}">See what is inside</a>'
+    return (f'<article class="bx bx2{" bx-e" if big else ""}" style="--c:{c}"><span class="bx-bar"><i></i><i></i><i></i><span>Setup.exe</span></span>'
+            f'<a class="bx-art" href="{href}" aria-label="{e(p["name"])}: details"><span class="bx-ic">{icon(p["icon"])}</span>'
+            f'<img class="bx-pg bx-pg-{"l" if k in ("ma", "us") and pg.startswith("ma") else "p"}" src="real/t/{pg}.jpg" alt="A real report page produced by the system" loading="lazy">' + ('<span class="bx-stamp">Best value</span>' if big else '') + '</a>'
+            f'<span class="bx-f"><a class="bx-nm" href="{href}">{e(p["name"])}</a><span class="bx-a">{("Offline accounting system with every system and tool on one ledger." if big else "Offline accounting system for " + e(aud))}</span>'
+            f'<ul class="bx-l">{feats}</ul>'
+            f'<span class="bx-p"><span class="bx-t">{was(p)}<em>{pnow(p)}</em>{off(p)}</span>' + (f'<small>or rent {rent_now(p)} a month</small>' if rent else '') + '</span>'
+            f'<a class="bx-buy" href="checkout.html#{p["id"]}">Buy for {pnow(p)}</a>{demo}'
+            f'<small class="bx-n2">Pay once. Installer and key by email.</small></span></article>')
 
 def quick_shelf():
     """Phone-first storefront: the systems as tiles with prices straight under the headline, so a visitor from an advert sees what is for sale without scrolling."""
