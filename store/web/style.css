@@ -828,3 +828,7 @@ section.blk.dark .btn.ghost{background:transparent;color:#F2F7F3;border-color:rg
 .lh-c .cardic{width:42px;height:42px;border-radius:12px;background:var(--tint);padding:9px;box-sizing:border-box}
 .prod ul.ici li,ul.ici li{display:flex;align-items:flex-start;gap:10px}ul.ici li>.ic{margin-top:.15em}
 .lines.ici li>.ic{width:2.2em!important;height:2.2em!important;padding:7px!important}
+.hero-cta{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap}.fhero .hero-cta .btn{background:#F2F7F3;color:#0F3D33;border:1px solid #F2F7F3}.fhero .hero-cta .btn.ghost{background:transparent;color:#F2F7F3;border-color:#9FC2B0}
+.ladder{width:100%;border-collapse:collapse;font-size:1rem}.ladder th{text-align:left;font-weight:600;border-bottom:2px solid var(--rule);padding:8px 10px}.ladder td{padding:9px 10px;border-bottom:1px solid var(--rule)}.ladder tr:last-child td{border-bottom:0}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:18px}.tri h3{margin:0 0 6px}.tri p{margin:0;color:var(--mute)}
+@media(max-width:900px){.tri{grid-template-columns:1fr}}

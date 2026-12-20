@@ -57,7 +57,7 @@ THEME_JS = ("<script>(function(){var r=document.documentElement,b=document.query
             "b.addEventListener('click',function(){set(r.getAttribute('data-theme')==='dark'?'light':'dark',true)});"
             "try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',function(e){var s;try{s=localStorage.getItem('accsoft-theme')}catch(x){}if(s!=='light'&&s!=='dark')set(e.matches?'dark':'light',false)})}catch(e){}})()</script>")
 
-LEANNAV = lambda r: f'<a href="{r}shop.html">Shop</a><a href="{r}find.html">Help me choose</a><a href="{r}learn.html">Learn</a><a href="{r}support.html">Support</a>'
+LEANNAV = lambda r: f'<a href="{r}shop.html">Shop</a><a href="{r}find.html">Help me choose</a><a href="{r}learn.html">Learn</a><a href="{r}online.html">Web version</a><a href="{r}support.html">Support</a>'
 
 def page(title, desc, body, root='', script='', here='', lean=True):
     PBAR = f'<a class="pbar" data-pr="promo" href="{root}shop.html"{"" if PROMO else " hidden"}><b>{e((PROMO or {"name": "Offer"})["name"])}</b> {(PROMO or {"pct": 0})["pct"]}% off every product.<span class="cd" data-cd hidden></span></a>'
@@ -69,10 +69,10 @@ def page(title, desc, body, root='', script='', here='', lean=True):
 {THEME_INIT}{FONTS}<link rel="stylesheet" href="{root}style.css"></head>
 <body><div class="sheet{" h2s" if here in ("home2", "shop") else ""}">
 {PBAR}<header class="top"><div class="wrap"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a>
-<nav aria-label="Main">{LEANNAV(root) if lean else ''}{'' if lean else nav('shop', 'shop.html', 'Shop')}{'' if lean else '<a class="fm-nav" href="' + root + 'find.html"' + (' aria-current="page"' if here == 'find' else '') + '>Which system?</a>' + nav('features', 'features.html', 'Features') + nav('learn', 'learn.html', 'Learn') + nav('applied', 'applied.html', 'IFRS &amp; US GAAP') + '<a href="' + WEBURL + '/">Web version</a>'}<a class="btn sm" href="{root}portal.html"{' aria-current="page"' if here == 'portal' else ''}>Portal</a>{THEME_BTN}</nav></div></header>
+<nav aria-label="Main">{LEANNAV(root) if lean else ''}{'' if lean else nav('shop', 'shop.html', 'Shop')}{'' if lean else '<a class="fm-nav" href="' + root + 'find.html"' + (' aria-current="page"' if here == 'find' else '') + '>Which system?</a>' + nav('features', 'features.html', 'Features') + nav('learn', 'learn.html', 'Learn') + nav('applied', 'applied.html', 'IFRS &amp; US GAAP') + nav('online', 'online.html', 'Web version')}<a class="btn sm" href="{root}portal.html"{' aria-current="page"' if here == 'portal' else ''}>Portal</a>{THEME_BTN}</nav></div></header>
 {body}
 <footer><div class="wrap"><div class="f-brand"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a><p>Accounting software to own for good on Windows, or to use in your browser by the month.</p></div>
-<div><b>Store</b><a href="{root}shop.html">Shop all products</a><a href="{root}find.html">Find my system</a><a href="{root}product/erp.html">All-in-One ERP</a><a href="{root}features.html">Features</a><a href="{root}applied.html">IFRS &amp; US GAAP</a><a href="{root}learn.html">Learn</a><a href="{WEBURL}/">Web version (sign in)</a></div>
+<div><b>Store</b><a href="{root}shop.html">Shop all products</a><a href="{root}find.html">Find my system</a><a href="{root}product/erp.html">All-in-One ERP</a><a href="{root}features.html">Features</a><a href="{root}applied.html">IFRS &amp; US GAAP</a><a href="{root}learn.html">Learn</a><a href="{root}online.html">Web version</a><a href="{WEBURL}/">Sign in to the web version</a></div>
 <div><b>Buying</b><a href="{root}features.html#how">How buying works</a><a href="{root}features.html#faq">Questions</a><a href="{root}portal.html">Portal</a><a href="{root}support.html">Support</a><a href="{root}refunds.html">Refund policy</a></div>
 <div><b>Contact</b><a href="mailto:{e(ST['email'])}">{e(ST['email'])}</a><span>A store of {e(ST['owner'])}</span></div></div>
 <div class="wrap f-low"><span>Prices are in US dollars: pay once to own the Windows program, or rent the web version by the month. Payments are handled by Paystack.</span><span class="f-legal"><a href="{root}terms.html">Terms of use</a><a href="{root}licence.html">Licence terms</a><a href="{root}privacy.html">Privacy policy</a><a href="{root}cookies.html">Cookie policy</a></span></div></footer>
@@ -388,6 +388,39 @@ def find():
 <section class="blk fm-more"><div class="wrap"><h2>Still not sure?</h2><p class="sub">Open the live demo of any system before you buy, or write to us and describe your business.</p><p class="acts" style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="shop.html">See all {len(PR)} systems</a><a class="btn ghost" href="mailto:{e(ST['email'])}?subject=Which%20system%20for%20my%20business">Email us</a></p></div></section>
 <script>window.FINDER={json.dumps(FD, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')};</script>"""
     return page('Find my system | ' + ST['name'], 'Type your kind of business, or answer two questions, and see which Accounting Software system fits.', body, script='<script src="finder.js"></script>', here='find')
+
+def web_online():
+    base = _rk(None)[1]['price']; sym = ST['symbol']
+    pcts = [100, 80, 75, 70, 65, 60, 55, 50]
+    ladder = ''.join(f'<tr><td>{"First company" if i == 0 else ("Company " + str(i + 1))}</td><td>{x}%</td><td>{sym}{base * x / 100:.2f} a month</td></tr>' for i, x in enumerate(pcts[:7])) + f'<tr><td>Company 8 and after</td><td>50%</td><td>{sym}{base / 2:.2f} a month</td></tr>'
+    body = f"""
+<section class="fhero"><div class="wrap"><h1>Your books, in your browser.</h1>
+<p class="lead">The same accounting systems as the Windows program, with nothing to install. Sign in from any computer or phone, and your company is kept safe and saved as you work.</p>
+<div class="hero-cta"><a class="btn" href="{WEBURL}/">Sign in to the web version</a> <a class="btn ghost" href="shop.html">Rent a system from {rent_now()} a month</a></div></div></section>
+
+<section class="blk"><div class="wrap"><h2>Two ways in</h2><p class="sub">Which one are you?</p>
+<div class="plans"><div class="plan main"><h3>I already rent a system</h3><p>Sign in with the email address you rented with. The first time, choose <b>Set or reset my password</b> and we email you a link to make your password.</p><a class="btn" href="{WEBURL}/">Sign in</a></div>
+<div class="plan"><h3>I am new here</h3><div class="price"><small>from </small>{rent_now()}<small> a month</small></div><p>Choose the system that suits your business, rent it, and you can start the same day. Try the live demo first if you like, with no sign-up.</p><a class="btn ghost" href="shop.html">Choose a system</a></div></div></div></section>
+
+<section class="blk tinted"><div class="wrap"><h2>How to start</h2><p class="sub">Four steps, about ten minutes.</p>
+<ol class="steps"><li><b>Rent a system</b><span>Pick your system in the shop, choose Rent, and pay with Paystack. There is no account to open first.</span></li><li><b>Check your email</b><span>We send a confirmation with a link to set your password. You can also do this on the sign-in page.</span></li><li><b>Create your company</b><span>Sign in, give the company a name, choose the kind of business, then IFRS or US GAAP. Those two choices stay fixed.</span></li><li><b>Start working</b><span>Everything is saved to your account as you go. Come back from any device and carry on.</span></li></ol></div></section>
+
+<section class="blk"><div class="wrap"><h2>More than one company</h2><p class="sub">Add as many companies as you need, even of different kinds of business. Each is its own rental, with its own books, and each extra one costs less.</p>
+<div class="plans" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div><table class="ladder"><thead><tr><th>Company</th><th>Price</th><th>You pay</th></tr></thead><tbody>{ladder}</tbody></table><p class="small muted">Shown for a single system. The price is fixed for each company when you add it.</p></div>
+<div><h3>Part of a group?</h3><p>When you add a company you are asked whether it belongs to a group. Tell us the group's name and the group accounts switch on: the companies in the group can be pulled together into consolidated statements, with goodwill, non-controlling interests and intra-group eliminations.</p></div></div></div></section>
+
+<section class="blk tinted"><div class="wrap"><h2>Safe and in your hands</h2>
+<div class="tri"><div><h3>Backed up every day</h3><p>A fresh copy of your company is kept each day for 30 days, and we can put one back.</p></div><div><h3>Always yours</h3><p>Download your company at any time. The file also opens in the Windows program.</p></div><div><h3>If you stop paying</h3><p>Your company stays there as view only, and you can still download all of it.</p></div></div></div></section>
+
+<section class="blk" id="faq"><div class="wrap faq"><div><h2>Questions</h2><p class="sub" style="margin-bottom:20px">More questions? Write to {e(ST['email'])}.</p><a class="btn" href="{WEBURL}/">Sign in</a></div><div>
+<details><summary>I forgot my password</summary><p>On the sign-in page, type your email address and choose Set or reset my password. We email you a link.</p></details>
+<details><summary>Which email address do I use?</summary><p>The one you gave when you rented. Rented for a colleague? Use their address, or write to us.</p></details>
+<details><summary>Can I use the Windows program too?</summary><p>The Windows program is a separate one-off purchase. A web company can be downloaded and opened in it.</p></details>
+<details><summary>Does it work on a phone?</summary><p>Yes, in any modern browser. A larger screen is easier for accounting work.</p></details>
+<details><summary>How do I cancel?</summary><p>In the <a href="portal.html">portal</a>. The rental runs to the end of the month you have paid for, plus 7 days.</p></details>
+</div></div></section>"""
+    return page('The web version: accounting software in your browser', 'Rent any accounting system and use it in your browser, with IFRS or US GAAP, daily backups and group accounts. Sign in from any device.', body, here='online', lean=False)
+
 
 def features():
     erp = next(p for p in PR if p['id'] == 'erp'); low = min(p['price'] for p in PR); save = CAT['toolsList'] - erp['price']
@@ -1073,7 +1106,7 @@ def main(out, shots=None):
         for p in PR:
             if os.path.exists(os.path.join(shots, p['id'] + '_dash.png')): SHOTS.add(p['id'])
         if os.path.exists(os.path.join(shots, 'hero_dash.png')): SHOTS.add('hero')
-    w('store.js', STORE_JS); w('track.js', TRACK_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index2()); w('sample-reports.html', sample_reports()); shutil.copytree(os.path.join(HERE, 'web', 'real'), os.path.join(out, 'real'), dirs_exist_ok=True); [os.remove(os.path.join(out, 'real', x)) for x in ('pages.json',) if os.path.exists(os.path.join(out, 'real', x))]; shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('learn.html', learn_index()); [w('learn/' + a['slug'] + '.html', learn_article(a)) for a in __import__('learn').ARTICLES]; w('shop.html', shop()); w('find.html', find()); w('finder.js', open(os.path.join(HERE, 'web', 'finder.js'), encoding='utf-8').read()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('exclude.html', exclude_page()); w('home-classic.html', index()); w('support.html', support()); w('portal.html', portal())
+    w('store.js', STORE_JS); w('track.js', TRACK_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index2()); w('online.html', web_online()); w('sample-reports.html', sample_reports()); shutil.copytree(os.path.join(HERE, 'web', 'real'), os.path.join(out, 'real'), dirs_exist_ok=True); [os.remove(os.path.join(out, 'real', x)) for x in ('pages.json',) if os.path.exists(os.path.join(out, 'real', x))]; shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('learn.html', learn_index()); [w('learn/' + a['slug'] + '.html', learn_article(a)) for a in __import__('learn').ARTICLES]; w('shop.html', shop()); w('find.html', find()); w('finder.js', open(os.path.join(HERE, 'web', 'finder.js'), encoding='utf-8').read()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('exclude.html', exclude_page()); w('home-classic.html', index()); w('support.html', support()); w('portal.html', portal())
     for k, _ in LG.PAGES: w(k + '.html', legal_page(k))
     fd = os.path.join(out, 'fonts'); shutil.rmtree(fd, ignore_errors=True); shutil.copytree(os.path.join(HERE, 'web', 'fonts'), fd)
     w(AP['index'], guide_index()); os.makedirs(os.path.join(out, AP['dir']), exist_ok=True)
