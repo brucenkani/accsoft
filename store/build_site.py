@@ -213,7 +213,9 @@ def bx_card(p, big=False, rent=False):
     aud = p['audience'][0].lower() + p['audience'][1:] if p['audience'] else ''
     c = '#17202A' if big else (p.get('accent') or ACC.get(p['id'], '#1B4DB1')); href = f'product/{p["id"]}.html'
     pg = CARDPG.get(p['id'], 'ma-01'); k = pg.split('-')[0]
-    feats = ''.join(f'<li>{e(f)}</li>' for f in FEAT4.get(p['id'], p.get('features', [])[:3])[:3])
+    uniq = FEAT4.get(p['id'], p.get('features', []))
+    lines = (['Payroll and payslips'] if p['id'] != 'group' else []) + ['Financial statements, IFRS or US GAAP'] + uniq[:2 if p['id'] != 'group' else 3]
+    feats = ''.join(f'<li>{e(f)}</li>' for f in lines)
     demo = f'<a class="bx-demo" href="demo/{p["id"]}/">Try the live demo</a>' if p.get('demo', True) else f'<a class="bx-demo" href="{href}">See what is inside</a>'
     return (f'<article class="bx bx2{" bx-e" if big else ""}" style="--c:{c}"><span class="bx-bar"><i></i><i></i><i></i><span>Setup.exe</span></span>'
             f'<a class="bx-art" href="{href}" aria-label="{e(p["name"])}: details"><span class="bx-ic">{icon(p["icon"])}</span>'
