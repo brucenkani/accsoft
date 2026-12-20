@@ -390,27 +390,38 @@ def find():
     return page('Find my system | ' + ST['name'], 'Type your kind of business, or answer two questions, and see which Accounting Software system fits.', body, script='<script src="finder.js"></script>', here='find')
 
 def web_online():
-    base = _rk(None)[1]['price']; sym = ST['symbol']
+    base = _rk(None)[1]['price']; sym = ST['symbol']; low = min(p['price'] for p in PR)
     pcts = [100, 80, 75, 70, 65, 60, 55, 50]
     ladder = ''.join(f'<tr><td>{"First company" if i == 0 else ("Company " + str(i + 1))}</td><td>{x}%</td><td>{sym}{base * x / 100:.2f} a month</td></tr>' for i, x in enumerate(pcts[:7])) + f'<tr><td>Company 8 and after</td><td>50%</td><td>{sym}{base / 2:.2f} a month</td></tr>'
+    def row(a, b, c, cls=''): return f'<div class="wb-r {cls}"><span>{a}</span><span>{b}</span><span>{c}</span></div>'
+    mock = ('<div class="wb" role="img" aria-label="An accounting system open in a browser window"><div class="wb-bar"><i></i><i></i><i></i><span>accsoft.store/web</span><em>' + ic("lock") + '</em></div>'
+            '<div class="wb-body"><div class="wb-side"><b>Nkani Traders</b><span class="on">Statements</span><span>Journals</span><span>Receivables</span><span>Group</span></div>'
+            '<div class="wb-main"><h4>Statement of profit or loss</h4>' + row('Revenue', '', '184,200') + row('Cost of sales', '', '(96,450)') + row('Gross profit', '', '87,750', 'tot') + row('Operating expenses', '', '(41,300)') + row('Profit for the year', '', '46,450', 'tot')
+            + '<p class="wb-ok">' + ic("check") + 'Saved to your account a moment ago</p></div></div></div>')
     body = f"""
-<section class="fhero"><div class="wrap"><h1>Your books, in your browser.</h1>
-<p class="lead">The same accounting systems as the Windows program, with nothing to install. Sign in from any computer or phone, and your company is kept safe and saved as you work.</p>
-<div class="hero-cta"><a class="btn" href="{WEBURL}/">Sign in or create an account</a> <a class="btn ghost" href="shop.html">See the systems and prices</a></div></div></section>
+<section class="fhero wbh"><div class="wrap wbh-g"><div><h1>Your books, in your browser.</h1>
+<p class="lead">The same complete accounting systems as the Windows program, with nothing to install. Open it on any computer or phone, pick up where you left off, and know your company is saved, backed up and yours.</p>
+<div class="hero-cta"><a class="btn" href="{WEBURL}/">Sign in or create an account</a> <a class="btn ghost" href="shop.html">See the systems and prices</a></div>
+<ul class="trust ici"><li>{ic("lock")}Encrypted connection, private to you</li><li>{ic("download")}Daily backups, download any time</li><li>{ic("tag")}From {rent_now()} a month</li></ul></div>
+{mock}</div></section>
+
+<section class="blk"><div class="wrap"><h2>Why people choose the web version</h2><p class="sub">The accounting is exactly the same. What changes is how you reach it.</p>
+<div class="tri wbf"><div>{ic("user")}<h3>Any device, any place</h3><p>Sign in from the office, from home or from a phone. Your books are waiting, with nothing to install and no updates to run.</p></div><div>{ic("check")}<h3>Always the latest</h3><p>New features and fixes reach you the moment they are released. Nothing to download and no file to carry around.</p></div><div>{ic("tag")}<h3>Pay as you go</h3><p>Rent by the month instead of paying once, and cancel any time. Each extra company costs less than the one before.</p></div></div>
+<p class="sub" style="margin:26px 0 0">Prefer to see it first? Every system on the <a href="shop.html">shop page</a> has a live demo, with no sign-up.</p></div></section>
 
 <section class="blk"><div class="wrap"><h2>Two ways in</h2><p class="sub">Which one are you?</p>
 <div class="plans"><div class="plan main"><h3>I already have an account</h3><p>Sign in with your email address and password, then open a company or add another one. Forgotten your password? One button on the sign-in page emails you a link.</p><a class="btn" href="{WEBURL}/">Sign in</a></div>
-<div class="plan"><h3>I am new here</h3><div class="price"><small>from </small>{rent_now()}<small> a month</small></div><p>Create an account with your email address, choose the system that suits your business, and you can start the same day. Try the live demo first if you like, with no sign-up.</p><a class="btn ghost" href="{WEBURL}/">Create an account</a></div></div></div></section>
+<div class="plan"><h3>I am new here</h3><div class="price"><small>from </small>{rent_now()}<small> a month</small></div><p>Create an account with your email address, choose the system that suits your business, and you can start the same day.</p><a class="btn ghost" href="{WEBURL}/">Create an account</a></div></div></div></section>
 
 <section class="blk tinted"><div class="wrap"><h2>How to start</h2><p class="sub">Four steps, about ten minutes.</p>
 <ol class="steps"><li><b>Create your account</b><span>Type your email address and we email you a link to choose your password. That is all the sign-up there is.</span></li><li><b>Add a company</b><span>Choose the system, pay the first month with Paystack, and the monthly rental starts. You can cancel any time.</span></li><li><b>Set up the company</b><span>Give it a name, choose the kind of business, then IFRS or US GAAP. Those two choices stay fixed.</span></li><li><b>Start working</b><span>Everything is saved to your account as you go. Come back from any device and carry on.</span></li></ol></div></section>
-
 <section class="blk"><div class="wrap"><h2>More than one company</h2><p class="sub">Add as many companies as you need, even of different kinds of business. Each is its own rental, with its own books, and each extra one costs less.</p>
 <div class="plans" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div><table class="ladder"><thead><tr><th>Company</th><th>Price</th><th>You pay</th></tr></thead><tbody>{ladder}</tbody></table><p class="small muted">Shown for a single system. The price is fixed for each company when you add it.</p></div>
 <div><h3>Part of a group?</h3><p>When you add a company you are asked whether it belongs to a group. Tell us the group's name and the group accounts switch on: the companies in the group can be pulled together into consolidated statements, with goodwill, non-controlling interests and intra-group eliminations.</p></div></div></div></section>
+<section class="blk dark"><div class="wrap"><h2>Safe, private and yours</h2><p class="sub">Accounting data is sensitive, and the web version is built to treat it that way.</p>
+<div class="tri sec"><div>{ic("lock")}<h3>Encrypted in transit</h3><p>Everything between your browser and the system travels over a secure, encrypted connection.</p></div><div>{ic("user")}<h3>Your login is protected</h3><p>Passwords are stored scrambled, never in plain text. Repeated wrong attempts are slowed down, and a session ends when you sign out.</p></div><div>{ic("check")}<h3>Only you see your company</h3><p>Each company belongs to your account. Nobody else can open it, and changes are checked so two screens never overwrite each other.</p></div><div>{ic("download")}<h3>Backed up every day</h3><p>A fresh copy is kept each day for 30 days, and we can put one back if you ever need it.</p></div><div>{ic("tag")}<h3>Never locked in</h3><p>Download your company whenever you like. The file also opens in the Windows program.</p></div><div>{ic("lock")}<h3>If you stop paying</h3><p>Your company stays there as view only, and you can still download all of it.</p></div></div></div></section>
 
-<section class="blk tinted"><div class="wrap"><h2>Safe and in your hands</h2>
-<div class="tri"><div><h3>Backed up every day</h3><p>A fresh copy of your company is kept each day for 30 days, and we can put one back.</p></div><div><h3>Always yours</h3><p>Download your company at any time. The file also opens in the Windows program.</p></div><div><h3>If you stop paying</h3><p>Your company stays there as view only, and you can still download all of it.</p></div></div></div></section>
+<section class="blk"><div class="wrap"><div class="offl"><div><h2>Prefer everything on your own computer?</h2><p>Every system is also available as a Windows program that works completely offline. Your books never leave your machine, there is no internet needed to work, and you pay once and own it for good, from <span data-pr="low">{money(low)}</span>.</p><p class="small muted">Use both if you like: a company from the web version can be downloaded and opened in the Windows program.</p></div><div class="offl-a"><a class="btn" href="shop.html">See the Windows programs</a><a class="btn ghost" href="find.html">Help me choose</a></div></div></div></section>
 
 <section class="blk" id="faq"><div class="wrap faq"><div><h2>Questions</h2><p class="sub" style="margin-bottom:20px">More questions? Write to {e(ST['email'])}.</p><a class="btn" href="{WEBURL}/">Sign in</a></div><div>
 <details><summary>I forgot my password</summary><p>On the sign-in page, type your email address and choose Set or reset my password. We email you a link.</p></details>
@@ -526,7 +537,13 @@ def product(p):
 <div class="rent-b"><div class="price"><s>{rent_was(p)}</s> {rent_now(p)}<small> a month</small></div><div class="once">Or use it in your browser. Cancel any time.</div><a class="btn ghost" href="../web/#rent={p['id']}">Rent for {rent_now(p)} a month</a></div>{demo_btn}
 <ul class="ici"><li>{ic("check")}{first_li}</li><li>{ic("offline")}Works offline on Windows 10 and 11</li><li>{ic("server")}Share it on your own server, with the Android app</li><li>{ic("key")}Licensed to you or your organisation only</li><li>{ic("lock")}Your data stays on your computer</li></ul></div></div></section>
 {sales}{shot}{inside}{rep}{rentb}
-<section class="blk tinted"><div class="wrap faq"><div><h2>Questions</h2><p class="sub">Not answered here? Write to {e(ST['email'])}.</p></div><div>{faq}</div></div></section>{close}'''
+<section class="blk tinted"><div class="wrap faq"><div><h2>Questions</h2><p class="sub">Not answered here? Write to {e(ST['email'])}.</p></div><div><section class="blk" id="faq"><div class="wrap faq"><div><h2>Questions</h2><p class="sub" style="margin-bottom:20px">More questions? Write to {e(ST['email'])}.</p><a class="btn" href="{WEBURL}/">Sign in</a></div><div>
+<details><summary>I forgot my password</summary><p>On the sign-in page, type your email address and choose Set or reset my password. We email you a link.</p></details>
+<details><summary>Which email address do I use?</summary><p>Your own. It is your login, and it is also the address the rental receipts and renewal reminders go to.</p></details>
+<details><summary>Can I use the Windows program too?</summary><p>The Windows program is a separate one-off purchase. A web company can be downloaded and opened in it.</p></details>
+<details><summary>Does it work on a phone?</summary><p>Yes, in any modern browser. A larger screen is easier for accounting work.</p></details>
+<details><summary>How do I cancel?</summary><p>In the <a href="portal.html">portal</a>. The rental runs to the end of the month you have paid for, plus 7 days.</p></details>
+</div></div></section></div></div></section>{close}'''
         return page(p['name'] + ' | ' + ST['name'], f"{p['name']} from Accounting Software: {p['tagline']} A Windows program that works offline, to own with one payment or rent by the month.", body, root='../')
     return page(p['name'] + ' | ' + ST['name'], f"{p['name']} from Accounting Software: {p['tagline']} A Windows program that works offline, to own with one payment or rent by the month. The page shows what the tool does, a screenshot, a live demo link and a buy box.", body, root='../')
 
@@ -979,7 +996,13 @@ def learn_article(a):
     faq = ('<h2>Questions people ask</h2>' + ''.join(f'<h3>{e(q)}</h3><p>{e(an)}</p>' for q, an in a.get('faq', []))) if a.get('faq') else ''
     others = ''.join(f'<li><a href="{x["slug"]}.html">{e(x["h1"])}</a></li>' for x in learn.ARTICLES if x['slug'] != a['slug'])
     body = f"""<section class="fhero"><div class="wrap"><p class="crumb"><a href="../index.html">Home</a> / <a href="../learn.html">Learn</a></p><h1>{e(a['h1'])}</h1><p class="lead">{e(a['lead'])}</p></div></section>
-<section class="blk"><div class="wrap"><article class="prose">{parts}{exs}<div class="prose-cta"><b>Try it yourself</b><p>Every system opens as a live demo with a sample company, before you pay anything.</p><p class="acts">{links}</p></div>{faq}<h2>More guides</h2><ul>{others}</ul></article></div></section>"""
+<section class="blk"><div class="wrap"><article class="prose">{parts}{exs}<div class="prose-cta"><b>Try it yourself</b><p>Every system opens as a live demo with a sample company, before you pay anything.</p><p class="acts">{links}</p></div><section class="blk" id="faq"><div class="wrap faq"><div><h2>Questions</h2><p class="sub" style="margin-bottom:20px">More questions? Write to {e(ST['email'])}.</p><a class="btn" href="{WEBURL}/">Sign in</a></div><div>
+<details><summary>I forgot my password</summary><p>On the sign-in page, type your email address and choose Set or reset my password. We email you a link.</p></details>
+<details><summary>Which email address do I use?</summary><p>Your own. It is your login, and it is also the address the rental receipts and renewal reminders go to.</p></details>
+<details><summary>Can I use the Windows program too?</summary><p>The Windows program is a separate one-off purchase. A web company can be downloaded and opened in it.</p></details>
+<details><summary>Does it work on a phone?</summary><p>Yes, in any modern browser. A larger screen is easier for accounting work.</p></details>
+<details><summary>How do I cancel?</summary><p>In the <a href="portal.html">portal</a>. The rental runs to the end of the month you have paid for, plus 7 days.</p></details>
+</div></div></section><h2>More guides</h2><ul>{others}</ul></article></div></section>"""
     return page(a['title'], a['desc'], body, root='../', here='learn')
 
 LEARN_SETS = [
