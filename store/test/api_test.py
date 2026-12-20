@@ -115,7 +115,7 @@ try:
     st, b = call('plan.php'); pj = json.loads(b) if st == 200 else {}; ok(pj.get('plan') == 'PLN_test' and pj.get('minor') == USD(7), 'the checkout is given the monthly plan, at the rental price')
     st, b = call('order.php?reference=ref-rent-cheap'); ok(st == 400, 'a rental paid for less than the rental price gets no licence')
     st, b = call('order.php?reference=ref-rent1'); pg = b.decode()
-    ok(st == 200 and 'monthly rental' in pg.lower() and 'https://web.' in pg and 'Set or reset my password' in pg, 'a first rental payment says it is a web rental and where to sign in')
+    ok(st == 200 and 'monthly rental' in pg.lower() and '/web' in pg and 'Set or reset my password' in pg, 'a first rental payment says it is a web rental and where to sign in')
     ok(not re.search(r'AS-[A-Z0-9]{5}(?:-[A-Z0-9]{5}){3}', pg) and 'Download the installer' not in pg, 'and a rental shows no Windows licence key and no installer')
     import sqlite3; dbp = re.search(r"'db'=>'([^']+)'", open(os.path.join(T, 'cfg.php')).read()).group(1); cx = sqlite3.connect(dbp)
     rkey = cx.execute("SELECT lkey FROM orders WHERE reference = 'ref-rent1'").fetchone()[0]

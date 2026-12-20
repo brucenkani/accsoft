@@ -456,7 +456,7 @@ function record_paid(array $o): void {
 /* Where the web version lives: web_url in the config if set, else "web." in front of the store's own host (web.accsoft.store). */
 function web_url() {
     $u = (string)cfg('web_url');
-    if ($u === '') { $h = parse_url((string)cfg('site'), PHP_URL_HOST); $u = $h ? 'https://web.' . preg_replace('/^(www|web)\./', '', $h) : rtrim((string)cfg('site'), '/') . '/web'; }
+    if ($u === '') $u = rtrim((string)cfg('site'), '/') . '/web';   /* the web folder on the main site, under the main site's own certificate; set web_url to https://web.accsoft.store once that subdomain has a real certificate */
     return rtrim($u, '/');
 }
 
