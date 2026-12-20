@@ -620,3 +620,29 @@ section.blk.dark .btn.ghost{background:transparent;color:#F2F7F3;border-color:rg
 .ebk-card h3{font-size:1.6rem;margin-bottom:10px}.ebk-card p{margin:0 0 16px}.ebk-fb{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}.ebk-n{color:var(--mute);font-size:.95rem}
 @media(max-width:760px){.ebk-in{grid-template-columns:1fr;gap:32px}.ebk-book{max-width:220px}}
 @media(prefers-reduced-motion:reduce){.ebk-btn{transition:none}}
+
+/* phone-first storefront tiles in the hero */
+.qs{display:none;margin:22px 0 4px}
+.qs-h{font:700 1.02rem var(--disp);margin:0 0 12px;color:#F2F7F3}
+.qs-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.qs-t{display:flex;flex-direction:column;gap:4px;background:#F2F7F3;color:#0F3D33;border-radius:12px;padding:12px 12px 11px;text-decoration:none;border-bottom:4px solid var(--acc,#1F7A5E);min-height:104px}
+.qs-t.qs-w{grid-column:1/-1;min-height:0;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.qs-i{width:30px;height:30px;color:var(--acc,#1F7A5E);display:block}.qs-i svg{width:30px;height:30px;display:block}
+.qs-t b{font:700 .98rem/1.2 var(--disp)}
+.qs-p{margin-top:auto;font-size:.82rem;color:#3B5A4F}.qs-p em{font:800 1.05rem var(--disp);font-style:normal;color:#0F3D33;margin-left:2px}
+.qs-w .qs-p{margin:0 0 0 auto}
+.qs-b{list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 0;padding:0;font-size:.84rem;color:#B9D2C4}
+.qs-b li{padding-left:16px;position:relative}.qs-b li::before{content:"";position:absolute;left:1px;top:.45em;width:9px;height:5px;border-left:2px solid #9AD6B5;border-bottom:2px solid #9AD6B5;transform:rotate(-45deg)}
+.stickybuy{display:none}
+@media(max-width:700px){
+ .hero{padding:26px 0 28px}.hero .wrap{gap:26px}
+ .hero h1{font-size:1.9rem;line-height:1.08}.hero h1 span{display:inline}
+ .hero p.lead{font-size:1rem;margin:12px 0 14px}
+ .hero .acts{display:none}.hero .plat,.hero .notsure,.hero .trust{display:none}
+ .qs{display:block}
+ .stage{order:3}
+ .stickybuy{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#0F3D33;box-shadow:0 -6px 20px rgba(0,0,0,.25);align-items:center;justify-content:space-between;gap:12px;color:#F2F7F3}
+ .stickybuy span{font-size:.86rem;line-height:1.2}.stickybuy .btn{background:#F2F7F3;color:#0F3D33;border-color:#F2F7F3;white-space:nowrap}
+ body{padding-bottom:64px}
+ nav[aria-label="Main"] a[href$="applied"],nav[aria-label="Main"] a[href$="learn"],nav[aria-label="Main"] a.fm-nav{display:none}
+}

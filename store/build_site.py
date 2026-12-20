@@ -202,6 +202,18 @@ def sample_reports():
 <p class="acts"><a class="btn" href="sample-reports.pdf" download>Download the PDF pack</a><a class="btn ghost" href="shop.html">See all {len(PR)} systems</a></p></div></section>{sec}"""
     return page('Real reports | ' + ST['name'], 'Real IFRS and US GAAP financial statements and a management accounts pack, produced by the Accounting Software program from a sample company.', body)
 
+def quick_shelf():
+    """Phone-first storefront: the systems as tiles with prices straight under the headline, so a visitor from an advert sees what is for sale without scrolling."""
+    items = [p for p in PR if p['status'] == 'available' and not p.get('addonOf') and p['id'] != 'erp']
+    erp = next((p for p in PR if p['id'] == 'erp'), None)
+    def tile(p, wide=False):
+        acc = p.get('accent') or ACC.get(p['id'], '#1F7A5E')
+        return (f'<a class="qs-t{" qs-w" if wide else ""}" href="product/{p["id"]}.html" style="--acc:{acc}"><span class="qs-i">{icon(p["icon"])}</span>'
+                f'<b>{e(p["name"])}</b><span class="qs-p">{"All systems, one ledger" if wide else "Own it"} <em>{pnow(p)}</em></span></a>')
+    return ('<div class="qs" aria-label="Systems for sale"><p class="qs-h">Choose your system. Download it the moment you pay.</p><div class="qs-g">'
+            + (tile(erp, True) if erp else '') + ''.join(tile(p) for p in items) + '</div>'
+            '<ul class="qs-b"><li>Instant download</li><li>Pay by card on Paystack</li><li>Pay once, own it</li><li>No account needed</li></ul></div>')
+
 def index():
     feat = [next(p for p in PR if p['id'] == k) for k in FEATURED]; low = min(p['price'] for p in PR)
     body = f"""
@@ -210,12 +222,14 @@ def index():
 <p class="lead">Offline accounting software you can own for good or rent from {rent_now()} a month. No internet needed, and your books stay on your own computer.</p>
 <div class="acts"><a class="btn" href="shop.html">See all {len(PR)} systems</a><a class="btn ghost" href="features.html">See how it works</a></div>
 <p class="notsure">Not sure which one fits? <a href="find.html">Find my system</a> by typing what your business does.</p>
+{quick_shelf()}
 <ul class="trust"><li>Own it from <span data-pr="low">{money(low)}</span>, or rent from {rent_now()} a month</li><li>No account to create</li><li>Instant download</li></ul>
 <ul class="plat"><li>{I_OFF}<b>Offline</b><span>Runs with no internet at all</span></li><li>{I_PC}<b>Windows</b><span>Installs on Windows 10 and 11</span></li><li>{I_PHONE}<b>Mobile app</b><span>Android app for your team</span></li></ul></div>
 {stage()}</div></section>
 
 <section class="blk shelf"><div class="wrap"><div class="shelf-h"><div><h2>A complete system for your kind of business</h2><p class="sub">Each one has the menus, screens and reports your business really uses, in one program on one set of books.</p></div><a class="more" href="shop.html">See all {len(PR)} systems</a></div>
-<div class="grid3" id="feat">{''.join(card(p) for p in feat)}{''.join(card(p).replace('<article class="pc', '<article hidden class="pc', 1) for p in PR if p['id'] not in FEATURED and p['status'] == 'available')}</div></div></section>"""
+<div class="grid3" id="feat">{''.join(card(p) for p in feat)}{''.join(card(p).replace('<article class="pc', '<article hidden class="pc', 1) for p in PR if p['id'] not in FEATURED and p['status'] == 'available')}</div></div></section>
+<div class="stickybuy"><span><b>Offline accounting systems</b><br>From $15. Download at once.</span><a class="btn sm" href="shop.html">See the shop</a></div>"""
     # the three shown are the ones ticked in the admin area; the build's own three show until the answer arrives, and if it never does
     script = '<script src="reports.js"></script>' + """<script>(function(){var C=window.STORE_CONFIG||{};if(!C.paystackKey||!window.fetch)return;fetch((C.api||'/api/')+'featured.php').then(function(r){return r.ok?r.json():null;}).then(function(j){if(!j||!j.featured||j.featured.length!==3)return;var g=document.getElementById('feat'),m={};g.querySelectorAll('.pc').forEach(function(c){m[c.dataset.id]=c;});if(!j.featured.every(function(id){return m[id];}))return;Object.keys(m).forEach(function(id){m[id].hidden=true;});j.featured.forEach(function(id){m[id].hidden=false;g.appendChild(m[id]);});}).catch(function(){});})();</script>"""
     return page(ST['name'] + ': offline accounting software to own or rent', 'Accounting Software is an online store for complete offline accounting systems, one for each kind of business, to own with a single payment or rent by the month. The home page has a dark green hero with sample reports (dashboard, profit and loss, balance sheet, payslip) as fanned pages you can switch between, and three featured product cards with covers, prices and buy buttons.', body, script=script)
