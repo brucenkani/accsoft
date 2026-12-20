@@ -6,7 +6,7 @@
 @media (prefers-color-scheme:dark){:root{--paper:#0E1714;--tint:#15251F;--ink:#E7F0EA;--green:#9AD6B5;--rule:#274237;--mute:#9DB3A9;--red:#F0766B}}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;flex-direction:column}
 main{padding:28px 22px;max-width:520px;margin:0 auto;width:100%}
-h1{font-size:1.7rem;line-height:1.15;margin:18px 0 8px;letter-spacing:-.02em}p{margin:0 0 16px;color:var(--mute)}
+h2{font-size:1.1rem;margin:0 0 6px}.small{font-size:.9rem}h1{font-size:1.7rem;line-height:1.15;margin:18px 0 8px;letter-spacing:-.02em}p{margin:0 0 16px;color:var(--mute)}
 label{display:block;font-weight:600;margin-bottom:6px}
 input{width:100%;padding:14px;border:1.5px solid var(--rule);border-radius:10px;font:inherit;background:var(--paper);color:var(--ink)}
 button{font:600 1rem system-ui,sans-serif;border-radius:10px;padding:14px 18px;border:1.5px solid var(--green);background:var(--green);color:var(--paper);width:100%;margin-top:12px}
@@ -18,8 +18,12 @@ li button{margin:0;border:0;background:none;color:var(--ink);text-align:left;fon
 :focus-visible{outline:3px solid #2456A6;outline-offset:2px}
 </style></head><body><main>
 <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="#0F3D33"/><path d="M9 8v16M9 12h14M9 16h14M9 20h14" stroke="#E6F1E8" stroke-width="1.6" stroke-linecap="round"/><path d="M13 8v16" stroke="#F0766B" stroke-width="1.6" stroke-linecap="round"/></svg>
-<h1>Connect to your server</h1>
-<p>Type the address your office uses for its Accounting Software tool. The person who runs the tool's server can give it to you. This app talks to that server only.</p>
+<h1>Accounting Software</h1>
+<p>Your companies, on your phone. Sign in to the web version and carry on where you left off on your computer.</p>
+<button type="button" id="w">Open the web version</button>
+<p class="small" style="margin:10px 0 28px">accsoft.store/web. New here? You can create your account on the next screen.</p>
+<h2>Use your own server instead</h2>
+<p>For the offline tools: type the address your office uses. The person who runs the tool's server can give it to you. This app talks to that server only.</p>
 <form id="f" novalidate><label for="a">Server address</label><input id="a" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="tools.yourcompany.com or 192.168.1.20:8780">
 <button type="submit">Connect</button></form>
 <div class="msg" id="m" role="status"></div>
@@ -38,6 +42,7 @@ function go(s){ msg('Connecting to '+s+'…');
   var t=setTimeout(function(){ msg('No answer from '+s+'. Check the address, and that this phone is on the same network or the server is reachable from the internet.',true); },9000);
   fetch(s+'/api/health',{mode:'no-cors',cache:'no-store'}).then(function(){ clearTimeout(t); var a=get().filter(function(y){return y!==s;}); a.unshift(s); put(a); try{ localStorage.setItem(LAST,s); }catch(e){} location.href=s+'/'; })
    .catch(function(){ clearTimeout(t); msg('Could not reach '+s+'. Check the address, and that this phone is on the same network or the server is reachable from the internet.',true); }); }
+$('w').addEventListener('click',function(){ go('https://accsoft.store/web'); });
 $('f').addEventListener('submit',function(e){ e.preventDefault(); var s=clean($('a').value); if(!s){ msg('Enter the server address, for example tools.yourcompany.com.',true); $('a').focus(); return; } go(s); });
 draw();
 var last=null; try{ last=localStorage.getItem(LAST); }catch(e){}

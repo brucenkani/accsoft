@@ -394,13 +394,17 @@ def web_online():
     pcts = [100, 80, 75, 70, 65, 60, 55, 50]
     ladder = ''.join(f'<tr><td>{"First company" if i == 0 else ("Company " + str(i + 1))}</td><td>{x}%</td><td>{sym}{base * x / 100:.2f} a month</td></tr>' for i, x in enumerate(pcts[:7])) + f'<tr><td>Company 8 and after</td><td>50%</td><td>{sym}{base / 2:.2f} a month</td></tr>'
     def row(a, b, c, cls=''): return f'<div class="wb-r {cls}"><span>{a}</span><span>{b}</span><span>{c}</span></div>'
-    mock = ('<div class="wb" role="img" aria-label="An accounting system open in a browser window"><div class="wb-bar"><i></i><i></i><i></i><span>accsoft.store/web</span><em>' + ic("lock") + '</em></div>'
-            '<div class="wb-body"><div class="wb-side"><b>Nkani Traders</b><span class="on">Statements</span><span>Journals</span><span>Receivables</span><span>Group</span></div>'
-            '<div class="wb-main"><h4>Statement of profit or loss</h4>' + row('Revenue', '', '184,200') + row('Cost of sales', '', '(96,450)') + row('Gross profit', '', '87,750', 'tot') + row('Operating expenses', '', '(41,300)') + row('Profit for the year', '', '46,450', 'tot')
-            + '<p class="wb-ok">' + ic("check") + 'Saved to your account a moment ago</p></div></div></div>')
+    APK = ST['url'] + '/downloads/Accounting-Software.apk'
+    mock = ('<div class="ph" role="img" aria-label="The Accounting Software app on a phone"><div class="ph-in"><div class="ph-top"><i></i></div><div class="ph-bar"><b>Nkani Traders</b><span>' + ic("lock") + '</span></div>'
+            '<div class="ph-k"><span>Profit this year</span><b>46,450</b><em>up 12% on last year</em></div>'
+            + row('Revenue', '', '184,200') + row('Cost of sales', '', '(96,450)') + row('Gross profit', '', '87,750', 'tot') + row('Operating expenses', '', '(41,300)')
+            + '<p class="wb-ok">' + ic("check") + 'Saved to your account</p><div class="ph-nav"><span class="on">Home</span><span>Reports</span><span>Journals</span><span>More</span></div></div></div>')
+    dl = (f'<div class="app-dl"><a class="btn dl" href="{APK}" download>{ic("download")}<span><b>Download the Android app</b><small>Free, 3 MB. Works with your web account</small></span></a>'
+          f'<p class="app-i">On an iPhone? Open <b>accsoft.store/web</b> in Safari, tap Share, then <b>Add to Home Screen</b>.</p></div>')
     body = f"""
 <section class="fhero wbh"><div class="wrap wbh-g"><div><h1>Your books, in your browser.</h1>
-<p class="lead">The same complete accounting systems as the Windows program, with nothing to install. Open it on any computer or phone, pick up where you left off, and know your company is saved, backed up and yours.</p>
+<p class="lead">The same complete accounting systems as the Windows program, with nothing to install. Open it in any browser, or carry it in your pocket with the Android app. Your company is saved, backed up and yours.</p>
+{dl}
 <div class="hero-cta"><a class="btn" href="{WEBURL}/">Sign in or create an account</a> <a class="btn ghost" href="shop.html">See the systems and prices</a></div>
 <ul class="trust ici"><li>{ic("lock")}Encrypted connection, private to you</li><li>{ic("download")}Daily backups, download any time</li><li>{ic("tag")}From {rent_now()} a month</li></ul></div>
 {mock}</div></section>
@@ -408,6 +412,13 @@ def web_online():
 <section class="blk"><div class="wrap"><h2>Why people choose the web version</h2><p class="sub">The accounting is exactly the same. What changes is how you reach it.</p>
 <div class="tri wbf"><div>{ic("user")}<h3>Any device, any place</h3><p>Sign in from the office, from home or from a phone. Your books are waiting, with nothing to install and no updates to run.</p></div><div>{ic("check")}<h3>Always the latest</h3><p>New features and fixes reach you the moment they are released. Nothing to download and no file to carry around.</p></div><div>{ic("tag")}<h3>Pay as you go</h3><p>Rent by the month instead of paying once, and cancel any time. Each extra company costs less than the one before.</p></div></div>
 <p class="sub" style="margin:26px 0 0">Prefer to see it first? Every system on the <a href="shop.html">shop page</a> has a live demo, with no sign-up.</p></div></section>
+
+<section class="blk tinted" id="app"><div class="wrap"><div class="appsec"><div><h2>The phone app that goes with it</h2><p class="sub">Your web account, one tap away on your Android phone. Same companies, same books, nothing to set up twice.</p>
+<ul class="chk"><li>{ic("check")}Sign in once and it opens straight to your companies every time</li><li>{ic("check")}Check your statements and balances anywhere</li><li>{ic("check")}Free to download, and it uses the account you already have</li></ul>
+<h3>How to put it on your phone</h3>
+<ol class="apps"><li><b>Tap Download the Android app</b><span>It saves to your phone as Accounting-Software.apk.</span></li><li><b>Open the file</b><span>Tap it in your notifications or in Downloads. If your phone asks, allow installs from this source, then tap Install.</span></li><li><b>Open the app and tap Open the web version</b><span>Sign in with your email and password, or create your account.</span></li></ol>
+<p class="small muted">The app is not on Google Play yet, so Android asks you once to allow the install. On an iPhone, use Add to Home Screen as shown above and you get the same thing.</p></div>
+<div class="appsec-a"><a class="btn dl" href="{APK}" download>{ic("download")}<span><b>Download the Android app</b><small>Free, 3 MB</small></span></a><p class="small muted">Android 6 and newer.</p></div></div></div></section>
 
 <section class="blk"><div class="wrap"><h2>New here, or coming back?</h2><p class="sub">There is one front door, and it works the same for everyone. Which button you press depends on whether you have an account yet.</p>
 <div class="plans" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div class="plan"><h3>I already have an account</h3><p><b>Sign in and carry on.</b> Use your email address and password to open the companies you already have, or add another one. A new company is a new monthly rental, and each extra one costs less. Forgotten your password? One button on the sign-in page emails you a link.</p><a class="btn" href="{WEBURL}/">Sign in</a></div>
