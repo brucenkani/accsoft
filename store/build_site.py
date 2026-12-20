@@ -69,7 +69,7 @@ def page(title, desc, body, root='', script='', here='', lean=True):
 {THEME_INIT}{FONTS}<link rel="stylesheet" href="{root}style.css"></head>
 <body><div class="sheet{" h2s" if here in ("home2", "shop") else ""}">
 {PBAR}<header class="top"><div class="wrap"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a>
-<nav aria-label="Main">{LEANNAV(root) if lean else ''}{'' if lean else nav('shop', 'shop.html', 'Shop')}{'' if lean else '<a class="fm-nav" href="' + root + 'find.html"' + (' aria-current="page"' if here == 'find' else '') + '>Which system?</a>' + nav('features', 'features.html', 'Features') + nav('learn', 'learn.html', 'Learn') + nav('applied', 'applied.html', 'IFRS &amp; US GAAP') + nav('online', 'online.html', 'Web version')}<a class="btn sm" href="{root}portal.html"{' aria-current="page"' if here == 'portal' else ''}>Portal</a>{THEME_BTN}</nav></div></header>
+<nav aria-label="Main">{LEANNAV(root) if lean else ''}{'' if lean else nav('shop', 'shop.html', 'Shop')}{'' if lean else '<a class="fm-nav" href="' + root + 'find.html"' + (' aria-current="page"' if here == 'find' else '') + '>Which system?</a>' + nav('features', 'features.html', 'Features') + nav('learn', 'learn.html', 'Learn') + nav('applied', 'applied.html', 'IFRS &amp; US GAAP')}<a class="btn sm" href="{root}portal.html"{' aria-current="page"' if here == 'portal' else ''}>Portal</a>{THEME_BTN}</nav></div></header>
 {body}
 <footer><div class="wrap"><div class="f-brand"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a><p>Accounting software to own for good on Windows, or to use in your browser by the month.</p></div>
 <div><b>Store</b><a href="{root}shop.html">Shop all products</a><a href="{root}find.html">Find my system</a><a href="{root}product/erp.html">All-in-One ERP</a><a href="{root}features.html">Features</a><a href="{root}applied.html">IFRS &amp; US GAAP</a><a href="{root}learn.html">Learn</a><a href="{root}online.html">Web version</a><a href="{WEBURL}/">Sign in to the web version</a></div>
@@ -419,7 +419,7 @@ def web_online():
 <details><summary>Does it work on a phone?</summary><p>Yes, in any modern browser. A larger screen is easier for accounting work.</p></details>
 <details><summary>How do I cancel?</summary><p>In the <a href="portal.html">portal</a>. The rental runs to the end of the month you have paid for, plus 7 days.</p></details>
 </div></div></section>"""
-    return page('The web version: accounting software in your browser', 'Rent any accounting system and use it in your browser, with IFRS or US GAAP, daily backups and group accounts. Sign in from any device.', body, here='online', lean=False)
+    return page('The web version: accounting software in your browser', 'Rent any accounting system and use it in your browser, with IFRS or US GAAP, daily backups and group accounts. Sign in from any device.', body, here='online')
 
 
 def features():
