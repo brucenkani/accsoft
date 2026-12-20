@@ -231,7 +231,7 @@ def index2():
         fn = re.sub(r'[^a-z0-9]+', '-', p['name'].lower()).strip('-') + '-setup.exe'
         return (f'<a class="bx{" bx-e" if big else ""}" href="product/{p["id"]}.html" style="--c:{c}"><span class="bx-bar"><i></i><i></i><i></i><span>{e(fn)}</span></span>'
                 f'<span class="bx-art"><span class="bx-ic">{icon(p["icon"])}</span>' + ('<span class="bx-stamp">Best value</span>' if big else '') + '</span>'
-                f'<span class="bx-f"><b>{e(p["name"])}</b><span class="bx-a">{("Everything in one: every system and tool on one ledger." if big else "For " + e(aud))}</span>'
+                f'<span class="bx-f"><b>{e(p["name"])}</b><span class="bx-a">{("Offline accounting system with every system and tool on one ledger." if big else "Offline accounting system for " + e(aud))}</span>'
                 f'<span class="bx-b"><span class="bx-t">{("<s>" + w + "</s>") if w else ""}<em>{pnow(p)}</em></span><span class="bx-go">Get it</span></span></span></a>')
     ebox = box(erp, True)
     slip = (f'<div class="slip" aria-label="What a purchase includes"><div class="slip-h"><b>Order slip</b><span>Example</span></div>'
