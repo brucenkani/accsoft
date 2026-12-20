@@ -57,7 +57,7 @@ THEME_JS = ("<script>(function(){var r=document.documentElement,b=document.query
             "b.addEventListener('click',function(){set(r.getAttribute('data-theme')==='dark'?'light':'dark',true)});"
             "try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',function(e){var s;try{s=localStorage.getItem('accsoft-theme')}catch(x){}if(s!=='light'&&s!=='dark')set(e.matches?'dark':'light',false)})}catch(e){}})()</script>")
 
-LEANNAV = lambda r: f'<a href="{r}shop.html">Shop</a><a href="{r}find.html">Help me choose</a><a href="{r}learn.html">Learn</a><a href="{r}online.html">Web version</a><a href="{r}support.html">Support</a>'
+LEANNAV = lambda r: f'<a href="{r}shop.html">Shop</a><a href="{r}find.html">Help me choose</a><a href="{r}learn.html">Learn</a><a class="btn sm navweb" href="{r}online.html">Use it online</a><a href="{r}support.html">Support</a>'
 
 def page(title, desc, body, root='', script='', here='', lean=True):
     PBAR = f'<a class="pbar" data-pr="promo" href="{root}shop.html"{"" if PROMO else " hidden"}><b>{e((PROMO or {"name": "Offer"})["name"])}</b> {(PROMO or {"pct": 0})["pct"]}% off every product.<span class="cd" data-cd hidden></span></a>'
