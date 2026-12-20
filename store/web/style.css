@@ -848,3 +848,4 @@ a.btn.navweb{background:#1E8A66!important;border-color:#1E8A66!important;color:#
 .offl{display:grid;grid-template-columns:minmax(0,1.5fr) auto;gap:36px;align-items:center;border:1px solid var(--rule);border-radius:18px;padding:34px 36px;background:var(--card)}.offl h2{margin:0 0 10px}.offl p{margin:0 0 10px;max-width:62ch}.offl-a{display:flex;flex-direction:column;gap:10px}.offl-a .btn{text-align:center}
 @media(max-width:900px){.wbh-g{grid-template-columns:1fr;gap:36px}.wb{transform:none}.sec{grid-template-columns:1fr}.offl{grid-template-columns:1fr;padding:26px}.wb-body{grid-template-columns:110px 1fr}}
 @media(max-width:600px){header nav a[href="learn"],header nav a[href="support"],header nav a[href="find"]{display:none}}
+.plan.main .price small{color:#B9D2C4}
