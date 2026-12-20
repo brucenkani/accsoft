@@ -57,7 +57,9 @@ THEME_JS = ("<script>(function(){var r=document.documentElement,b=document.query
             "b.addEventListener('click',function(){set(r.getAttribute('data-theme')==='dark'?'light':'dark',true)});"
             "try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',function(e){var s;try{s=localStorage.getItem('accsoft-theme')}catch(x){}if(s!=='light'&&s!=='dark')set(e.matches?'dark':'light',false)})}catch(e){}})()</script>")
 
-def page(title, desc, body, root='', script='', here=''):
+LEANNAV = lambda r: f'<a href="{r}shop.html">Shop</a><a href="{r}find.html">Help me choose</a><a href="{r}applied.html">Free eBook</a><a href="{r}support.html">Support</a>'
+
+def page(title, desc, body, root='', script='', here='', lean=False):
     PBAR = f'<a class="pbar" data-pr="promo" href="{root}shop.html"{"" if PROMO else " hidden"}><b>{e((PROMO or {"name": "Offer"})["name"])}</b> {(PROMO or {"pct": 0})["pct"]}% off every product.<span class="cd" data-cd hidden></span></a>'
     nav = lambda k, href, label: f'<a href="{root}{href}"{" aria-current=\"page\"" if here == k else ""}>{label}</a>'
     return f"""<!DOCTYPE html>
@@ -65,9 +67,9 @@ def page(title, desc, body, root='', script='', here=''):
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 {THEME_INIT}{FONTS}<link rel="stylesheet" href="{root}style.css"></head>
-<body><div class="sheet">
+<body><div class="sheet{" h2s" if here == "home2" else ""}">
 {PBAR}<header class="top"><div class="wrap"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a>
-<nav aria-label="Main">{nav('shop', 'shop.html', 'Shop')}<a class="fm-nav" href="{root}find.html"{' aria-current="page"' if here == 'find' else ''}>Which system?</a>{nav('features', 'features.html', 'Features')}{nav('learn', 'learn.html', 'Learn')}{nav('applied', 'applied.html', 'IFRS &amp; US GAAP')}<a class="btn sm" href="{root}portal.html"{' aria-current="page"' if here == 'portal' else ''}>Portal</a>{THEME_BTN}</nav></div></header>
+<nav aria-label="Main">{LEANNAV(root) if lean else ''}{'' if lean else nav('shop', 'shop.html', 'Shop')}{'' if lean else '<a class="fm-nav" href="' + root + 'find.html"' + (' aria-current="page"' if here == 'find' else '') + '>Which system?</a>' + nav('features', 'features.html', 'Features') + nav('learn', 'learn.html', 'Learn') + nav('applied', 'applied.html', 'IFRS &amp; US GAAP')}<a class="btn sm" href="{root}portal.html"{' aria-current="page"' if here == 'portal' else ''}>Portal</a>{THEME_BTN}</nav></div></header>
 {body}
 <footer><div class="wrap"><div class="f-brand"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a><p>Offline accounting software to own for good or rent by the month. Your data stays on your own computer.</p></div>
 <div><b>Store</b><a href="{root}shop.html">Shop all products</a><a href="{root}find.html">Find my system</a><a href="{root}product/erp.html">All-in-One ERP</a><a href="{root}features.html">Features</a><a href="{root}applied.html">IFRS &amp; US GAAP</a><a href="{root}learn.html">Learn</a></div>
@@ -218,6 +220,40 @@ def quick_shelf():
             '<ul class="qs-b"><li>For Windows 10 and 11</li><li>Link and key by email</li><li>Pay by card on Paystack</li><li>Pay once, own it</li></ul>'
             '<form class="qs-m" id="qs-m" novalidate><label for="qs-e"><b>On your phone?</b> Email yourself the link and open it on your PC.</label><div class="qs-r"><input id="qs-e" name="email" type="email" inputmode="email" autocomplete="email" placeholder="your@email.com" required>'
             '<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="qs-hp"><button class="btn sm" type="submit">Email me the link</button></div><p class="qs-s" id="qs-s" role="status"></p></form></div>')
+
+def index2():
+    """Home page, second design: a shelf of boxed software and an order slip. Fewer parts, prices in sight, Windows said plainly."""
+    items = [p for p in PR if p['status'] == 'available' and not p.get('addonOf') and p['id'] != 'erp']
+    erp = next(p for p in PR if p['id'] == 'erp'); first = items[0]; n = len(items) + 1
+    def box(p):
+        aud = p['audience'][0].lower() + p['audience'][1:] if p['audience'] else ''
+        w = was(p)
+        return (f'<a class="bx" href="product/{p["id"]}.html" style="--c:{p.get("accent") or ACC.get(p["id"], "#1B4DB1")}"><span class="bx-s" aria-hidden="true"></span>'
+                f'<span class="bx-f"><span class="bx-k">Accounting for</span><b>{e(p["name"])}</b><span class="bx-a">{e(aud)}</span>'
+                f'<span class="bx-b"><span class="bx-w">Windows</span><span class="bx-t">{("<s>" + w + "</s>") if w else ""}<em>{pnow(p)}</em></span></span></span></a>')
+    ebox = (f'<a class="bx bx-e" href="product/erp.html" style="--c:#17202A"><span class="bx-s" aria-hidden="true"></span><span class="bx-f"><span class="bx-k">Everything in one</span><b>{e(erp["name"])}</b>'
+            f'<span class="bx-a">Every system and tool on one ledger, for a business that does more than one kind of work.</span><span class="bx-b"><span class="bx-w">Windows</span><span class="bx-t">{("<s>" + was(erp) + "</s>") if was(erp) else ""}<em>{pnow(erp)}</em></span></span>'
+            f'<span class="bx-stamp">Best value</span></span></a>')
+    slip = (f'<div class="slip" aria-label="What a purchase includes"><div class="slip-h"><b>Order slip</b><span>Example</span></div>'
+            f'<dl><div><dt>{e(first["name"])}</dt><dd>{pnow(first)}</dd></div><div><dt>Windows installer</dt><dd>included</dd></div><div><dt>Licence key</dt><dd>included</dd></div><div><dt>Updates</dt><dd>included</dd></div><div><dt>Works offline</dt><dd>always</dd></div></dl>'
+            f'<div class="slip-t"><span>Total, pay once</span><b>{pnow(first)}</b></div><span class="slip-paid">Paid</span>'
+            f'<p class="slip-n">Pay by card through Paystack. The link and your key reach your email at once. Open it on your Windows PC.</p></div>')
+    body = f"""
+<section class="h2-top"><div class="wrap h2g">
+<div class="h2-t"><h1>Accounting software you pay for once and keep.</h1>
+<p class="h2-l">{n} complete systems for Windows, one for each kind of business. You get the installer and a licence key by email. After that it works with no internet, and your books stay on your own computer.</p>
+<p class="h2-c"><a class="h2-b1" href="#shelf">Browse the systems</a><a class="h2-b2" href="find.html">Help me choose</a></p></div>
+<div class="h2-shelf" id="shelf"><h2 class="h2-h">The shelf <small>{n} systems, from {money(min(p['price'] for p in items))} each</small></h2><div class="h2-grid">{ebox}{''.join(box(p) for p in items)}</div></div>
+{slip}
+</div></section>
+<section class="h2-how"><div class="wrap"><h2>How buying works</h2>
+<ol class="lines"><li><span>Pick a system and pay</span><i></i><span>1 minute, by card</span></li><li><span>The link and licence key reach your email</span><i></i><span>at once</span></li><li><span>Open the email on your Windows PC and install</span><i></i><span>Windows 10 or 11</span></li><li><span>Run it with no internet</span><i></i><span>for good</span></li></ol>
+<form class="h2-m" id="qs-m" novalidate><label for="qs-e"><b>Buying from a phone?</b> We will email you the link, so you can open it on your computer.</label><div class="qs-r"><input id="qs-e" name="email" type="email" inputmode="email" autocomplete="email" placeholder="your@email.com" required><input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="qs-hp"><button class="h2-b1" type="submit">Email me the link</button></div><p class="qs-s" id="qs-s" role="status"></p></form></div></section>
+<section class="h2-two"><div class="wrap"><a class="h2-card" href="applied.html"><b>Free PDF: Applied IFRS &amp; US GAAP</b><span>209 pages. One company, built entry by entry until the statements are complete. Download it free.</span></a>
+<a class="h2-card" href="shop.html"><b>Try a system before you buy</b><span>Every system has a live demo that runs in your browser. Nothing to install.</span></a></div></section>
+<div class="stickybuy"><span><b>Accounting software for Windows</b><br>From $15. Pay once, keep it.</span><a class="btn sm" href="shop.html">See the shop</a></div>"""
+    script = """<script>(function(){var f=document.getElementById('qs-m');if(!f||!window.fetch)return;var C=window.STORE_CONFIG||{},s=document.getElementById('qs-s');f.addEventListener('submit',function(ev){ev.preventDefault();var d=new FormData(f);if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(String(d.get('email')||''))){s.textContent='Enter a valid email address.';return;}s.textContent='Sending...';fetch((C.api||'/api/')+'sendlink.php',{method:'POST',body:d}).then(function(r){return r.json().catch(function(){return {};});}).then(function(j){if(j&&j.ok){s.textContent='Sent. Check your email and open the link on your PC.';f.reset();if(window.track)track('click','emailme');}else s.textContent=(j&&j.error)||'It could not be sent. Please try again.';}).catch(function(){s.textContent='It could not be sent. Please try again.';});});})();</script>"""
+    return page(ST['name'] + ': accounting software for Windows, pay once and keep it', 'Complete accounting systems for Windows, one for each kind of business. Pay once, get the installer and licence key by email, and run it with no internet.', body, script=script, here='home2', lean=True)
 
 def index():
     feat = [next(p for p in PR if p['id'] == k) for k in FEATURED]; low = min(p['price'] for p in PR)
@@ -906,7 +942,7 @@ def clean_links(s):
 def main(out, shots=None):
     global HAS_DESIGNER; HAS_DESIGNER = bool(shots) and os.path.exists(os.path.join(shots, 'designer.png'))
     os.makedirs(os.path.join(out, 'product'), exist_ok=True); os.makedirs(os.path.join(out, 'learn'), exist_ok=True)
-    PAGES = []; NOINDEX = ('checkout.html', 'portal.html', 'support.html', 'exclude.html')
+    PAGES = []; NOINDEX = ('checkout.html', 'portal.html', 'support.html', 'exclude.html', 'home2.html')
     def w(n, s):
         if n.endswith('.html'):   # every page says which address is its own, how it looks when shared, and carries the icon
             url = ST['url'] + '/' + ('' if n == 'index.html' else n[:-5]); root = '../' * n.count('/')
@@ -932,7 +968,7 @@ def main(out, shots=None):
         for p in PR:
             if os.path.exists(os.path.join(shots, p['id'] + '_dash.png')): SHOTS.add(p['id'])
         if os.path.exists(os.path.join(shots, 'hero_dash.png')): SHOTS.add('hero')
-    w('store.js', STORE_JS); w('track.js', TRACK_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index()); w('sample-reports.html', sample_reports()); shutil.copytree(os.path.join(HERE, 'web', 'real'), os.path.join(out, 'real'), dirs_exist_ok=True); [os.remove(os.path.join(out, 'real', x)) for x in ('pages.json',) if os.path.exists(os.path.join(out, 'real', x))]; shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('learn.html', learn_index()); [w('learn/' + a['slug'] + '.html', learn_article(a)) for a in __import__('learn').ARTICLES]; w('shop.html', shop()); w('find.html', find()); w('finder.js', open(os.path.join(HERE, 'web', 'finder.js'), encoding='utf-8').read()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('exclude.html', exclude_page()); w('support.html', support()); w('portal.html', portal())
+    w('store.js', STORE_JS); w('track.js', TRACK_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index()); w('sample-reports.html', sample_reports()); shutil.copytree(os.path.join(HERE, 'web', 'real'), os.path.join(out, 'real'), dirs_exist_ok=True); [os.remove(os.path.join(out, 'real', x)) for x in ('pages.json',) if os.path.exists(os.path.join(out, 'real', x))]; shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('learn.html', learn_index()); [w('learn/' + a['slug'] + '.html', learn_article(a)) for a in __import__('learn').ARTICLES]; w('shop.html', shop()); w('find.html', find()); w('finder.js', open(os.path.join(HERE, 'web', 'finder.js'), encoding='utf-8').read()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('exclude.html', exclude_page()); w('home2.html', index2()); w('support.html', support()); w('portal.html', portal())
     for k, _ in LG.PAGES: w(k + '.html', legal_page(k))
     fd = os.path.join(out, 'fonts'); shutil.rmtree(fd, ignore_errors=True); shutil.copytree(os.path.join(HERE, 'web', 'fonts'), fd)
     w(AP['index'], guide_index()); os.makedirs(os.path.join(out, AP['dir']), exist_ok=True)
