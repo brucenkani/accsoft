@@ -395,10 +395,7 @@ def web_online():
     ladder = ''.join(f'<tr><td>{"First company" if i == 0 else ("Company " + str(i + 1))}</td><td>{x}%</td><td>{sym}{base * x / 100:.2f} a month</td></tr>' for i, x in enumerate(pcts[:7])) + f'<tr><td>Company 8 and after</td><td>50%</td><td>{sym}{base / 2:.2f} a month</td></tr>'
     def row(a, b, c, cls=''): return f'<div class="wb-r {cls}"><span>{a}</span><span>{b}</span><span>{c}</span></div>'
     APK = ST['url'] + '/downloads/Accounting-Software.apk'
-    mock = ('<div class="ph" role="img" aria-label="The Accounting Software app on a phone"><div class="ph-in"><div class="ph-top"><i></i></div><div class="ph-bar"><b>Nkani Traders</b><span>' + ic("lock") + '</span></div>'
-            '<div class="ph-k"><span>Profit this year</span><b>46,450</b><em>up 12% on last year</em></div>'
-            + row('Revenue', '', '184,200') + row('Cost of sales', '', '(96,450)') + row('Gross profit', '', '87,750', 'tot') + row('Operating expenses', '', '(41,300)')
-            + '<p class="wb-ok">' + ic("check") + 'Saved to your account</p><div class="ph-nav"><span class="on">Home</span><span>Reports</span><span>Journals</span><span>More</span></div></div></div>')
+    mock = '<div class="ph" role="img" aria-label="The Accounting Software app on a phone, showing the dashboard"><div class="ph-in"><img src="app-home.jpg" alt="" width="390" height="760" loading="eager"></div></div>'
     dl = (f'<div class="app-dl"><a class="btn dl" href="{APK}" download>{ic("download")}<span><b>Download the Android app</b><small>Free, 3 MB. Works with your web account</small></span></a>'
           f'<p class="app-i">On an iPhone? Open <b>accsoft.store/web</b> in Safari, tap Share, then <b>Add to Home Screen</b>.</p></div>')
     body = f"""
@@ -1153,6 +1150,7 @@ def main(out, shots=None):
             f = os.path.join(shots, p['id'] + '_dash.png')
             if os.path.exists(f): Image.open(f).convert('RGB').save(os.path.join(out, 'shots', p['id'] + '.jpg'), quality=82, optimize=True)
         if os.path.exists(os.path.join(shots, 'hero_dash.png')): Image.open(os.path.join(shots, 'hero_dash.png')).convert('RGB').save(os.path.join(out, 'shots', 'hero.jpg'), quality=82, optimize=True)
+    shutil.copy(os.path.join(HERE, 'web', 'app-home.jpg'), out)
     shutil.copy(os.path.join(HERE, 'web', 'og.png'), out) if os.path.exists(os.path.join(HERE, 'web', 'og.png')) else None
     shutil.copy(os.path.join(HERE, 'web', 'logo.png'), out) if os.path.exists(os.path.join(HERE, 'web', 'logo.png')) else None
     open(os.path.join(out, 'favicon.svg'), 'w').write(LOGO.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ', 1).replace(' aria-hidden="true"', ''))
