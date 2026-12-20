@@ -40,13 +40,17 @@ TX = {  # reference -> what "Paystack" says
  'ref-testhook': dict(status='success', amount=CENTS('cashbook'), currency='ZAR', product='cashbook', licensee='Sandbox Buyer'),
  'ref-hook1': dict(status='success', amount=CENTS('cashbook'), currency='ZAR', product='cashbook', licensee='Hook Buyer'),
 }
+for _i, _pct in enumerate([100, 80, 75, 70, 65, 60, 55, 50, 50], 1):   # nine companies for one customer: the price ladder
+    TX['ref-lad%d' % _i] = dict(status='success', amount=USD(7 * _pct / 100.0), currency='ZAR', product='trading', licensee='Group Co %d' % _i, plan='rent', cust='CUS_lad', email='group@example.com', **({'grp': 'Acme Group'} if _i == 2 else {}))
+TX['ref-lad-cheap'] = dict(status='success', amount=USD(7 * 0.5) , currency='ZAR', product='trading', licensee='Too cheap', plan='rent', cust='CUS_lad2', email='cheap@example.com')
+
 class Mock(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
         ref = self.path.rsplit('/', 1)[-1]; t = TX.get(ref)
         ok_auth = self.headers.get('Authorization') in ('Bearer ' + SECRET, 'Bearer ' + SECRET2); tst = self.headers.get('Authorization') == 'Bearer ' + SECRET2
         if not t or not ok_auth: self.send_response(404 if ok_auth else 401); self.end_headers(); self.wfile.write(b'{"status":false}'); return
-        body = json.dumps({'status': True, 'data': {'status': t['status'], 'reference': ref, 'domain': 'test' if tst else 'live', 'amount': t['amount'], 'currency': t['currency'], 'customer': dict({'email': 'buyer@example.com'}, **({'customer_code': t['cust']} if 'cust' in t else {})), **({'plan': {'plan_code': 'PLN_test'}} if t.get('renew') else {}), 'metadata': dict({'product': t['product'], 'licensee': t['licensee'], 'agreed': '2026-12-10'}, **({'basis': t['basis']} if 'basis' in t else {}), **({'plan': t['plan']} if 'plan' in t else {}), **{k: t[k] for k in ('modules', 'upgrade') if k in t})}}).encode()
+        body = json.dumps({'status': True, 'data': {'status': t['status'], 'reference': ref, 'domain': 'test' if tst else 'live', 'amount': t['amount'], 'currency': t['currency'], 'customer': dict({'email': t.get('email', 'buyer@example.com')}, **({'customer_code': t['cust']} if 'cust' in t else {})), **({'plan': {'plan_code': 'PLN_test'}} if t.get('renew') else {}), 'metadata': dict({'product': t['product'], 'licensee': t['licensee'], 'agreed': '2026-12-10'}, **({'basis': t['basis']} if 'basis' in t else {}), **({'plan': t['plan']} if 'plan' in t else {}), **{k: t[k] for k in ('modules', 'upgrade', 'grp') if k in t})}}).encode()
         self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(body)
 def _post(self):
     n = int(self.headers.get('Content-Length') or 0); self.rfile.read(n); self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers()
@@ -260,6 +264,22 @@ try:
     st, b = call('order.php?reference=ref-rent-erp'); ok(st == 200 and 'monthly rental' in b.decode(), 'the All-in-One can be rented for $10 a month')
     st, b = call('order.php?reference=ref-rent-erp-low'); ok(st == 400, 'the common $7 rent does not buy the All-in-One')
     pj = json.loads(call('prices.php')[1]); ok(pj['rentBy']['erp'] == {'price': 10, 'list': 20} and pj['rent']['price'] == 7, 'prices.php serves the All-in-One rent beside the common rent')
+    # ---- more than one company: the second costs 80%, then 5% less each time, down to 50%
+    exp_pct = [100, 80, 75, 70, 65, 60, 55, 50, 50]
+    for k, pc in enumerate(exp_pct, 1): TX['ref-lad%d' % k]['amount'] = int(math.ceil(7 * pc / 100.0 * _rt2)) * 100   # at the exchange rate in force now
+    TX['ref-lad-cheap']['amount'] = int(math.ceil(7 * 0.5 * _rt2)) * 100
+    for k, pc in enumerate(exp_pct, 1):
+        if k == 5: cxh = sqlite3.connect(dbp); cxh.execute("DELETE FROM hits WHERE k LIKE 'order|%' OR k LIKE 'plan|%'"); cxh.commit(); cxh.close()   # the page limits how fast one visitor can look up orders
+        st, b = call('plan.php?product=trading&email=group@example.com'); pj = json.loads(b) if st == 200 else {}
+        ok(pj.get('n') == k and pj.get('pct') == pc and abs(pj.get('price', 0) - 7 * pc / 100.0) < 0.001, 'company %d is offered at %d%% of the rent' % (k, pc))
+        st, b = call('order.php?reference=ref-lad%d' % k); ok(st == 200, 'and company %d is rented' % k + ('' if st == 200 else ' ' + b.decode()[:200]))
+    st, b = call('plan.php?product=trading&email=someone.new@example.com'); pj = json.loads(b); ok(pj['n'] == 1 and pj['pct'] == 100, 'another customer starts again at the full rent')
+    st, b = call('plan.php?product=erp&email=group@example.com'); pj = json.loads(b); ok(pj['pct'] == 50 and abs(pj['price'] - 5) < 0.001, 'the All-in-One is discounted by the same share of its own rent')
+    rows = cx2.execute("SELECT pct, grp, plan FROM orders WHERE email = 'group@example.com' ORDER BY id").fetchall() if False else None
+    st, b = call('order.php?reference=ref-lad-cheap'); ok(st == 400, 'a first company paid at the discount price is refused')
+    cxx = sqlite3.connect(dbp); rows = cxx.execute("SELECT pct, grp FROM orders WHERE LOWER(email) = 'group@example.com' ORDER BY id").fetchall(); cxx.close()
+    ok([r[0] for r in rows] == exp_pct, 'each company keeps the percentage it was added at: ' + str([r[0] for r in rows]))
+    ok(rows[0][1] == rows[1][1] == 'Acme Group' and all(r[1] == '' for r in rows[2:]), 'saying "part of a group" on the second company puts it and the first company in the group, and later ones that say nothing stay out')
     ok(json.loads(call('plan.php?product=erp')[1])['minor'] == int(math.ceil(10 * _rt2)) * 100 and json.loads(call('plan.php?product=trading')[1])['minor'] == int(math.ceil(7 * _rt2)) * 100, 'the monthly plan Paystack charges is $10 for the All-in-One and $7 for the others')
     st, pg = adm('admin.php?p=audit'); ok('licence revoked' in pg and 'support reply sent' in pg and 'failed sign-in' in pg, 'what each admin did is recorded')
     # authenticator code

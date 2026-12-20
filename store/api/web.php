@@ -26,7 +26,7 @@ function w_slots(array $u): array {
     foreach ($q->fetchAll() as $o) {
         $c = db()->prepare('SELECT id, name, type, basis, rev, updated, size FROM web_companies WHERE order_id = ? AND user_id = ? AND deleted = 0'); $c->execute([$o['id'], $u['id']]); $co = $c->fetch() ?: null;
         $p = product($o['product']);
-        $slots[] = ['order' => (int)$o['id'], 'reference' => $o['reference'], 'product' => $o['product'], 'productName' => $p['name'] ?? $o['product'], 'live' => rent_live($o), 'until' => rent_until($o), 'types' => w_types($o['product']), 'company' => $co ? ['id' => $co['id'], 'name' => $co['name'], 'type' => $co['type'], 'basis' => $co['basis'], 'rev' => (int)$co['rev'], 'updated' => (int)$co['updated']] : null];
+        $slots[] = ['order' => (int)$o['id'], 'reference' => $o['reference'], 'product' => $o['product'], 'productName' => $p['name'] ?? $o['product'], 'live' => rent_live($o), 'until' => rent_until($o), 'group' => (string)($o['grp'] ?? ''), 'pct' => (int)($o['pct'] ?? 100), 'types' => w_types($o['product']), 'company' => $co ? ['id' => $co['id'], 'name' => $co['name'], 'type' => $co['type'], 'basis' => $co['basis'], 'rev' => (int)$co['rev'], 'updated' => (int)$co['updated']] : null];
     }
     return $slots;
 }

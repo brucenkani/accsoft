@@ -530,7 +530,8 @@ def checkout():
 <div class="field"><label for="co-email">Email address</label><input id="co-email" name="email" type="email" autocomplete="email" required><small>The download link and licence key are sent here.</small></div>
 <fieldset class="basis" id="co-plans"><legend>How you want it</legend><label class="bs"><input type="radio" name="plan" value="own" checked><span><b>Own it</b><small>Pay once and keep it for good. The Windows program</small></span></label><label class="bs"><input type="radio" name="plan" value="rent"><span><b>Rent it: {rent_now()} a month</b><small>The web version, in your browser. Usually {rent_was()}. Charged every month until you cancel</small></span></label></fieldset>
 <label class="agree"><input type="checkbox" id="co-agree" required><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a>, the <a href="licence.html" target="_blank" rel="noopener">Licence terms</a> and the <a href="refunds.html" target="_blank" rel="noopener">Refund policy</a>. I ask for my download and licence key to be supplied immediately, and I understand that any legal right to withdraw from the purchase ends once supply begins. The 14-day refund for a licence that has not been activated still applies.</span></label>
-<p class="fine" id="co-rentnote" hidden>A rental is charged {rent_now()} every month through Paystack until you cancel it in the portal. If a payment is missed, your company keeps working for 7 days and then opens view only. You can always download it. A rental is for the web version only: there is no Windows installer or licence key.</p>
+<p class="fine" id="co-rentnote" hidden>A rental is charged {rent_now()} every month through Paystack until you cancel it in the portal. Each extra company you add costs less: the second is 80% of the rent, and each one after that takes off another 5%, down to half price. If a payment is missed, your company keeps working for 7 days and then opens view only. You can always download it. A rental is for the web version only: there is no Windows installer or licence key.</p>
+<div id="co-more" hidden><p class="fine" id="co-ladder" role="status"></p><fieldset class="basis" id="co-grpset" hidden><legend>Is this company part of a group?</legend><label class="bs"><input type="radio" name="grp" value="no" checked><span><b>No</b><small>It is a separate business</small></span></label><label class="bs"><input type="radio" name="grp" value="yes"><span><b>Yes</b><small>Group accounts are switched on for the companies in the group</small></span></label><div class="field" id="co-grpname" hidden><label for="co-grp">Name of the group</label><input id="co-grp" name="grpname" maxlength="80" autocomplete="off"><small>Use the same name for every company in the group.</small></div></fieldset></div>
 <p class="phonenote"><b>On a phone?</b> You will receive a Windows installer and licence key by email. Open that email on your Windows computer to install.</p><button class="btn" id="co-pay" type="submit">Pay with Paystack</button><div class="msg" id="co-msg" role="status"></div>
 <p class="fine">Your name and email address are used to issue and deliver the licence. Card details go to Paystack and never reach us. See the <a href="privacy.html">Privacy policy</a>.</p></form></div>
 <aside class="buy"><div style="color:var(--mute);font-size:.93rem">You are buying</div><h3 id="co-prod" style="margin:6px 0 12px"></h3><ul id="co-mods" class="bd-list" hidden></ul><div class="price" id="co-price"></div><div class="cdbox" data-cd hidden></div><div class="once" id="co-once">Pay once, keep it for good.</div><div class="once" id="co-conv" hidden></div>
@@ -732,7 +733,7 @@ def licence():
     body = f'''<section class="blk"><div class="wrap"><h1 style="font-size:clamp(2rem,4vw,3rem)">Licence terms</h1>
 <p class="note" style="margin:22px 0 30px">Draft for the owner's review. These terms should be checked by a lawyer before the store takes real payments.</p>
 <h3>What you buy</h3><p>A licence to use the system you chose, in the version you downloaded. If you own it, you download the Windows program and the licence lasts for as long as you like. If you rent it, you get the web version for the months you have paid for, and there is no installer or licence key.</p>
-<h3>Renting</h3><p>A rental costs {rent_now()} a month ({rent_now(ERPR)} for the All-in-One) and is charged every month through Paystack until you cancel it in the portal. A rental is for the web version only, and holds one company, kept on our server. It runs to the end of the month you have paid for, plus 7 days. After that the company opens view only: it can be viewed and downloaded, but nothing can be added or changed until you pay again.</p>
+<h3>Renting</h3><p>A rental costs {rent_now()} a month ({rent_now(ERPR)} for the All-in-One) and is charged every month through Paystack until you cancel it in the portal. A rental is for the web version only, and holds one company, kept on our server. A second company costs 80% of the rent, a third 75%, and each one after that 5% less, down to 50%. It runs to the end of the month you have paid for, plus 7 days. After that the company opens view only: it can be viewed and downloaded, but nothing can be added or changed until you pay again.</p>
 <h3>Who may use it</h3><p>The licence is made out to the buyer named at checkout. It covers the buyer's own business or organisation, including colleagues who reach the tool on the buyer's own server. It may not be resold, sub-let, or shared with another business.</p>
 <h3>What you receive</h3><p>A Windows installer and a licence key. The source code is not included and may not be extracted, copied or modified.</p>
 <h3>Your data</h3><p>Your records are stored on your own computer or server. {e(ST['name'])} does not receive, hold or process them. Keeping backups is your responsibility.</p>
@@ -854,20 +855,30 @@ var isRent=function(){ var r=document.querySelector('input[name=plan]:checked');
 var same=!C.chargeCurrency||C.chargeCurrency===CUR.code, chargeCur=same?CUR.code:C.chargeCurrency, rate=same?1:(+C.rate||1);
 var charge=same?p.price:Math.ceil(p.price*rate);
 if(RN&&RN.by&&RN.by[id]) Array.prototype.forEach.call(document.querySelectorAll('#co-plans [data-pr],#co-rentnote [data-pr]'),function(el){ var k=el.getAttribute('data-pr'); el.setAttribute('data-pr',k.replace('rent:','renterp:')); el.textContent=fmt(k.indexOf(':now')>-1?RN.by[id].price:RN.by[id].list); });
+var LD=null;
 function paint(){
   var r=isRent(), pr=$('co-price'), R=(RN&&RN.by&&RN.by[id])||RN, amt=r?R.price:p.price, list=r?R.list:p.list;
+  if(r&&LD&&LD.pct<100){ amt=LD.price; list=R.list; }
   pr.textContent=fmt(amt);
   if(list>amt){ var w=document.createElement('s'); w.textContent=fmt(list); pr.appendChild(document.createTextNode(' ')); pr.appendChild(w); }
   if(r){ var m=document.createElement('small'); m.textContent=' a month'; pr.appendChild(m); }
   $('co-once').textContent=r?'Rented month by month. Cancel any time.':'Pay once, keep it for good.';
   var cc=same?null:Math.ceil(amt*rate), cv=$('co-conv');
   if(cc){ cv.hidden=false; cv.textContent='Your card is charged '+(C.chargeSymbol||chargeCur+' ')+cc+' ('+chargeCur+')'+(r?' each month':'')+', about '+fmt(amt)+'.'; } else cv.hidden=true;
+  $('co-more').hidden=!r||!LD||LD.n<2; $('co-grpset').hidden=!LD||LD.n<2;
   $('co-rentnote').hidden=!r; $('co-pay').textContent=r?'Rent with Paystack':'Pay with Paystack';
   $('co-title').textContent=(r?'Rent ':'Buy ')+p.name; document.title=(r?'Rent ':'Buy ')+p.name;
 }
 $('co-prod').textContent=p.name; paint(); T('co',id+(wantRent?':rent':''));
 var repriced=function(){ charge=same?p.price:Math.ceil(p.price*rate); paint(); }; window.addEventListener('prices:ready',repriced); if(window.PRICES_READY) repriced();
 Array.prototype.forEach.call(document.querySelectorAll('input[name=plan]'),function(x){ x.addEventListener('change',paint); });
+var ldT=null, ldFor='';
+function ladder(){ var e=($('co-email').value||'').trim(); if(!isRent()||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){ if(LD){ LD=null; paint(); } return; } if(e===ldFor) return; clearTimeout(ldT);
+  ldT=setTimeout(function(){ ldFor=e; fetch((C.api||'/api/')+'plan.php?product='+encodeURIComponent(id)+'&email='+encodeURIComponent(e)).then(function(r){return r.ok?r.json():null;}).then(function(j){ if(!j||!j.pct) return; LD=j;
+    $('co-more').hidden=false; $('co-ladder').textContent=j.n<2?'':'This will be your company number '+j.n+'. It costs '+j.pct+'% of the normal rent: '+fmt(j.price)+' a month.'; paint(); }).catch(function(){}); },350); }
+$('co-email').addEventListener('input',ladder); $('co-email').addEventListener('change',ladder);
+Array.prototype.forEach.call(document.querySelectorAll('input[name=plan]'),function(x){ x.addEventListener('change',ladder); });
+Array.prototype.forEach.call(document.querySelectorAll('input[name=grp]'),function(x){ x.addEventListener('change',function(){ $('co-grpname').hidden=x.value!=='yes'||!x.checked; }); });
 function setRate(cur,rt){ if(!cur||cur===CUR.code||!(rt>0)) return; chargeCur=cur; rate=rt; same=false; charge=Math.ceil(p.price*rt); paint(); }
 if(C.paystackKey&&window.fetch){ fetch((C.api||'/api/')+'mode.php',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){ if(j&&j.mode==='test'&&j.key){ C.paystackKey=j.key; var b=document.createElement('div'); b.setAttribute('role','status'); b.style.cssText='position:sticky;top:0;z-index:50;background:#F6C945;color:#2A2100;text-align:center;padding:9px 12px;font:600 14px/1.3 system-ui,sans-serif'; b.textContent='Test mode: no real money is taken. Use a Paystack test card.'; document.body.insertBefore(b,document.body.firstChild); } }).catch(function(){}); }
 if(C.paystackKey&&window.fetch){ fetch((C.api||'/api/')+'rates.php').then(function(r){return r.ok?r.json():null;}).then(function(j){ if(j) setRate(j.chargeCurrency,+j.rate); }).catch(function(){}); }
@@ -877,13 +888,14 @@ $('co-form').addEventListener('submit',function(ev){ ev.preventDefault();
   if(name.length<2){ msg('Enter the name the licence is for.',true); $('co-name').focus(); return; }
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ msg('Enter a valid email address.',true); $('co-email').focus(); return; }
   if(!$('co-agree').checked){ msg('Tick the box to agree to the terms before paying.',true); $('co-agree').focus(); return; }
+  if(isRent()&&(document.querySelector('input[name=grp]:checked')||{}).value==='yes'&&!($('co-grp').value||'').trim()){ msg('Type the name of the group, or choose No.',true); $('co-grp').focus(); return; }
   if(!C.paystackKey){ msg('Payments are not switched on yet. Your details look right; nothing was charged.'); return; }
   var btn=$('co-pay'); btn.disabled=true; msg('Opening Paystack…'); T('pay',id+(isRent()?':rent':''));
   var s=document.createElement('script'); s.src='https://js.paystack.co/v2/inline.js';
   s.onerror=function(){ btn.disabled=false; msg('Paystack could not be loaded. Check your connection and try again.',true); };
   var rent=isRent();
   s.onload=function(){
-    var meta={ product:id, licensee:name, basis:((document.querySelector('input[name=basis]:checked')||{}).value||'ifrs'), agreed:window.STORE_TERMS||'yes', plan:rent?'rent':'own', modules:mods?mods.join(','):undefined, upgrade:up?up.pass:undefined, custom_fields:[{display_name:'Tool',variable_name:'tool',value:p.name},{display_name:'Licensed to',variable_name:'licensee',value:name}] };
+    var meta={ product:id, licensee:name, basis:((document.querySelector('input[name=basis]:checked')||{}).value||'ifrs'), agreed:window.STORE_TERMS||'yes', plan:rent?'rent':'own', grp:(rent&&(document.querySelector('input[name=grp]:checked')||{}).value==='yes')?($('co-grp').value||'').trim():undefined, modules:mods?mods.join(','):undefined, upgrade:up?up.pass:undefined, custom_fields:[{display_name:'Tool',variable_name:'tool',value:p.name},{display_name:'Licensed to',variable_name:'licensee',value:name}] };
     var fail=function(t){ T('err',id); btn.disabled=false; msg(t,true); };
     var open=function(extra){ try{ T('popup',id); var o={ key:C.paystackKey, email:email, metadata:meta,
         onSuccess:function(t){ msg('Payment received. Preparing your download…'); location.href=(C.api||'/api/')+'order.php?reference='+encodeURIComponent(t.reference); },
@@ -896,7 +908,7 @@ $('co-form').addEventListener('submit',function(ev){ ev.preventDefault();
         var old=p.price; p.price=x.price; p.list=x.list; charge=same?p.price:Math.ceil(p.price*rate); paint();
         if(x.price>old){ fail('The offer has just ended, so the price is now '+fmt(x.price)+'. Check it, then press Pay again.'); return true; } return false; })
       .catch(function(){ return false; }).then(function(stop){ if(!stop) open({ amount:charge*100, currency:chargeCur }); }); return; }
-    fetch((C.api||'/api/')+'plan.php?product='+encodeURIComponent(id)).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.plan) throw 0; open({ plan:j.plan, currency:j.currency }); }).catch(function(){ fail('The monthly rental could not be set up just now. Please try again in a moment.'); });
+    fetch((C.api||'/api/')+'plan.php?product='+encodeURIComponent(id)+'&email='+encodeURIComponent(email)).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.plan) throw 0; open({ plan:j.plan, currency:j.currency }); }).catch(function(){ fail('The monthly rental could not be set up just now. Please try again in a moment.'); });
   };
   document.head.appendChild(s); });
 })();

@@ -77,7 +77,10 @@ function db(): PDO {
     if (!in_array('note', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN note TEXT DEFAULT ''");
     if (!in_array('basis', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN basis TEXT DEFAULT 'ifrs'");   // the basis of the books the buyer chose: ifrs or usgaap
     if (!in_array('consent', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN consent TEXT DEFAULT ''");   // the version of the terms the buyer ticked at checkout
-    if (!in_array('plan', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN plan TEXT DEFAULT 'own'");       // own: paid once. rent: paid monthly
+    if (!in_array('plan', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN plan TEXT DEFAULT 'own'");
+    if (!in_array('plan_code', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN plan_code TEXT DEFAULT ''");   // the Paystack monthly plan this rental is charged on
+    if (!in_array('grp', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN grp TEXT DEFAULT ''");   // the group of companies a rental belongs to, for group accounts
+    if (!in_array('pct', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN pct INTEGER DEFAULT 100");   // the share of the normal rent this company pays       // own: paid once. rent: paid monthly
     if (!in_array('expires', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN expires INTEGER DEFAULT 0");   // rent: the time the latest payment covers up to
     if (!in_array('sub_code', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN sub_code TEXT DEFAULT ''");   // rent: Paystack's subscription
     if (!in_array('sub_token', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN sub_token TEXT DEFAULT ''");
@@ -270,16 +273,26 @@ function rent_for(string $pid): array { $r = rent_cfg(); $b = $r['by'][$pid] ?? 
 function rent_cfg(): array { return catalog()['store']['rent'] ?? ['price' => 7, 'list' => 15, 'grace' => 7, 'days' => 30]; }
 function rent_until(array $o): int { return (int)($o['expires'] ?? 0) + (int)rent_cfg()['grace'] * 86400; }
 function rent_live(array $o): bool { return ($o['plan'] ?? 'own') !== 'rent' || rent_until($o) > time(); }
-/* the Paystack plan that charges the monthly price; made on first use, and again if the exchange rate moves the amount */
-function rent_plan(string $pid = ''): array {
-    $c = charge(['price' => rent_for($pid)['price']]); $d = db();
-    $md = (pay_mode() === 'test' ? '_test' : '') . (isset(rent_cfg()['by'][$pid]) ? '_' . $pid : '');   // a plan made in Paystack's test mode does not exist in live mode, so each keeps its own
+/* Companies after the first cost less: 80% for the second, then 5% less for each one after that, down to 50%. The percentage is fixed when the company is added. */
+function rent_pct(int $n): int { return $n <= 1 ? 100 : max(50, 80 - 5 * ($n - 2)); }
+/* how many companies this customer already rents (rentals that are paid up), so the next one is number count + 1 */
+function rent_count(string $email): int {
+    if ($email === '') return 0; $q = db()->prepare("SELECT * FROM orders WHERE LOWER(email) = LOWER(?) AND plan = 'rent' AND status = 'active'"); $q->execute([$email]);
+    return count(array_filter($q->fetchAll(), 'rent_live'));
+}
+function rent_price(string $pid, int $pct = 100): float { return round(rent_for($pid)['price'] * $pct / 100, 2); }
+/* the Paystack plan that charges the monthly price; made on first use for each amount, and again if the exchange rate moves it */
+function rent_plan(string $pid = '', string $email = ''): array {
+    $n = rent_count($email) + 1; $pct = rent_pct($n); $price = rent_price($pid, $pct);
+    $c = charge(['price' => $price]); $d = db(); $mode = pay_mode() === 'test' ? '_test' : '';
+    $md = $pct === 100 ? $mode . (isset(rent_cfg()['by'][$pid]) ? '_' . $pid : '') : $mode . '_m' . $c['minor'] . strtolower($c['currency']);   // a plan made in Paystack's test mode does not exist in live mode, so each keeps its own
     $code = (string)setting('rent_plan_code' . $md); $amt = (int)setting('rent_plan_minor' . $md); $cur = (string)setting('rent_plan_cur' . $md);
-    if ($code !== '' && $amt === $c['minor'] && $cur === $c['currency']) return ['plan' => $code, 'minor' => $c['minor'], 'currency' => $c['currency']];
+    $out = ['minor' => $c['minor'], 'currency' => $c['currency'], 'n' => $n, 'pct' => $pct, 'price' => $price];
+    if ($code !== '' && $amt === $c['minor'] && $cur === $c['currency']) return ['plan' => $code] + $out;
     $j = paystack_call('POST', '/plan', ['name' => (catalog()['store']['name'] ?? 'Store') . ' monthly rental ' . $c['currency'] . ' ' . ($c['minor'] / 100), 'interval' => 'monthly', 'amount' => $c['minor'], 'currency' => $c['currency']]);
     $code = (string)($j['data']['plan_code'] ?? ''); if ($code === '') fail(502, 'The monthly plan could not be set up with Paystack. Try again in a moment.');
     foreach (['rent_plan_code' . $md => $code, 'rent_plan_minor' . $md => (string)$c['minor'], 'rent_plan_cur' . $md => $c['currency']] as $k => $v) $d->prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v')->execute([$k, $v]);
-    return ['plan' => $code, 'minor' => $c['minor'], 'currency' => $c['currency']];
+    return ['plan' => $code] + $out;
 }
 function paystack_call(string $method, string $path, array $body = []): array {
     $ch = curl_init(rtrim((string)(cfg('paystack_api') ?: 'https://api.paystack.co'), '/') . $path);
@@ -297,8 +310,10 @@ function rent_extend(array $o, string $ref, int $minor): bool {
 /* a payment Paystack made on its own for a rental (no checkout, so none of our details come with it) */
 function rent_renewal(array $t): void {
     $cust = (string)($t['customer']['customer_code'] ?? ''); if ($cust === '' || ($t['status'] ?? '') !== 'success') return;
-    $q = db()->prepare("SELECT * FROM orders WHERE cust_code = ? AND plan = 'rent' ORDER BY id DESC LIMIT 1"); $q->execute([$cust]); $o = $q->fetch(); if (!$o) return;
-    if (rent_extend($o, (string)$t['reference'], (int)$t['amount']) && $o['email']) send_mail((string)$o['email'], 'Your monthly rental is renewed', "Thank you. Your " . (product($o['product'])['name'] ?? 'system') . " rental is paid for another month.\r\n\r\nNothing to do: the program updates itself the next time it is online.\r\nManage or cancel it any time: " . rtrim((string)cfg_safe('site'), '/') . "/portal.html\r\n");
+    $pc = rent_plan_of($t);   // a customer can rent several companies: Paystack's monthly charge goes to the one on that plan that is due first
+    $q = db()->prepare("SELECT * FROM orders WHERE cust_code = ? AND plan = 'rent' AND COALESCE(sub_off, 0) = 0 AND (? = '' OR plan_code = '' OR plan_code = ?) ORDER BY expires ASC, id ASC LIMIT 1"); $q->execute([$cust, $pc, $pc]); $o = $q->fetch();
+    if (!$o) { $q = db()->prepare("SELECT * FROM orders WHERE cust_code = ? AND plan = 'rent' ORDER BY expires ASC, id ASC LIMIT 1"); $q->execute([$cust]); $o = $q->fetch(); } if (!$o) return;
+    if (rent_extend($o, (string)$t['reference'], (int)$t['amount']) && $o['email']) send_mail((string)$o['email'], 'Your monthly rental is renewed', "Thank you. Your " . (product($o['product'])['name'] ?? 'system') . " rental is paid for another month.\r\n\r\nNothing to do: your company on the web version carries on as normal.\r\nManage or cancel it any time: " . rtrim((string)cfg_safe('site'), '/') . "/portal.html\r\n");
 }
 /* turn a confirmed payment into an order with a key (once per payment reference), and email the buyer */
 function fulfil(array $t): array {
@@ -317,7 +332,8 @@ function fulfil(array $t): array {
             else { if (count($ids) < (int)(catalog()['store']['suite']['min'] ?? 2)) fail(400, 'Choose at least two tools to build a system.'); $p = array_merge($p, ['price' => suite_price($ids)]); $mods = implode(',', $ids); }
         }
         $rent = (($m['plan'] ?? '') === 'rent');
-        if ($rent) $p = array_merge($p, ['price' => rent_for($p['id'])['price']]);
+        $rpct = 100; $remail = (string)($t['customer']['email'] ?? '');
+        if ($rent) { $rpct = rent_pct(rent_count($remail) + 1); $p = array_merge($p, ['price' => rent_price($p['id'], $rpct)]); }
         $c = charge($p);
         if (!$rent && !empty($p['offer_price']) && offer_grace()) $c['minor'] = min($c['minor'], charge(['price' => (int)$p['offer_price']])['minor']);   // paid in the 30 minutes after the offer closed
         if ((int)$t['amount'] < $c['minor'] || strtoupper((string)$t['currency']) !== $c['currency']) fail(400, 'The amount paid does not match the price of ' . $p['name'] . '. Write to ' . cfg('email') . ' with reference ' . $ref . '.');
@@ -331,11 +347,11 @@ function fulfil(array $t): array {
         } else {
         $cust = (string)($t['customer']['customer_code'] ?? '');
         if ($rent && $cust !== '') {   // the same customer renting the same system again (after it lapsed): the key they have is switched back on
-            $qq = $d->prepare("SELECT * FROM orders WHERE cust_code = ? AND plan = 'rent' AND product = ? ORDER BY id DESC LIMIT 1"); $qq->execute([$cust, $p['id']]); $prev = $qq->fetch();
-            if ($prev) { rent_extend($prev, $ref, (int)$t['amount']); $d->prepare('UPDATE orders SET sub_off = 0 WHERE id = ?')->execute([$prev['id']]); return $prev; }
+            $qq = $d->prepare("SELECT * FROM orders WHERE cust_code = ? AND plan = 'rent' AND product = ? AND expires < ? ORDER BY id DESC LIMIT 1"); $qq->execute([$cust, $p['id'], time() - (int)rent_cfg()['grace'] * 86400]); $prev = $qq->fetch();
+            if ($prev) { rent_extend($prev, $ref, (int)$t['amount']); $d->prepare('UPDATE orders SET sub_off = 0, pct = ?, plan_code = ? WHERE id = ?')->execute([$rpct, rent_plan_of($t), $prev['id']]); rent_group($prev['id'], $remail, (string)($m['grp'] ?? '')); return $prev; }   // a company that lapsed is switched back on; a company that is still paid up stays, and this payment makes a new one
         }
         try { $d->prepare('INSERT INTO orders (reference, product, name, email, amount, currency, lkey, created, modules) VALUES (?,?,?,?,?,?,?,?,?)')->execute([$ref, $p['id'], $name, $email, (int)$t['amount'], strtoupper((string)$t['currency']), new_key(), time(), $mods]);
-              if ($rent) { $d->prepare("UPDATE orders SET plan = 'rent', cust_code = ? WHERE reference = ?")->execute([$cust, $ref]); $q0 = $d->prepare('SELECT id FROM orders WHERE reference = ?'); $q0->execute([$ref]); rent_extend(['id' => $q0->fetch()['id'], 'expires' => 0], 'first-' . $ref, (int)$t['amount']); }
+              if ($rent) { $d->prepare("UPDATE orders SET plan = 'rent', cust_code = ?, pct = ?, plan_code = ? WHERE reference = ?")->execute([$cust, $rpct, rent_plan_of($t), $ref]); $q0 = $d->prepare('SELECT id FROM orders WHERE reference = ?'); $q0->execute([$ref]); $oid0 = $q0->fetch()['id']; rent_extend(['id' => $oid0, 'expires' => 0], 'first-' . $ref, (int)$t['amount']); rent_group((int)$oid0, $remail, (string)($m['grp'] ?? '')); }
               $d->prepare('UPDATE orders SET basis = ? WHERE reference = ?')->execute([basis_of($m['basis'] ?? ''), $ref]);
               $d->prepare('UPDATE orders SET consent = ? WHERE reference = ?')->execute([preg_replace('/[^0-9A-Za-z.\-]/', '', substr((string)($m['agreed'] ?? ''), 0, 20)), $ref]); } catch (PDOException $e) { /* the webhook and the browser arrived together */ }
         }
@@ -472,3 +488,12 @@ function web_backup(PDO $d, int $now): void {
 
 /* A monthly rental is for the web version only. The Windows programs are bought once, so a rental key never activates one. */
 function no_rent_desktop(array $o): void { if (($o['plan'] ?? 'own') === 'rent') fail(403, 'This is a monthly rental, which is for the web version only. Sign in at ' . web_url() . '/ with the email address you rented with. The Windows program is bought once, on the store.'); }
+
+/* the code of the monthly plan a Paystack payment belongs to */
+function rent_plan_of(array $t): string { $pl = $t['plan'] ?? ''; return is_array($pl) ? (string)($pl['plan_code'] ?? '') : (string)$pl; }
+/* "part of a group": the name goes on this rental, and on the customer's other rentals that have no group yet */
+function rent_group(int $oid, string $email, string $grp): void {
+    $grp = trim(mb_substr(preg_replace('/[\x00-\x1f<>]/u', '', $grp), 0, 80)); if ($grp === '') return;
+    db()->prepare('UPDATE orders SET grp = ? WHERE id = ?')->execute([$grp, $oid]);
+    if ($email !== '') db()->prepare("UPDATE orders SET grp = ? WHERE LOWER(email) = LOWER(?) AND plan = 'rent' AND grp = '' AND status = 'active'")->execute([$grp, $email]);
+}

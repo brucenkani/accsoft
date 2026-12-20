@@ -18,7 +18,8 @@ if ($evn === 'charge.success' && !empty($dat['reference'])) {
 }
 if ($evn === 'subscription.create' && !empty($dat['subscription_code'])) {   // keep what is needed to cancel the rental from the portal
     $cust = (string)($dat['customer']['customer_code'] ?? '');
-    if ($cust !== '') db()->prepare("UPDATE orders SET sub_code = ?, sub_token = ? WHERE id = (SELECT id FROM orders WHERE cust_code = ? AND plan = 'rent' ORDER BY id DESC LIMIT 1)")->execute([(string)$dat['subscription_code'], (string)($dat['email_token'] ?? ''), $cust]);
+    $spc = (string)($dat['plan']['plan_code'] ?? '');   // a customer can have several rentals: the subscription goes to the oldest one on that plan that has none yet
+    if ($cust !== '') db()->prepare("UPDATE orders SET sub_code = ?, sub_token = ? WHERE id = (SELECT id FROM orders WHERE cust_code = ? AND plan = 'rent' AND sub_code = '' AND (? = '' OR plan_code = '' OR plan_code = ?) ORDER BY id ASC LIMIT 1)")->execute([(string)$dat['subscription_code'], (string)($dat['email_token'] ?? ''), $cust, $spc, $spc]);
 }
 if (in_array($evn, ['subscription.disable', 'subscription.not_renew'], true) && !empty($dat['subscription_code'])) db()->prepare('UPDATE orders SET sub_off = 1 WHERE sub_code = ?')->execute([(string)$dat['subscription_code']]);
 http_response_code(200); echo 'ok';
