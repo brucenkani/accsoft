@@ -209,7 +209,7 @@ SENDLINK_JS = """<script>(function(){var f=document.getElementById('qs-m');if(!f
 def bx_card(p, big=False, rent=False):
     aud = p['audience'][0].lower() + p['audience'][1:] if p['audience'] else ''
     w = was(p); c = '#17202A' if big else (p.get('accent') or ACC.get(p['id'], '#1B4DB1'))
-    fn = re.sub(r'[^a-z0-9]+', '-', p['name'].lower()).strip('-') + '-setup.exe'
+    fn = 'Setup.exe'
     return (f'<a class="bx{" bx-e" if big else ""}" href="product/{p["id"]}.html" style="--c:{c}"><span class="bx-bar"><i></i><i></i><i></i><span>{e(fn)}</span></span>'
             f'<span class="bx-art"><span class="bx-ic">{icon(p["icon"])}</span>' + ('<span class="bx-stamp">Best value</span>' if big else '') + '</span>'
             f'<span class="bx-f"><b>{e(p["name"])}</b><span class="bx-a">{("Offline accounting system with every system and tool on one ledger." if big else "Offline accounting system for " + e(aud))}</span>'
