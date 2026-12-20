@@ -3,7 +3,7 @@
    Each active monthly rental is one company licence: the company's books are kept here (compressed), one company to a
    rental, and the business type and IFRS or US GAAP basis are chosen when the company is created and then fixed.
    When a rental ends the company stays readable and can be exported, but nothing more can be saved: nothing is deleted.
-   One JSON service, used by the page at web.accsoft.store. Everything but sign-in needs the session cookie and the X-CSRF header. */
+   One JSON service, used by the page at accsoft.store/web. Everything but sign-in needs the session cookie and the X-CSRF header. */
 require __DIR__ . '/lib.php';
 header('Cache-Control: no-store'); header('Referrer-Policy: no-referrer'); header('X-Content-Type-Options: nosniff'); header('X-Frame-Options: DENY');
 const W_IDLE = 28800; const W_LIFE = 1209600; const W_COOKIE = 'as_web'; const W_MAX = 40000000; const W_MIN_PASS = 10;

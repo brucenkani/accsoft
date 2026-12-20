@@ -453,7 +453,7 @@ function record_paid(array $o): void {
     record_event('paid', '/order', ['x' => (string)$o['reference']]);
 }
 
-/* Where the web version lives: web_url in the config if set, else "web." in front of the store's own host (web.accsoft.store). */
+/* Where the web version lives: web_url in the config if set, else the /web folder of the store. */
 function web_url() {
     $u = (string)cfg('web_url');
     if ($u === '') $u = rtrim((string)cfg('site'), '/') . '/web';   /* the web folder on the main site, under the main site's own certificate; set web_url to https://web.accsoft.store once that subdomain has a real certificate */
