@@ -225,15 +225,15 @@ def index2():
     """Home page, second design: a shelf of boxed software and an order slip. Fewer parts, prices in sight, Windows said plainly."""
     items = [p for p in PR if p['status'] == 'available' and not p.get('addonOf') and p['id'] != 'erp']
     erp = next(p for p in PR if p['id'] == 'erp'); first = items[0]; n = len(items) + 1
-    def box(p):
+    def box(p, big=False):
         aud = p['audience'][0].lower() + p['audience'][1:] if p['audience'] else ''
-        w = was(p)
-        return (f'<a class="bx" href="product/{p["id"]}.html" style="--c:{p.get("accent") or ACC.get(p["id"], "#1B4DB1")}"><span class="bx-s" aria-hidden="true"></span>'
-                f'<span class="bx-f"><span class="bx-k">Accounting for</span><b>{e(p["name"])}</b><span class="bx-a">{e(aud)}</span>'
-                f'<span class="bx-b"><span class="bx-w">Windows</span><span class="bx-t">{("<s>" + w + "</s>") if w else ""}<em>{pnow(p)}</em></span></span></span></a>')
-    ebox = (f'<a class="bx bx-e" href="product/erp.html" style="--c:#17202A"><span class="bx-s" aria-hidden="true"></span><span class="bx-f"><span class="bx-k">Everything in one</span><b>{e(erp["name"])}</b>'
-            f'<span class="bx-a">Every system and tool on one ledger, for a business that does more than one kind of work.</span><span class="bx-b"><span class="bx-w">Windows</span><span class="bx-t">{("<s>" + was(erp) + "</s>") if was(erp) else ""}<em>{pnow(erp)}</em></span></span>'
-            f'<span class="bx-stamp">Best value</span></span></a>')
+        w = was(p); c = '#17202A' if big else (p.get('accent') or ACC.get(p['id'], '#1B4DB1'))
+        fn = re.sub(r'[^a-z0-9]+', '-', p['name'].lower()).strip('-') + '-setup.exe'
+        return (f'<a class="bx{" bx-e" if big else ""}" href="product/{p["id"]}.html" style="--c:{c}"><span class="bx-bar"><i></i><i></i><i></i><span>{e(fn)}</span></span>'
+                f'<span class="bx-art"><span class="bx-ic">{icon(p["icon"])}</span>' + ('<span class="bx-stamp">Best value</span>' if big else '') + '</span>'
+                f'<span class="bx-f"><b>{e(p["name"])}</b><span class="bx-a">{("Everything in one: every system and tool on one ledger." if big else "For " + e(aud))}</span>'
+                f'<span class="bx-b"><span class="bx-t">{("<s>" + w + "</s>") if w else ""}<em>{pnow(p)}</em></span><span class="bx-go">Get it</span></span></span></a>')
+    ebox = box(erp, True)
     slip = (f'<div class="slip" aria-label="What a purchase includes"><div class="slip-h"><b>Order slip</b><span>Example</span></div>'
             f'<dl><div><dt>{e(first["name"])}</dt><dd>{pnow(first)}</dd></div><div><dt>Windows installer</dt><dd>included</dd></div><div><dt>Licence key</dt><dd>included</dd></div><div><dt>Updates</dt><dd>included</dd></div><div><dt>Works offline</dt><dd>always</dd></div></dl>'
             f'<div class="slip-t"><span>Total, pay once</span><b>{pnow(first)}</b></div><span class="slip-paid">Paid</span>'
