@@ -49,7 +49,7 @@ try:
         pg.click('#b-pay'); ok('name' in pg.inner_text('#m').lower(), 'a name is needed first')
         pg.fill('#nm', 'New Co'); pg.click('#b-pay'); ok('terms' in pg.inner_text('#m').lower(), 'the terms must be agreed')
         pg.check('#ag'); pg.click('#b-pay')
-        pg.wait_for_selector('#f-n', timeout=30000); ok('Create your company' in pg.inner_text('h1'), 'after payment the new rental goes straight to creating the company')
+        pg.wait_for_function("typeof WZ!=='undefined'&&WZ&&typeof ACTS!=='undefined'", timeout=60000); ok(pg.evaluate('WZ.name') == 'Joiner', 'after payment the new rental goes straight to setting up the company, with the name already in it')
         ok(pg.evaluate("window.__ps.plan")=='PLN_x' and pg.evaluate("window.__ps.metadata.plan")=='rent' and pg.evaluate("window.__ps.email")=='new@example.test', 'Paystack is opened for the monthly plan with the account email')
         ev = pg.evaluate('window.__tr||[]'); ok(all(x in ev for x in ('w_add', 'w_pay')) and 'w_signup' in SU, 'the web app reports sign-up, add company and Paystack to the statistics: %s %s' % (SU, ev))
         pg.goto(BASE + '/web/'); pg.wait_for_selector('[data-new]'); ok('Add another company' in pg.inner_text('main'), 'the home page offers another company')

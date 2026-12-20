@@ -38,9 +38,8 @@ try:
         pg.fill('#p2', 'a long enough password'); pg.click('#f-r button'); pg.wait_for_selector('[data-new]')
         ok('Your companies' in pg.inner_text('h1') and 'Trading & Retail' in pg.inner_text('main') and 'Rental active' in pg.inner_text('main'), 'after setting the password the rentals are listed')
         # create
-        shot(pg, '1-list'); pg.click('[data-new]'); pg.wait_for_selector('#f-n'); shot(pg, '2-create'); ok('cannot be changed' in pg.inner_text('#f-n') and pg.locator('input[name=t]').count() == 1, 'a system opens one kind of business; the page warns it is fixed')
-        pg.click('#f-n button[type=submit]'); pg.wait_for_selector('#f-n .msg.err'); ok('name' in pg.inner_text('#m').lower(), 'a company needs a name')
-        pg.fill('#n', 'Acme Traders'); pg.click('#f-n button[type=submit]')
+        shot(pg, '1-list'); pg.click('[data-new]'); pg.wait_for_function("typeof WZ!=='undefined'&&WZ&&typeof ACTS!=='undefined'", timeout=60000); pg.wait_for_timeout(800)
+        ok(pg.locator('#f-n').count() == 0 and pg.evaluate("WZ.name") == 'Renter', 'a single-kind system skips the create form and the wizard already holds the name given when renting')
         pg.wait_for_function("typeof WZ!=='undefined'&&WZ&&typeof ACTS!=='undefined'", timeout=60000); pg.wait_for_timeout(800)
         shot(pg, '3-wizard'); ok(pg.evaluate("window.AFS_WEB.type==='trading'&&!!WZ"), 'the engine starts the wizard for the chosen kind of business')
         pg.evaluate("WZ.name='Acme Traders'; WZ.basis='usgaap'; if(typeof wzDates==='function') wzDates(); if(!WZ.start){ WZ.start='2026-03-01'; }")
@@ -77,7 +76,7 @@ try:
         # the All-in-One: any kind of business, every menu
         sql("INSERT INTO orders (reference, product, name, email, amount, currency, lkey, created, plan, expires, status) VALUES ('r2','erp','Renter','amy@example.test',10,'USD','AS-EEEEE-BBBBB-CCCCC-DDDDD',?,'rent',?,'active')", (int(time.time()), int(time.time()) + 20 * 86400))
         pg.goto(BASE + '/web/'); pg.wait_for_selector('[data-new]'); pg.click('[data-new]'); pg.wait_for_selector('#f-n'); ok(pg.locator('input[name=t]').count() == 12, 'the All-in-One offers every kind of business, and "more than one"')
-        pg.fill('#n', 'Sea View Guest House'); pg.check('input[name=t][value=hotel]'); pg.click('#f-n button[type=submit]')
+        ok(pg.locator('#n').count() == 0 and 'Renter' in pg.inner_text('h1'), 'the name is not asked again'); pg.check('input[name=t][value=hotel]'); pg.click('#f-n button[type=submit]')
         pg.wait_for_function("typeof WZ!=='undefined'&&WZ&&typeof ACTS!=='undefined'", timeout=60000); pg.wait_for_timeout(800)
         pg.evaluate("WZ.name='Sea View Guest House'; if(typeof wzDates==='function') wzDates(); if(!WZ.start){ WZ.start='2026-03-01'; }"); pg.evaluate("ACTS['wz-create']()"); pg.wait_for_function("window.AFS_WEB&&window.AFS_WEB.data==='created'", timeout=30000)
         nav = pg.inner_text('body'); ok(pg.evaluate("window.AFS_EDITION.id")=='erp' and 'Specialist' in nav and pg.evaluate("S.books.verticals")==['hotel'] and pg.evaluate("S.company.kind")=='hotel', 'a Hotels company on the All-in-One has every menu and the hotel screens switched on: %s' % [pg.evaluate('window.AFS_EDITION.id'), 'Manufacturing' in nav, pg.evaluate('S.books.verticals'), pg.evaluate('S.company.kind')])

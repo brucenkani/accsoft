@@ -91,7 +91,7 @@ function viewAdd(pre){
   if(n>1) h+='<div class="msg" style="margin:0 0 6px">This is company number <b>'+n+'</b> for you, so it costs <b>'+pct+'%</b> of the normal price.</div>';
   h+='<label>What kind of business is this?</label>';
   SYS.forEach(function(x,i){ h+='<label class="opt" style="font-weight:400"><input type="radio" name="s" value="'+esc(x.id)+'"'+((pre?x.id===pre:i===0)?' checked':'')+'><span><b>'+esc(x.name)+' &middot; '+esc(sysPrice(x))+' a month'+(pct<100?' <span class="small">(normally '+esc(SYM+(+x.list).toFixed(2))+')</span>':'')+'</b><span class="small">'+esc(x.tagline)+(x.id==='erp'?' Choose this if the business does more than one thing, for example it sells over the counter and also manufactures, or bills clients by the job and also runs a shop. All the other systems are for one kind of business.':'')+'</span></span></label>'; });
-  h+='<label for="nm">Your name, or your business\'s</label><input type="text" id="nm" maxlength="120" autocomplete="name">';
+  h+='<label for="nm">Business name</label><input type="text" id="nm" maxlength="120" autocomplete="name">';
   if(n>1) h+='<label>Is this company part of a group?</label><label class="opt" style="font-weight:400"><input type="radio" name="g" value="no"'+(grp?'':' checked')+'><span>No</span></label><label class="opt" style="font-weight:400"><input type="radio" name="g" value="yes"'+(grp?' checked':'')+'><span>Yes. The group accounts switch on, so the companies in the group can be consolidated.</span></label><div id="gbox" '+(grp?'':'hidden')+'><label for="gn">Name of the group</label><input type="text" id="gn" maxlength="80" value="'+esc(grp)+'"></div>';
   h+='<label class="opt" style="font-weight:400;margin-top:16px"><input type="checkbox" id="ag"><span>I agree to the <a href="'+STORE+'/terms" target="_blank" rel="noopener">Terms of use</a> and the <a href="'+STORE+'/refunds" target="_blank" rel="noopener">Refund policy</a>.</span></label>'
     +'<p class="small">You pay with Paystack. The rental is charged every month until you cancel it. Signed in as '+esc(ME.email)+'.</p><div id="m"></div><button class="btn" type="submit" id="b-pay">Pay and add the company</button><button class="btn ghost" type="button" id="b-b">Back</button></form>';
@@ -153,14 +153,17 @@ function viewHome(note){
 }
 function typeName(id,s){ var t=(s.types||[]).filter(function(x){ return x.id===id; })[0]; return t?t.name:(TYPES[id]&&TYPES[id].name)||id; }
 function viewCreate(s){
-  var many=s.types.length>1, h='<h1>Create your company</h1><p class="lead">The kind of business is fixed once the company exists, so take a moment over it.</p><form class="card" id="f-n" novalidate>'
-   +'<label for="n">Company name</label><input type="text" id="n" maxlength="120" required>';
+  var many=s.types.length>1, nm=(s.licensee||'').trim();
+  /* the name was typed when the company was added, and a single-kind system has only one kind: nothing left to ask */
+  if(!many&&nm){ var t0=s.types[0].id; return start({id:null,data:null,order:s.order,engine:s.product,type:t0,basis:'ifrs',live:true,name:nm,typeName:typeName(t0,s),rev:0}); }
+  var h='<h1>'+(nm?'What kind of business is '+esc(nm)+'?':'Create your company')+'</h1><p class="lead">The kind of business is fixed once the company exists, so take a moment over it.</p><form class="card" id="f-n" novalidate>';
+  if(!nm) h+='<label for="n">Business name</label><input type="text" id="n" maxlength="120" required>';
   h+='<label>Kind of business</label>';
   s.types.forEach(function(t,i){ h+='<label class="opt" style="font-weight:400;margin:8px 0"><input type="radio" name="t" value="'+esc(t.id)+'"'+(i===0?' checked':'')+'><span><b>'+esc(t.name)+'</b></span></label>'; });
   if(!many) h+='<p class="hint">'+esc(s.productName)+' opens this kind of business. The All-in-One ERP opens any kind.</p>';
   h+='<div class="msg">The kind of business cannot be changed after the company is created. In the next step you also choose the basis of the books, IFRS or US GAAP, which is fixed from then on too. Everything else can be changed later.</div><div id="m"></div><button class="btn" type="submit">Continue to set up the company</button><button class="btn ghost" type="button" id="b-b">Back</button></form>';
   shell(h,true); var f=document.getElementById('f-n'), m=document.getElementById('m'); document.getElementById('b-b').onclick=function(){ viewHome(); };
-  f.onsubmit=function(ev){ ev.preventDefault(); var name=f.n.value.trim(); if(!name) return msg(m,'Give the company a name.',true);
+  f.onsubmit=function(ev){ ev.preventDefault(); var name=nm||f.n.value.trim(); if(!name) return msg(m,'Give the company a name.',true);
     var t=f.querySelector('input[name=t]:checked').value, b='ifrs';
     start({id:null,data:null,order:s.order,engine:s.product,type:t,basis:b,live:true,name:name,typeName:typeName(t,s),rev:0}); };
 }
@@ -188,6 +191,8 @@ function start(W){
   window.addEventListener('beforeunload',function(e){ if(queued||inflight){ e.preventDefault(); e.returnValue=''; } });
   function banner(t){ var b=document.getElementById('web-banner'); if(!t){ if(b) b.remove(); return; } if(!b){ b=document.createElement('div'); b.id='web-banner'; b.setAttribute('role','alert'); b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#7A1D16;color:#fff;padding:12px 18px;font:600 15px/1.4 system-ui,sans-serif;text-align:center'; document.body.appendChild(b); } b.textContent=t+(dead?' Your latest changes are not saved. Download a copy of the company from Companies, then reload this page.':''); }
   window.AFS_WEB=W; window.AFS_ASSETS='_lib/';
+  /* the name was given when the company was added: put it in the set-up wizard so it is not asked again */
+  if(W.name&&!W.data){ var nt=0, ni=setInterval(function(){ try{ if(typeof WZ!=='undefined'&&WZ){ clearInterval(ni); if(!WZ.name){ WZ.name=W.name; if(typeof rerender==='function') rerender(); } } }catch(e){} if(++nt>200) clearInterval(ni); },100); }
   document.title=(W.name||'Company')+' · Accounting Software';
   document.body.innerHTML='<div id="root"></div>'; document.body.style.background='';
   fetch('engine.css',{cache:'no-cache'}).then(function(r){ return r.text(); }).then(function(css){

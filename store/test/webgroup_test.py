@@ -32,7 +32,7 @@ try:
         pg.goto(BASE + '/web/#reset=' + tok.group(1)); pg.reload(); pg.wait_for_selector('#f-r')
         pg.fill('#p1', 'a long enough password'); pg.fill('#p2', 'a long enough password'); pg.click('#f-r button'); pg.wait_for_selector('[data-new]')
         def make(idx, name, bal):
-            pg.goto(BASE + '/web/'); pg.wait_for_selector('[data-new]'); pg.locator('[data-new]').first.click(); pg.wait_for_selector('#f-n'); pg.fill('#n', name); pg.click('#f-n button[type=submit]')
+            pg.goto(BASE + '/web/'); pg.wait_for_selector('[data-new]'); pg.locator('[data-new]').first.click()
             pg.wait_for_function("typeof WZ!=='undefined'&&WZ&&typeof ACTS!=='undefined'", timeout=60000); pg.wait_for_timeout(800)
             pg.evaluate("n=>{WZ.name=n; if(typeof wzDates==='function') wzDates(); if(!WZ.start){ WZ.start='2026-03-01'; }}", name); pg.evaluate("ACTS['wz-create']()")
             pg.wait_for_function("window.AFS_WEB&&window.AFS_WEB.data==='created'", timeout=30000); pg.wait_for_timeout(500)
@@ -50,7 +50,7 @@ try:
         pg.evaluate("ACTS['grp-imp-web']({dataset:{id:window.AFS_WEB.siblings[0].id}})"); pg.wait_for_timeout(1500); ok(pg.evaluate("S.group.entities.length") == 1, 'reloading refreshes the same subsidiary instead of adding another')
         # the ungrouped rental has no group page
         pg.goto(BASE + '/web/'); pg.wait_for_selector('[data-open]')
-        pg.locator('[data-new]').first.click(); pg.wait_for_selector('#f-n'); pg.fill('#n', 'Solo Co'); pg.click('#f-n button[type=submit]')
+        pg.locator('[data-new]').first.click()
         pg.wait_for_function("typeof WZ!=='undefined'&&WZ&&typeof ACTS!=='undefined'", timeout=60000); pg.wait_for_timeout(800)
         pg.evaluate("WZ.name='Solo Co'; if(typeof wzDates==='function') wzDates(); if(!WZ.start){ WZ.start='2026-03-01'; }"); pg.evaluate("ACTS['wz-create']()"); pg.wait_for_function("window.AFS_WEB&&window.AFS_WEB.data==='created'", timeout=30000); pg.wait_for_timeout(1200)
         pg.wait_for_timeout(1500); ok(pg.evaluate("window.AFS_WEB.group")=='' and 'display:none' in pg.evaluate("document.querySelector('#web-group-nav').textContent"), 'a company that is not in a group has no group menu')
