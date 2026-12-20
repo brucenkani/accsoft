@@ -161,6 +161,39 @@ SV = lambda d: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 I_OFF = SV('<path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 12.5a10 10 0 0 1 3.2-2.1M19 12.5a10 10 0 0 0-5.5-2.8M2 8.8a15 15 0 0 1 3.6-2.5M22 8.8a15 15 0 0 0-10.9-3.7"/><path d="M12 20h.01"/>')
 I_PC = SV('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>')
 I_PHONE = SV('<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/>')
+ICO = {
+ 'pc': '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+ 'offline': '<path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 12.5a10 10 0 0 1 3.2-2.1M19 12.5a10 10 0 0 0-5.5-2.8M2 8.8a15 15 0 0 1 3.6-2.5M22 8.8a15 15 0 0 0-10.9-3.7"/><path d="M12 20h.01"/>',
+ 'mail': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+ 'card': '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/>',
+ 'key': '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>',
+ 'download': '<path d="M12 3v12M7 11l5 5 5-5M4 20h16"/>',
+ 'user': '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ 'tag': '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>',
+ 'play': '<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>',
+ 'phone': '<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/>',
+ 'shield': '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+ 'repeat': '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',
+ 'chart': '<path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-8"/>',
+ 'book': '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 19.5V4.5M8 7h8M8 11h6"/>',
+ 'scales': '<path d="M12 3v18M7 21h10M5 7h14"/><path d="M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/>',
+ 'bulb': '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+ 'warn': '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
+ 'list': '<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+ 'cart': '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.2a1 1 0 0 0 1 .8h9.3a1 1 0 0 0 1-.8L21 7H6"/>',
+ 'factory': '<path d="M3 21V10l6 3V10l6 3V6h6v15zM7 17h2M12 17h2M17 17h2"/>',
+ 'bed': '<path d="M3 20V6M3 16h18v4M21 16v-4a3 3 0 0 0-3-3h-7v7"/><circle cx="7" cy="12" r="1.8"/>',
+ 'school': '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5M22 9v6"/>',
+ 'heart': '<path d="M12 20s-8-4.7-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.3 12 20 12 20z"/>',
+ 'brief': '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
+ 'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+ 'check': '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>',
+ 'server': '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/>',
+ 'doc': '<path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 13h7M9 17h7"/>',
+ 'sparkle': '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
+ 'lock': '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+}
+def ic(n, cls='ic'): return '<span class="' + cls + '">' + SV(ICO[n]) + '</span>'
 I_SRV = SV('<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/>')
 
 REAL = [
@@ -237,7 +270,7 @@ def quick_shelf():
                 + f'<span class="qs-p">{("<s>" + w + "</s>") if w else ""}<em>{pnow(p)}</em></span></a>')
     return ('<div class="qs" aria-label="Systems for sale"><p class="qs-lp"><i></i>Launch price: up to 89% off today</p><p class="qs-h">Pick your business. Install it on your Windows PC.</p><div class="qs-g">'
             + (tile(erp, True) if erp else '') + ''.join(tile(p) for p in items) + '</div>'
-            '<ul class="qs-b"><li>For Windows 10 and 11</li><li>Link and key by email</li><li>Pay by card on Paystack</li><li>Pay once, own it</li></ul>'
+            '<ul class="qs-b ici"><li>' + ic('pc') + 'For Windows 10 and 11</li><li>' + ic('mail') + 'Link and key by email</li><li>' + ic('card') + 'Pay by card on Paystack</li><li>' + ic('tag') + 'Pay once, own it</li></ul>'
             '<form class="qs-m" id="qs-m" novalidate><label for="qs-e"><b>On your phone?</b> Email yourself the link and open it on your PC.</label><div class="qs-r"><input id="qs-e" name="email" type="email" inputmode="email" autocomplete="email" placeholder="your@email.com" required>'
             '<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="qs-hp"><button class="btn sm" type="submit">Email me the link</button></div><p class="qs-s" id="qs-s" role="status"></p></form></div>')
 
@@ -260,7 +293,7 @@ def index2():
 {slip}
 </div></section>
 <section class="h2-how"><div class="wrap"><h2>How buying works</h2>
-<ol class="lines"><li><span>Pick a system and pay</span><i></i><span>1 minute, by card</span></li><li><span>The link and licence key reach your email</span><i></i><span>at once</span></li><li><span>Open the email on your Windows PC and install</span><i></i><span>Windows 10 or 11</span></li><li><span>Run it with no internet</span><i></i><span>for good</span></li></ol>
+<ol class="lines ici"><li>{ic("pc")}<span>Pick a system and pay</span><i></i><span>1 minute, by card</span></li><li>{ic("key")}<span>The link and licence key reach your email</span><i></i><span>at once</span></li><li>{ic("offline")}<span>Open the email on your Windows PC and install</span><i></i><span>Windows 10 or 11</span></li><li>{ic("chart")}<span>Run it with no internet</span><i></i><span>for good</span></li></ol>
 <form class="h2-m" id="qs-m" novalidate><label for="qs-e"><b>Buying from a phone?</b> We will email you the link, so you can open it on your computer.</label><div class="qs-r"><input id="qs-e" name="email" type="email" inputmode="email" autocomplete="email" placeholder="your@email.com" required><input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="qs-hp"><button class="h2-b1" type="submit">Email me the link</button></div><p class="qs-s" id="qs-s" role="status"></p></form></div></section>
 <section class="h2-two"><div class="wrap"><a class="h2-card" href="applied.html"><b>Free PDF: Applied IFRS &amp; US GAAP</b><span>209 pages. One company, built entry by entry until the statements are complete. Download it free.</span></a>
 <a class="h2-card" href="shop.html"><b>Try a system before you buy</b><span>Every system has a live demo that runs in your browser. Nothing to install.</span></a></div></section>
@@ -277,7 +310,7 @@ def index():
 <div class="acts"><a class="btn" href="shop.html">See all {len(PR)} systems</a><a class="btn ghost" href="features.html">See how it works</a></div>
 <p class="notsure">Not sure which one fits? <a href="find.html">Find my system</a> by typing what your business does.</p>
 {quick_shelf()}
-<ul class="trust"><li>Own it from <span data-pr="low">{money(low)}</span>, or rent from {rent_now()} a month</li><li>No account to create</li><li>Instant download</li></ul>
+<ul class="trust ici"><li>{ic("tag")}Own it from <span data-pr="low">{money(low)}</span>, or rent from {rent_now()} a month</li><li>{ic("user")}No account to create</li><li>{ic("download")}Instant download</li></ul>
 <ul class="plat"><li>{I_OFF}<b>Offline</b><span>Runs with no internet at all</span></li><li>{I_PC}<b>Windows</b><span>Installs on Windows 10 and 11</span></li><li>{I_PHONE}<b>Mobile app</b><span>Android app for your team</span></li></ul></div>
 {stage()}</div></section>
 
@@ -306,7 +339,7 @@ def shop():
     body = f"""
 <section class="h2-top sh-top"><div class="wrap"><div class="h2-t"><p class="crumb"><a href="index.html">Home</a> / Shop</p><h1>The shop</h1>
 <p class="h2-l">{n} complete accounting systems for Windows, one for each kind of business. Own one with a single payment, or rent it for {rent_now()} a month. You get the installer and a licence key by email, and every system has a live demo to try first.</p>
-<ul class="sh-perks"><li>Windows 10 and 11</li><li>Works with no internet</li><li>Link and key by email</li><li>Pay by card on Paystack</li></ul></div></div></section>
+<ul class="sh-perks"><li>{ic("pc")}Windows 10 and 11</li><li>{ic("offline")}Works with no internet</li><li>{ic("mail")}Link and key by email</li><li>{ic("card")}Pay by card on Paystack</li></ul></div></div></section>
 <section class="sh-main"><div class="wrap">
 <form class="sh-bar" role="search" aria-label="Find a system"><label class="sh-q"><span>Search</span><input id="sh-q" type="search" autocomplete="off" placeholder="Try bakery, clinic or builder" maxlength="60"></label>
 <label class="sh-o"><span>Sort by</span><select id="sh-o"><option value="feat">Best value first</option><option value="lo">Price, low to high</option><option value="hi">Price, high to low</option><option value="az">Name, A to Z</option></select></label>
@@ -316,7 +349,7 @@ def shop():
 <p class="sh-help">Not sure which one fits? <a href="find.html">Help me choose</a> by typing what your business does. Prices start at {money(low)}.</p>
 </div></section>
 <section class="h2-how"><div class="wrap"><h2>Included with every system</h2>
-<ol class="lines"><li><span>Windows installer</span><i></i><span>Windows 10 and 11</span></li><li><span>Licence key in your name</span><i></i><span>one organisation, up to 3 computers</span></li><li><span>Works with no internet</span><i></i><span>after you activate it once</span></li><li><span>Payroll, financial statements and management accounts</span><i></i><span>IFRS or US GAAP</span></li><li><span>Live demo before you buy</span><i></i><span>runs in your browser</span></li><li><span>Own it, or rent it</span><i></i><span>pay once, or {rent_now()} a month</span></li></ol>
+<ol class="lines ici"><li>{ic("pc")}<span>Windows installer</span><i></i><span>Windows 10 and 11</span></li><li>{ic("key")}<span>Licence key in your name</span><i></i><span>one organisation, up to 3 computers</span></li><li>{ic("offline")}<span>Works with no internet</span><i></i><span>after you activate it once</span></li><li>{ic("chart")}<span>Payroll, financial statements and management accounts</span><i></i><span>IFRS or US GAAP</span></li><li>{ic("play")}<span>Live demo before you buy</span><i></i><span>runs in your browser</span></li><li>{ic("repeat")}<span>Own it, or rent it</span><i></i><span>pay once, or {rent_now()} a month</span></li></ol>
 <form class="h2-m" id="qs-m" novalidate><label for="qs-e"><b>Buying from a phone?</b> We will email you the link, so you can open it on your computer.</label><div class="qs-r"><input id="qs-e" name="email" type="email" inputmode="email" autocomplete="email" placeholder="your@email.com" required><input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="qs-hp"><button class="h2-b1" type="submit">Email me the link</button></div><p class="qs-s" id="qs-s" role="status"></p></form></div></section>"""
     return page('Shop | ' + ST['name'], 'The shop page of Accounting Software: a complete accounting system for each kind of business (trading and retail, manufacturing, contractors, services, healthcare and clinics, trust accounting and law firms, hotels and guest houses, schools and nurseries, accounting practices) and the All-in-One ERP, each to own with one payment or rent by the month.', body, script=SHOP_JS + SENDLINK_JS, here='shop', lean=True)
 
@@ -428,7 +461,7 @@ def product(p):
 <div class="buy" id="buy"><div class="price">{pnow(p)} {was(p)}{off(p)}</div><div class="cdbox" data-cd hidden></div><div class="once">To own. Pay once, keep it for good.</div>
 <a class="btn" href="../checkout.html#{p['id']}">Buy {e(p['name'].split(',')[0])}</a>
 <div class="rent-b"><div class="price"><s>{rent_was(p)}</s> {rent_now(p)}<small> a month</small></div><div class="once">Or rent it. Cancel any time.</div><a class="btn ghost" href="../checkout.html#{p['id']}:rent">Rent for {rent_now(p)} a month</a></div>{demo_btn}
-<ul><li>{first_li}</li><li>Works offline on Windows 10 and 11</li><li>Share it on your own server, with the Android app</li><li>Licensed to you or your organisation only</li><li>Your data stays on your computer</li></ul></div></div></section>
+<ul class="ici"><li>{ic("check")}{first_li}</li><li>{ic("offline")}Works offline on Windows 10 and 11</li><li>{ic("server")}Share it on your own server, with the Android app</li><li>{ic("key")}Licensed to you or your organisation only</li><li>{ic("lock")}Your data stays on your computer</li></ul></div></div></section>
 {shot}
 {inside}<section class="blk"><div class="wrap"><h2>What it does</h2><ul class="feat" style="margin-top:24px">{feats}</ul></div></section>
 <section class="blk"><div class="wrap"><h2>Made to fit where you are</h2><p class="sub">Nothing in it assumes a country.</p>
@@ -458,7 +491,7 @@ def product(p):
 <div class="buy" id="buy"><div class="price">{pnow(p)} {was(p)}{off(p)}</div><div class="cdbox" data-cd hidden></div><div class="once">To own. Pay once, keep it for good.</div>
 <a class="btn" href="../checkout.html#{p['id']}">Buy {e(p['name'].split(',')[0])}</a>
 <div class="rent-b"><div class="price"><s>{rent_was(p)}</s> {rent_now(p)}<small> a month</small></div><div class="once">Or rent it. Cancel any time.</div><a class="btn ghost" href="../checkout.html#{p['id']}:rent">Rent for {rent_now(p)} a month</a></div>{demo_btn}
-<ul><li>{first_li}</li><li>Works offline on Windows 10 and 11</li><li>Share it on your own server, with the Android app</li><li>Licensed to you or your organisation only</li><li>Your data stays on your computer</li></ul></div></div></section>
+<ul class="ici"><li>{ic("check")}{first_li}</li><li>{ic("offline")}Works offline on Windows 10 and 11</li><li>{ic("server")}Share it on your own server, with the Android app</li><li>{ic("key")}Licensed to you or your organisation only</li><li>{ic("lock")}Your data stays on your computer</li></ul></div></div></section>
 {sales}{shot}{inside}{rep}{rentb}
 <section class="blk tinted"><div class="wrap faq"><div><h2>Questions</h2><p class="sub">Not answered here? Write to {e(ST['email'])}.</p></div><div>{faq}</div></div></section>{close}'''
         return page(p['name'] + ' | ' + ST['name'], f"{p['name']} from Accounting Software: {p['tagline']} A Windows program that works offline, to own with one payment or rent by the month.", body, root='../')
@@ -631,11 +664,11 @@ def guide_index():
     body = f"""
 <section class="fhero"><div class="wrap"><h1>From the transaction to the journal.</h1>
 <p class="lead">Applied IFRS &amp; US GAAP is a free set of working guides. Each one starts with something that happened in a business, ends with the entries to post, and then goes where the trouble is: the judgements and exceptions that make each standard hard. Full IFRS, IFRS for SMEs and US GAAP side by side.</p>
-<ul class="trust"><li>Free, nothing to sign up for</li><li>Three frameworks on one page</li><li>{sum(len(v) for v in HARD.values())} difficult points worked through</li></ul></div></section>
+<ul class="trust ici"><li>{ic("download")}Free, nothing to sign up for</li><li>{ic("scales")}Three frameworks on one page</li><li>{ic("warn")}{sum(len(v) for v in HARD.values())} difficult points worked through</li></ul></div></section>
 
 {EBOOK}
 <section class="blk shelf"><div class="wrap">
-<div class="how4"><div><b>The situation</b>What happened, in business words.</div><div><b>Side by side</b>The answer under full IFRS, IFRS for SMEs and US GAAP.</div><div><b>The numbers and journals</b>Worked through, first day and after.</div><div><b>Where it gets difficult</b>The judgements, exceptions and traps, and how to work each one.</div></div>
+<div class="how4"><div>{ic("bulb","ic big")}<b>The situation</b>What happened, in business words.</div><div>{ic("scales","ic big")}<b>Side by side</b>The answer under full IFRS, IFRS for SMEs and US GAAP.</div><div>{ic("doc","ic big")}<b>The numbers and journals</b>Worked through, first day and after.</div><div>{ic("warn","ic big")}<b>Where it gets difficult</b>The judgements, exceptions and traps, and how to work each one.</div></div>
 {groups}<h2 style="margin-top:44px">Questions people ask</h2>{''.join(f'<h3>{e(q)}</h3><p>{e(an)}</p>' for q, an in GUIDE_FAQ)}<p class="basis" style="margin-top:44px">{e(APPLIED_NOTE)}</p></div></section>"""
     return page('Applied IFRS and US GAAP: worked examples and journal entries', 'Free guides for 31 business situations, from leases to group accounts, with numbers and journal entries under IFRS, IFRS for SMEs and US GAAP.', body, here='applied')
 
@@ -911,22 +944,26 @@ LEARN_SETS = [
  ('reporting', 'Reporting and standards', 'What changes in your statements, and what a good monthly pack contains.',
   ['ifrs-18-for-small-companies', 'ifrs-vs-us-gaap-financial-statements', 'management-accounts-pack', 'non-profit-accounting-restricted-funds']),
 ]
+LH_SEC = {'choose': 'cart', 'business': 'brief', 'reporting': 'chart'}
+LH_IC = {'buy-or-rent-accounting-software': 'repeat', 'offline-vs-online-accounting-software': 'offline', 'accounting-software-without-subscription': 'tag', 'best-offline-accounting-software-for-small-business': 'check', 'how-to-choose-ifrs-compliant-accounting-software': 'shield',
+ 'accounting-software-for-retail-and-trading': 'cart', 'accounting-software-for-manufacturing': 'factory', 'accounting-software-for-hotels-and-guest-houses': 'bed', 'accounting-software-for-schools-and-nurseries': 'school', 'accounting-software-for-clinics-and-medical-practices': 'heart', 'accounting-software-for-accounting-firms-and-practices': 'brief', 'accounting-software-for-nonprofits-and-ngos': 'globe',
+ 'ifrs-18-for-small-companies': 'doc', 'ifrs-vs-us-gaap-financial-statements': 'scales', 'management-accounts-pack': 'chart', 'non-profit-accounting-restricted-funds': 'list'}
 def learn_index():
     import learn
     by = {a['slug']: a for a in learn.ARTICLES}
     assert all(x in by for _, _, _, L in LEARN_SETS for x in L), 'learn set names an article that does not exist'
     assert sorted(x for _, _, _, L in LEARN_SETS for x in L) == sorted(by), 'every guide must sit in one learn section'
     def sec(k, h, d, L):
-        cards = ''.join(f'<a class="lh-c" href="learn/{x}.html"><b>{e(by[x]["h1"])}</b><span>{e(by[x]["lead"].split(". ")[0].rstrip(".") + ".")}</span><i>Read the guide</i></a>' for x in L)
-        return f'<section class="lh-s" id="{k}"><div class="wrap"><div class="lh-h"><h2>{e(h)}</h2><p>{e(d)}</p></div><div class="lh-g">{cards}</div></div></section>'
+        cards = ''.join(f'<a class="lh-c" href="learn/{x}.html">{ic(LH_IC.get(x, LH_SEC[k]), "ic cardic")}<b>{e(by[x]["h1"])}</b><span>{e(by[x]["lead"].split(". ")[0].rstrip(".") + ".")}</span><i>Read the guide</i></a>' for x in L)
+        return f'<section class="lh-s" id="{k}"><div class="wrap"><div class="lh-h"><h2>{ic(LH_SEC[k], "ic hic")}{e(h)}</h2><p>{e(d)}</p></div><div class="lh-g">{cards}</div></div></section>'
     topics = ''.join(
         f'<div class="lh-t"><h3>{e(l)}<small>{(lambda n: f"{n} guide" + ("" if n == 1 else "s"))(sum(1 for t in IF.TOPICS if t["group"] == k))}</small></h3><ul>' + ''.join(f'<li><a href="{AP["dir"]}/{t["slug"]}.html">{e(t["title"])}</a></li>' for t in IF.TOPICS if t['group'] == k) + '</ul></div>'
         for k, l in IF.GROUPS)
     nh = sum(len(v) for v in HARD.values())
     body = f"""<section class="fhero"><div class="wrap"><h1>Learn</h1><p class="lead">Free books, worked examples and plain guides on IFRS, US GAAP, management accounts and choosing accounting software. Nothing to sign up for.</p>
-<div class="jump"><a href="#ebook">Free eBook</a><a href="#applied">Worked examples</a><a href="#choose">Choosing software</a><a href="#business">By business</a><a href="#reporting">Reporting</a></div></div></section>
+<div class="jump ici"><a href="#ebook">{ic("download")}Free eBook</a><a href="#applied">{ic("book")}Worked examples</a><a href="#choose">{ic("cart")}Choosing software</a><a href="#business">{ic("brief")}By business</a><a href="#reporting">{ic("chart")}Reporting</a></div></div></section>
 <div id="ebook">{EBOOK}</div>
-<section class="lh-s" id="applied"><div class="wrap"><div class="lh-h"><h2>Applied IFRS &amp; US GAAP: worked examples</h2><p>{len(IF.TOPICS)} free guides. Each starts with something that happened in a business, ends with the journal entries, and then works through the {nh} difficult points. Full IFRS, IFRS for SMEs and US GAAP side by side.</p></div>
+<section class="lh-s" id="applied"><div class="wrap"><div class="lh-h"><h2>{ic('book', 'ic hic')}Applied IFRS &amp; US GAAP: worked examples</h2><p>{len(IF.TOPICS)} free guides. Each starts with something that happened in a business, ends with the journal entries, and then works through the {nh} difficult points. Full IFRS, IFRS for SMEs and US GAAP side by side.</p></div>
 <div class="lh-tg">{topics}</div><p class="lh-more"><a class="btn ghost" href="{AP['index']}">See all {len(IF.TOPICS)} guides with their questions</a></p></div></section>
 {''.join(sec(*x) for x in LEARN_SETS)}
 <section class="lh-end"><div class="wrap"><h2>Ready to see it work?</h2><p>Every system opens as a live demo with a sample company, before you pay anything.</p><p class="acts"><a class="btn" href="find.html">Help me choose</a><a class="btn ghost" href="shop.html">See the shop</a></p></div></section>"""
