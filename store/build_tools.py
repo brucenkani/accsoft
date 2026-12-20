@@ -142,9 +142,11 @@ def webapp(out):
     html = open(os.path.join(HERE, 'web', 'app.html'), encoding='utf-8').read()
     html = html.replace('/*TYPES*/{}', json.dumps(types, ensure_ascii=False)).replace('__STORE__', CAT['store']['url']).replace('__V__', str(int(__import__('time').time())))
     open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(html)
+    shutil.copytree(os.path.join(HERE, 'web', 'icons'), os.path.join(d, 'icons'), dirs_exist_ok=True); shutil.copy(os.path.join(HERE, 'web', 'manifest.webmanifest'), d)   # installable: the web version can be put on a home screen or desktop
+    open(os.path.join(d, 'sw.js'), 'w').write(open(os.path.join(HERE, 'web', 'sw.js')).read().replace('__V__', str(int(__import__('time').time()))))
     os.makedirs(os.path.join(d, 'api'), exist_ok=True)   # the web version reaches the store's service through this one small file, so it works on the subdomain (web.accsoft.store, whose folder is public_html/web) and anywhere else under the site
     open(os.path.join(d, 'api', 'web.php'), 'w').write("<?php\n/* The web version's way in to the store's service (api/web.php, one folder above the app's own). */\nrequire __DIR__ . '/../../api/web.php';\n")
-    open(os.path.join(d, '.htaccess'), 'w').write('Options -Indexes\n# this folder is its own site (accsoft.store/web): it keeps its own rules and does not use the main site\'s\n<IfModule mod_rewrite.c>\nRewriteEngine On\nRewriteCond %{HTTPS} !=on\nRewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]\n</IfModule>\n<FilesMatch "\\.(js|css|html)$">\nHeader set Cache-Control "no-cache"\n</FilesMatch>\n')
+    open(os.path.join(d, '.htaccess'), 'w').write('Options -Indexes\n# this folder is its own site (accsoft.store/web): it keeps its own rules and does not use the main site\'s\n<IfModule mod_rewrite.c>\nRewriteEngine On\nRewriteCond %{HTTPS} !=on\nRewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]\n</IfModule>\n<FilesMatch "\\.(js|css|html|webmanifest)$">\nHeader set Cache-Control "no-cache"\n</FilesMatch>\n')
     print('web app: web/ (%d systems, %d MB of engines)' % (len(os.listdir(os.path.join(d, 'e'))), size // 1048576))
 
 if __name__ == '__main__':

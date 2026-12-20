@@ -39,8 +39,8 @@ try:
     oid1 = rent('amy@example.test', 'trading'); oid2 = rent('amy@example.test', 'erp'); oid_own = rent('amy@example.test', 'services'); rent('bob@example.test', 'services')
     c = sqlite3.connect(os.path.join(T, 'o.sqlite')); c.execute("UPDATE orders SET plan = 'own' WHERE id = ?", (oid_own,)); c.commit(); c.close()   # bought to own: Windows only
     st, b = A.call('login', {'email': 'amy@example.test', 'password': 'nothing-set-yet'}); ok(st == 401, 'no password yet: sign-in refused')
-    st, b = A.call('forgot', {'email': 'nobody@example.test'}); ok(st == 200 and 'nobody@example.test' not in mail(), 'an address that never rented gets the same answer and no email')
-    st, b = A.call('forgot', {'email': 'AMY@example.test'}); m = mail(); tk = re.search(r'#reset=([a-f0-9]{64})', m)
+    st, b = A.call('forgot', {'email': 'nobody@example.test'}); ok(st == 200 and 'nobody@example.test' in mail(), 'a new address can sign up: it is emailed a link to choose a password')
+    st, b = A.call('forgot', {'email': 'AMY@example.test'}); m = mail(); tk = re.search(r'#reset=([a-f0-9]{64})(?![\s\S]*#reset=)', m)
     ok(st == 200 and tk and 'amy@example.test' in m, 'a renter is emailed a link to set a password')
     st, b = A.call('reset', {'token': tk.group(1), 'password': 'short'}); ok(st == 400, 'a short password is refused')
     st, b = A.call('reset', {'token': tk.group(1), 'password': 'a long enough password'}); ok(st == 200 and b.get('csrf'), 'the link sets the password and signs in')

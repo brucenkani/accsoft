@@ -147,11 +147,11 @@ def syscard(p, root=''):
     chip_h = ''.join(f'<li>{e(c)}</li>' for c in shown) + (f'<li class="more">+{more} more</li>' if more > 0 else '')
     CK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
     feats = ''.join(f'<li>{CK}<span>{e(f)}</span></li>' for f in FEAT4.get(p['id'], p['features'][:4]))
-    foot = f'<a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a><a class="btn sm ghost" href="{root}checkout.html#{p["id"]}:rent">Rent</a>'
+    foot = f'<a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a><a class="btn sm ghost" href="{root}web/#rent={p["id"]}">Rent</a>'
     return (f'<article class="pc sc live" data-id="{p["id"]}" style="--acc:{acc}"><a class="sc-art" href="{href}" tabindex="-1" aria-hidden="true">{cardart.art(p["id"])}</a>'
             f'<div class="pc-b"><span class="for">{e(FOR(p))}</span><h3><a href="{href}">{e(p["name"])}</a></h3><p>{e(p["tagline"])}</p>'
             f'<div class="pc-f2"><div class="pc-o"><span class="lbl">Own it</span>{("<i>" + was(p) + off(p) + "</i>") if was(p) else ""}<b>{pnow(p)}</b><small>pay once</small><a class="btn sm" href="{root}checkout.html#{p["id"]}">Buy</a></div>'
-            f'<div class="pc-o pc-r"><span class="lbl">Rent it</span><i><s>{rent_was(p)}</s></i><b>{rent_now(p)}<em>/month</em></b><small>In your browser. Cancel any time</small><a class="btn sm ghost" href="{root}checkout.html#{p["id"]}:rent">Rent</a></div></div>'
+            f'<div class="pc-o pc-r"><span class="lbl">Rent it</span><i><s>{rent_was(p)}</s></i><b>{rent_now(p)}<em>/month</em></b><small>In your browser. Cancel any time</small><a class="btn sm ghost" href="{root}web/#rent={p["id"]}">Rent</a></div></div>'
             f'<p class="rentl"><a href="{root}demo/{p["id"]}/">Try the live demo</a></p></div></article>')
 
 GROUP_SUB = {'everyday': 'Invoices, banking and the records every business keeps.', 'trading': 'Buying, stock, the till and the factory floor.',
@@ -396,14 +396,14 @@ def web_online():
     body = f"""
 <section class="fhero"><div class="wrap"><h1>Your books, in your browser.</h1>
 <p class="lead">The same accounting systems as the Windows program, with nothing to install. Sign in from any computer or phone, and your company is kept safe and saved as you work.</p>
-<div class="hero-cta"><a class="btn" href="{WEBURL}/">Sign in to the web version</a> <a class="btn ghost" href="shop.html">Rent a system from {rent_now()} a month</a></div></div></section>
+<div class="hero-cta"><a class="btn" href="{WEBURL}/">Sign in or create an account</a> <a class="btn ghost" href="shop.html">See the systems and prices</a></div></div></section>
 
 <section class="blk"><div class="wrap"><h2>Two ways in</h2><p class="sub">Which one are you?</p>
-<div class="plans"><div class="plan main"><h3>I already rent a system</h3><p>Sign in with the email address you rented with. The first time, choose <b>Set or reset my password</b> and we email you a link to make your password.</p><a class="btn" href="{WEBURL}/">Sign in</a></div>
-<div class="plan"><h3>I am new here</h3><div class="price"><small>from </small>{rent_now()}<small> a month</small></div><p>Choose the system that suits your business, rent it, and you can start the same day. Try the live demo first if you like, with no sign-up.</p><a class="btn ghost" href="shop.html">Choose a system</a></div></div></div></section>
+<div class="plans"><div class="plan main"><h3>I already have an account</h3><p>Sign in with your email address and password, then open a company or add another one. Forgotten your password? One button on the sign-in page emails you a link.</p><a class="btn" href="{WEBURL}/">Sign in</a></div>
+<div class="plan"><h3>I am new here</h3><div class="price"><small>from </small>{rent_now()}<small> a month</small></div><p>Create an account with your email address, choose the system that suits your business, and you can start the same day. Try the live demo first if you like, with no sign-up.</p><a class="btn ghost" href="{WEBURL}/">Create an account</a></div></div></div></section>
 
 <section class="blk tinted"><div class="wrap"><h2>How to start</h2><p class="sub">Four steps, about ten minutes.</p>
-<ol class="steps"><li><b>Rent a system</b><span>Pick your system in the shop, choose Rent, and pay with Paystack. There is no account to open first.</span></li><li><b>Check your email</b><span>We send a confirmation with a link to set your password. You can also do this on the sign-in page.</span></li><li><b>Create your company</b><span>Sign in, give the company a name, choose the kind of business, then IFRS or US GAAP. Those two choices stay fixed.</span></li><li><b>Start working</b><span>Everything is saved to your account as you go. Come back from any device and carry on.</span></li></ol></div></section>
+<ol class="steps"><li><b>Create your account</b><span>Type your email address and we email you a link to choose your password. That is all the sign-up there is.</span></li><li><b>Add a company</b><span>Choose the system, pay the first month with Paystack, and the monthly rental starts. You can cancel any time.</span></li><li><b>Set up the company</b><span>Give it a name, choose the kind of business, then IFRS or US GAAP. Those two choices stay fixed.</span></li><li><b>Start working</b><span>Everything is saved to your account as you go. Come back from any device and carry on.</span></li></ol></div></section>
 
 <section class="blk"><div class="wrap"><h2>More than one company</h2><p class="sub">Add as many companies as you need, even of different kinds of business. Each is its own rental, with its own books, and each extra one costs less.</p>
 <div class="plans" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div><table class="ladder"><thead><tr><th>Company</th><th>Price</th><th>You pay</th></tr></thead><tbody>{ladder}</tbody></table><p class="small muted">Shown for a single system. The price is fixed for each company when you add it.</p></div>
@@ -414,7 +414,7 @@ def web_online():
 
 <section class="blk" id="faq"><div class="wrap faq"><div><h2>Questions</h2><p class="sub" style="margin-bottom:20px">More questions? Write to {e(ST['email'])}.</p><a class="btn" href="{WEBURL}/">Sign in</a></div><div>
 <details><summary>I forgot my password</summary><p>On the sign-in page, type your email address and choose Set or reset my password. We email you a link.</p></details>
-<details><summary>Which email address do I use?</summary><p>The one you gave when you rented. Rented for a colleague? Use their address, or write to us.</p></details>
+<details><summary>Which email address do I use?</summary><p>Your own. It is your login, and it is also the address the rental receipts and renewal reminders go to.</p></details>
 <details><summary>Can I use the Windows program too?</summary><p>The Windows program is a separate one-off purchase. A web company can be downloaded and opened in it.</p></details>
 <details><summary>Does it work on a phone?</summary><p>Yes, in any modern browser. A larger screen is easier for accounting work.</p></details>
 <details><summary>How do I cancel?</summary><p>In the <a href="portal.html">portal</a>. The rental runs to the end of the month you have paid for, plus 7 days.</p></details>
@@ -493,7 +493,7 @@ def product(p):
 <p style="margin-top:14px;color:var(--mute)">{e(FOR(p))}.</p>{addon_note}</div>
 <div class="buy" id="buy"><div class="price">{pnow(p)} {was(p)}{off(p)}</div><div class="cdbox" data-cd hidden></div><div class="once">To own. Pay once, keep it for good.</div>
 <a class="btn" href="../checkout.html#{p['id']}">Buy {e(p['name'].split(',')[0])}</a>
-<div class="rent-b"><div class="price"><s>{rent_was(p)}</s> {rent_now(p)}<small> a month</small></div><div class="once">Or use it in your browser. Cancel any time.</div><a class="btn ghost" href="../checkout.html#{p['id']}:rent">Rent for {rent_now(p)} a month</a></div>{demo_btn}
+<div class="rent-b"><div class="price"><s>{rent_was(p)}</s> {rent_now(p)}<small> a month</small></div><div class="once">Or use it in your browser. Cancel any time.</div><a class="btn ghost" href="../web/#rent={p['id']}">Rent for {rent_now(p)} a month</a></div>{demo_btn}
 <ul class="ici"><li>{ic("check")}{first_li}</li><li>{ic("offline")}Works offline on Windows 10 and 11</li><li>{ic("server")}Share it on your own server, with the Android app</li><li>{ic("key")}Licensed to you or your organisation only</li><li>{ic("lock")}Your data stays on your computer</li></ul></div></div></section>
 {shot}
 {inside}<section class="blk"><div class="wrap"><h2>What it does</h2><ul class="feat" style="margin-top:24px">{feats}</ul></div></section>
@@ -515,7 +515,7 @@ def product(p):
 <section class="blk"><div class="wrap"><h2>Everything inside</h2><p class="sub">Every part is switched on from the first day. Nothing to add later.</p><div class="pareas">{areas}</div></div></section>'''
         rep = f'<section class="blk tinted"><div class="wrap"><h2>Reports ready to print</h2><p class="sub">Open one, change the dates, print or save it. You can also build your own with the report builder.</p><ul class="preps">{reps}</ul></div></section>'
         rentb = f'''<section class="blk"><div class="wrap"><h2>Own it or rent it</h2><p class="sub">Both give you the complete system. Choose how you want to pay.</p><div class="pown"><div><h3>Own it</h3><p class="pbig">{pnow(p)} <small>once</small></p><ul><li>Pay once, keep the version you download for good</li><li>Updates arrive inside the program</li><li>Works offline on up to 3 computers</li></ul><a class="btn" href="../checkout.html#{p['id']}">Buy {e(p['name'].split(',')[0])}</a></div>
-<div><h3>Rent it</h3><p class="pbig"><s>{rent_was(p)}</s> {rent_now(p)} <small>a month</small></p><ul><li>The web version: nothing to install</li><li>One company per rental, no large payment</li><li>Cancel any time in the portal</li><li>If you stop, download your company</li></ul><a class="btn ghost" href="../checkout.html#{p['id']}:rent">Rent for {rent_now(p)} a month</a></div></div></div></section>'''
+<div><h3>Rent it</h3><p class="pbig"><s>{rent_was(p)}</s> {rent_now(p)} <small>a month</small></p><ul><li>The web version: nothing to install</li><li>One company per rental, no large payment</li><li>Cancel any time in the portal</li><li>If you stop, download your company</li></ul><a class="btn ghost" href="../web/#rent={p['id']}">Rent for {rent_now(p)} a month</a></div></div></div></section>'''
         art = f'<div class="pillus">{cardart.art(p["id"])}</div>'
         close = f'<section class="blk dark"><div class="wrap"><h2>See it with your own eyes</h2><p class="sub">Open the demo and click through the dashboard, the invoices and the reports. Nothing is saved.</p><p style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="../demo/{p["id"]}/">Try the live demo</a><a class="btn ghost" href="../checkout.html#{p["id"]}">Buy {pnow(p)}</a></p></div></section>'
         body = f'''
@@ -523,7 +523,7 @@ def product(p):
 <p style="margin-top:14px;color:var(--mute)">{e(FOR(p))}.</p>{art}</div>
 <div class="buy" id="buy"><div class="price">{pnow(p)} {was(p)}{off(p)}</div><div class="cdbox" data-cd hidden></div><div class="once">To own. Pay once, keep it for good.</div>
 <a class="btn" href="../checkout.html#{p['id']}">Buy {e(p['name'].split(',')[0])}</a>
-<div class="rent-b"><div class="price"><s>{rent_was(p)}</s> {rent_now(p)}<small> a month</small></div><div class="once">Or use it in your browser. Cancel any time.</div><a class="btn ghost" href="../checkout.html#{p['id']}:rent">Rent for {rent_now(p)} a month</a></div>{demo_btn}
+<div class="rent-b"><div class="price"><s>{rent_was(p)}</s> {rent_now(p)}<small> a month</small></div><div class="once">Or use it in your browser. Cancel any time.</div><a class="btn ghost" href="../web/#rent={p['id']}">Rent for {rent_now(p)} a month</a></div>{demo_btn}
 <ul class="ici"><li>{ic("check")}{first_li}</li><li>{ic("offline")}Works offline on Windows 10 and 11</li><li>{ic("server")}Share it on your own server, with the Android app</li><li>{ic("key")}Licensed to you or your organisation only</li><li>{ic("lock")}Your data stays on your computer</li></ul></div></div></section>
 {sales}{shot}{inside}{rep}{rentb}
 <section class="blk tinted"><div class="wrap faq"><div><h2>Questions</h2><p class="sub">Not answered here? Write to {e(ST['email'])}.</p></div><div>{faq}</div></div></section>{close}'''
@@ -871,6 +871,7 @@ STORE_JS = r'''/* Accounting Software checkout. Needs config.js: STORE_CONFIG = 
 var C=window.STORE_CONFIG||{}, P=window.STORE_PRODUCTS||{}, CUR=window.STORE_CUR||{code:'ZAR',symbol:'R'};
 var $=function(s){return document.getElementById(s);}, id=(location.hash||'').slice(1), SU=window.STORE_SUITE, mods=null, up=null, wantRent=/:rent$/.test(id);
 id=id.replace(/:rent$/,'');
+if(wantRent){ location.replace('web/#rent='+encodeURIComponent(id)); return; }   /* renting happens in the web version: sign up or sign in there */
 if(id.indexOf('suite:')===0&&SU){ mods=id.slice(6).split(',').filter(function(m){return SU.m[m];}); id='suite';
   try{ up=JSON.parse(sessionStorage.getItem('as_up')||'null'); }catch(e){} if(up&&(!up.pass||up.mods.join()!==mods.join())) up=null;
   var sum=0, lst=0, pct=0; mods.forEach(function(m){ sum+=SU.m[m].price; lst+=SU.m[m].list; }); SU.tiers.forEach(function(t){ if(mods.length>=t[0]&&t[1]>pct) pct=t[1]; });
@@ -883,7 +884,7 @@ if(up){ $('co-name').value=up.licensee||''; $('co-name').readOnly=true; if(up.em
 if(!p){ $('co-prod').textContent='No tool chosen'; $('co-pay').disabled=true; msg('Choose a tool in the shop first.',true); return; }
 var fmt=function(n){ return CUR.symbol+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,','); };
 var RN=window.STORE_RENT||null, rentOK=!!RN&&id!=='suite'&&!up&&id.indexOf('type-')!==0;
-if(!rentOK) $('co-plans').hidden=true; else if(wantRent) document.querySelector('input[name=plan][value=rent]').checked=true;
+$('co-plans').hidden=true;   /* renting is done in the web version */
 var isRent=function(){ var r=document.querySelector('input[name=plan]:checked'); return rentOK&&!!r&&r.value==='rent'; };
 var same=!C.chargeCurrency||C.chargeCurrency===CUR.code, chargeCur=same?CUR.code:C.chargeCurrency, rate=same?1:(+C.rate||1);
 var charge=same?p.price:Math.ceil(p.price*rate);

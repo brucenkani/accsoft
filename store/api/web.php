@@ -33,7 +33,6 @@ function w_slots(array $u): array {
 function w_user_by_email(string $email, bool $make): ?array {
     $q = db()->prepare('SELECT * FROM web_users WHERE email = ?'); $q->execute([$email]); $u = $q->fetch() ?: null;
     if ($u || !$make) return $u;
-    $q = db()->prepare("SELECT COUNT(*) c FROM orders WHERE LOWER(email) = ? AND plan = 'rent' AND status = 'active'"); $q->execute([$email]); if ((int)$q->fetch()['c'] < 1) return null;
     db()->prepare('INSERT INTO web_users (email, pass, created, last_login) VALUES (?, ?, ?, 0)')->execute([$email, '', time()]);
     $q = db()->prepare('SELECT * FROM web_users WHERE email = ?'); $q->execute([$email]); return $q->fetch() ?: null;
 }
@@ -53,14 +52,14 @@ if ($METHOD === 'POST' && $A === 'login') {
 }
 if ($METHOD === 'POST' && $A === 'forgot') {
     throttle('webforgot', 6, 3600); $b = body(); $email = w_email((string)($b['email'] ?? ''));
-    $u = $email ? w_user_by_email($email, true) : null;   // only an address that has rented a system gets an account
+    $u = $email ? w_user_by_email($email, true) : null;   // signing up: the link that is emailed proves the address is theirs
     if ($u) {
         $tok = bin2hex(random_bytes(32)); db()->prepare('DELETE FROM web_resets WHERE user_id = ?')->execute([$u['id']]);
         db()->prepare('INSERT INTO web_resets (id, user_id, expires) VALUES (?,?,?)')->execute([hash('sha256', $tok), $u['id'], time() + 3600]);
         $site = web_url();
-        send_mail($email, 'Set your password for the web version', "Use this link within one hour to choose your password for the web version of Accounting Software:\r\n\r\n$site/#reset=$tok\r\n\r\nIf you did not ask for this, ignore this email: nothing changes.\r\n");
+        send_mail($email, 'Set your password for the web version', "Use this link within one hour to choose your password for your Accounting Software web account:\r\n\r\n$site/#reset=$tok\r\n\r\nIf you did not ask for this, ignore this email: nothing changes.\r\n");
     }
-    out(['ok' => true, 'message' => 'If that address has rented a system, a link to set your password is on its way. It works for one hour.']);
+    out(['ok' => true, 'message' => 'A link to set your password is on its way to that address. It works for one hour. Open it to finish creating your account or to choose a new password.']);
 }
 if ($METHOD === 'POST' && $A === 'reset') {
     throttle('webreset', 10, 3600); $b = body(); $tok = (string)($b['token'] ?? ''); $pw = (string)($b['password'] ?? ''); w_pass_ok($pw);
@@ -81,7 +80,11 @@ if ($METHOD !== 'GET' && !hash_equals($SES['csrf'], (string)($_SERVER['HTTP_X_CS
 $owned = function (string $id) use ($U): array { $q = db()->prepare('SELECT * FROM web_companies WHERE id = ? AND user_id = ? AND deleted = 0'); $q->execute([$id, $U['id']]); $c = $q->fetch(); if (!$c) fail(404, 'That company was not found.'); return $c; };
 $slotOf = function (int $order) use ($U): array { foreach (w_slots($U) as $s) if ($s['order'] === $order) return $s; fail(404, 'That rental was not found.'); };
 
-if ($A === 'me') out(['user' => ['email' => $U['email']], 'csrf' => $SES['csrf'], 'slots' => w_slots($U)]);
+if ($A === 'me') {
+    $n = rent_count($U['email']) + 1; $pct = rent_pct($n); $sys = [];
+    foreach (catalog()['products'] ?? [] as $p) if (!empty($p['sold']) && $p['id'] !== 'suite') $sys[] = ['id' => $p['id'], 'name' => $p['name'], 'tagline' => (string)($p['tagline'] ?? ''), 'price' => rent_price($p['id'], $pct), 'list' => rent_price($p['id'], 100)];
+    out(['user' => ['email' => $U['email']], 'csrf' => $SES['csrf'], 'slots' => w_slots($U), 'systems' => $sys, 'next' => ['n' => $n, 'pct' => $pct], 'symbol' => (string)(catalog()['store']['symbol'] ?? '$')]);
+}
 if ($METHOD === 'POST' && $A === 'logout') { db()->prepare('DELETE FROM web_sessions WHERE id = ?')->execute([$SES['id']]); $setcookie('', 1); out(['ok' => true]); }
 if ($METHOD === 'POST' && $A === 'password') {
     $b = body(); if (!password_verify((string)($b['current'] ?? ''), $U['pass'])) fail(403, 'The current password is not right.'); w_pass_ok((string)($b['password'] ?? ''));

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0F3D33"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AccSoft"><meta name="referrer" content="no-referrer">
 <title>Accounting Software on the web</title>
 <style>
 @font-face{font-family:"Bricolage Grotesque";font-weight:200 800;font-display:swap;src:url(fonts/bricolage-grotesque.woff2) format("woff2")}
@@ -30,11 +30,13 @@ input[type=text],input[type=email],input[type=password],select{width:100%;paddin
 </style></head><body>
 <div id="app"><p class="boot">One moment…</p></div>
 <noscript><p class="boot">The web version needs JavaScript. Please switch it on for this site.</p></noscript>
+<script src="__STORE__/config.js"></script>
 <script>
 (function(){
 'use strict';
 var STORE='__STORE__', TYPES=/*TYPES*/{}, API='api/web.php';
-var $app=document.getElementById('app'), CSRF='', ME=null, SLOTS=[];
+var $app=document.getElementById('app'), CSRF='', ME=null, SLOTS=[], SYS=[], NEXT={n:1,pct:100}, SYM='$', PENDING='';
+try{ var rm=/^#rent=([a-z0-9-]+)$/.exec(location.hash||''); if(rm){ PENDING=rm[1]; sessionStorage.setItem('as_rent',PENDING); } else PENDING=sessionStorage.getItem('as_rent')||''; }catch(e){}
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
 function dt(ts){ return new Date(ts*1000).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}); }
@@ -46,25 +48,71 @@ function api(a,body,qs){
 }
 function shell(inner,signedIn){
   $app.innerHTML='<div class="bar"><div class="in"><a href="'+STORE+'/" style="text-decoration:none"><img src="logo.png" alt="" onerror="this.style.display=\'none\'"></a><b>Accounting Software on the web</b><span class="sp"></span>'
-    +(signedIn?'<span class="small" style="color:#cfe6d8">'+esc(ME.email)+'</span><button class="lk" id="b-pw">Change password</button><button class="lk" id="b-out">Sign out</button>':'<a href="'+STORE+'/shop">Shop</a>')
+    +'<button class="lk" id="b-inst" '+((INST||(IOS&&!STANDALONE))?'':'hidden')+'>Install app</button>'+(signedIn?'<span class="small" style="color:#cfe6d8">'+esc(ME.email)+'</span><button class="lk" id="b-pw">Change password</button><button class="lk" id="b-out">Sign out</button>':'<a href="'+STORE+'/shop">Shop</a>')
     +'</div></div><main>'+inner+'</main>';
+  document.getElementById('b-inst').onclick=installApp;
   if(signedIn){ document.getElementById('b-out').onclick=signOut; document.getElementById('b-pw').onclick=viewPassword; }
 }
+var INST=null, IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream, STANDALONE=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); INST=e; var b=document.getElementById('b-inst'); if(b) b.hidden=false; });
+window.addEventListener('appinstalled',function(){ INST=null; var b=document.getElementById('b-inst'); if(b) b.hidden=true; });
+function installApp(){ if(INST){ INST.prompt(); INST.userChoice.then(function(){ INST=null; var b=document.getElementById('b-inst'); if(b) b.hidden=true; }); }
+  else alert('To put this on your home screen, tap the Share button in Safari, then choose "Add to Home Screen".'); }
+if('serviceWorker' in navigator) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
 function msg(el,text,err){ el.innerHTML=text?'<div class="msg'+(err?' err':'')+'" role="'+(err?'alert':'status')+'">'+esc(text)+'</div>':''; }
 function busy(btn,on,text){ btn.disabled=on; if(text) btn.textContent=text; }
 
 /* ---- signing in ---- */
 function viewSignIn(note){
-  shell('<h1>Sign in</h1><p class="lead">Use the email address you rented your system with. Your companies are kept safely on our server, and you can open them from any computer or phone.</p>'
+  shell('<h1>Sign in</h1><p class="lead">'+(PENDING?'Sign in or create an account to rent your system. ':'')+'Your companies are kept safely on our server, and you can open them from any computer or phone.</p>'
    +'<form class="card narrow" id="f-in" novalidate><label for="e">Email address</label><input type="email" id="e" autocomplete="username" required>'
    +'<label for="p">Password</label><input type="password" id="p" autocomplete="current-password" required><div id="m">'+(note?'<div class="msg">'+esc(note)+'</div>':'')+'</div>'
-   +'<button class="btn" type="submit">Sign in</button><button class="btn ghost" type="button" id="b-f">Set or reset my password</button></form>'
-   +'<p class="small" style="text-align:center">The web version comes with a monthly rental. <a href="'+STORE+'/shop">See the systems</a>.</p>');
+   +'<button class="btn" type="submit">Sign in</button><button class="btn ghost" type="button" id="b-f">Forgot my password</button></form>'
+   +'<div class="card narrow" style="text-align:center"><b>New here?</b><p class="small" style="margin:6px 0 0">Create your account with your email address. You choose a system and add your first company once you are in.</p><button class="btn" type="button" id="b-su" style="margin-top:12px">Create an account</button></div>');
+  document.getElementById('b-su').onclick=viewSignup;
   var f=document.getElementById('f-in'), m=document.getElementById('m');
   f.onsubmit=function(ev){ ev.preventDefault(); var b=f.querySelector('button[type=submit]'); busy(b,true,'Signing in…');
     api('login',{email:f.e.value,password:f.p.value}).then(function(j){ busy(b,false,'Sign in'); if(!j.ok) return msg(m,j.error,true); CSRF=j.csrf; load(); }); };
   document.getElementById('b-f').onclick=function(){ var em=f.e.value.trim(); if(!em){ msg(m,'Type your email address first, then press this button.',true); f.e.focus(); return; }
     api('forgot',{email:em}).then(function(j){ msg(m,j.message||j.error,!j.message); }); };
+}
+function viewSignup(){
+  shell('<h1>Create your account</h1><p class="lead">Type your email address. We email you a link to choose your password, which also proves the address is yours. Then you can rent a system and add your first company.</p>'
+   +'<form class="card narrow" id="f-s" novalidate><label for="e">Email address</label><input type="email" id="e" autocomplete="email" required><div id="m"></div><button class="btn" type="submit">Email me the link</button><button class="btn ghost" type="button" id="b-b">Back to sign in</button></form>');
+  var f=document.getElementById('f-s'), m=document.getElementById('m'); document.getElementById('b-b').onclick=function(){ viewSignIn(); };
+  f.onsubmit=function(ev){ ev.preventDefault(); var em=f.e.value.trim(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return msg(m,'Type a valid email address.',true);
+    var b=f.querySelector('button[type=submit]'); busy(b,true,'Sending…'); api('forgot',{email:em}).then(function(j){ busy(b,false,'Email me the link'); msg(m,j.message||j.error,!j.message); }); };
+}
+function sysPrice(x){ return SYM+(+x.price).toFixed(2); }
+function viewAdd(pre){
+  pre=pre||PENDING||''; var n=NEXT.n, pct=NEXT.pct, grp=''; SLOTS.forEach(function(s){ if(s.group) grp=s.group; });
+  var h='<h1>Add a company</h1><p class="lead">Each company is its own monthly rental, with its own books. Choose the system that suits it. Cancel any time in the portal.</p><form class="card" id="f-a" novalidate>';
+  if(n>1) h+='<div class="msg" style="margin:0 0 6px">This is company number <b>'+n+'</b> for you, so it costs <b>'+pct+'%</b> of the normal price.</div>';
+  h+='<label>System</label>';
+  SYS.forEach(function(x,i){ h+='<label class="opt" style="font-weight:400"><input type="radio" name="s" value="'+esc(x.id)+'"'+((pre?x.id===pre:i===0)?' checked':'')+'><span><b>'+esc(x.name)+' &middot; '+esc(sysPrice(x))+' a month'+(pct<100?' <span class="small">(normally '+esc(SYM+(+x.list).toFixed(2))+')</span>':'')+'</b><span class="small">'+esc(x.tagline)+'</span></span></label>'; });
+  h+='<label for="nm">Your name, or your business\'s</label><input type="text" id="nm" maxlength="120" autocomplete="name">';
+  if(n>1) h+='<label>Is this company part of a group?</label><label class="opt" style="font-weight:400"><input type="radio" name="g" value="no"'+(grp?'':' checked')+'><span>No</span></label><label class="opt" style="font-weight:400"><input type="radio" name="g" value="yes"'+(grp?' checked':'')+'><span>Yes. The group accounts switch on, so the companies in the group can be consolidated.</span></label><div id="gbox" '+(grp?'':'hidden')+'><label for="gn">Name of the group</label><input type="text" id="gn" maxlength="80" value="'+esc(grp)+'"></div>';
+  h+='<label class="opt" style="font-weight:400;margin-top:16px"><input type="checkbox" id="ag"><span>I agree to the <a href="'+STORE+'/terms" target="_blank" rel="noopener">Terms of use</a> and the <a href="'+STORE+'/refunds" target="_blank" rel="noopener">Refund policy</a>.</span></label>'
+    +'<p class="small">You pay with Paystack. The rental is charged every month until you cancel it. Signed in as '+esc(ME.email)+'.</p><div id="m"></div><button class="btn" type="submit" id="b-pay">Pay and add the company</button><button class="btn ghost" type="button" id="b-b">Back</button></form>';
+  shell(h,true); var f=document.getElementById('f-a'), m=document.getElementById('m'); document.getElementById('b-b').onclick=function(){ PENDING=''; try{ sessionStorage.removeItem('as_rent'); }catch(e){} viewHome(); };
+  [].forEach.call(f.querySelectorAll('input[name=g]'),function(r){ r.onchange=function(){ document.getElementById('gbox').hidden=f.querySelector('input[name=g]:checked').value!=='yes'; }; });
+  f.onsubmit=function(ev){ ev.preventDefault(); var sid=(f.querySelector('input[name=s]:checked')||{}).value, nm=f.nm.value.trim(), C=window.STORE_CONFIG||{};
+    var gy=n>1&&(f.querySelector('input[name=g]:checked')||{}).value==='yes', gn=gy?(f.gn.value||'').trim():'';
+    if(!sid) return msg(m,'Choose a system.',true); if(nm.length<2) return msg(m,'Type your name, or your business\'s.',true); if(gy&&!gn) return msg(m,'Type the name of the group, or choose No.',true); if(!f.ag.checked) return msg(m,'Tick the box to agree to the terms.',true);
+    if(!C.paystackKey) return msg(m,'Payments are not switched on yet. Nothing was charged.',true);
+    var b=document.getElementById('b-pay'); busy(b,true,'Opening Paystack…'); var sysName=(SYS.filter(function(x){ return x.id===sid; })[0]||{}).name||sid;
+    var s2=document.createElement('script'); s2.src='https://js.paystack.co/v2/inline.js'; s2.onerror=function(){ busy(b,false,'Pay and add the company'); msg(m,'Paystack could not be loaded. Check your connection and try again.',true); };
+    s2.onload=function(){ var api0=(C.api||STORE+'/api/'); var fail=function(t){ busy(b,false,'Pay and add the company'); msg(m,t,true); };
+      fetch(api0+'plan.php?product='+encodeURIComponent(sid)+'&email='+encodeURIComponent(ME.email)).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.plan) throw 0;
+        var meta={product:sid,licensee:nm,basis:'ifrs',agreed:window.STORE_TERMS||'yes',plan:'rent',grp:gn||undefined,custom_fields:[{display_name:'Tool',variable_name:'tool',value:sysName},{display_name:'Licensed to',variable_name:'licensee',value:nm}]};
+        new PaystackPop().newTransaction({key:C.paystackKey,email:ME.email,metadata:meta,plan:j.plan,currency:j.currency,
+          onSuccess:function(t){ msg(m,'Payment received. Setting up your company…'); var before=SLOTS.length;
+            fetch(api0+'order.php?reference='+encodeURIComponent(t.reference),{credentials:'omit'}).catch(function(){}).then(function(){ PENDING=''; try{ sessionStorage.removeItem('as_rent'); }catch(e){}
+              var tries=0; (function poll(){ api('me').then(function(r){ if(r.user){ SLOTS=r.slots||[]; SYS=r.systems||SYS; NEXT=r.next||NEXT; }
+                var fresh=SLOTS.filter(function(x){ return !x.company&&x.live; })[0]; if(fresh) return viewCreate(fresh); if(++tries<10) return setTimeout(poll,1500); viewHome('Your payment went through. If the new company is not listed yet, reload this page in a minute.'); }); })(); }); },
+          onCancel:function(){ busy(b,false,'Pay and add the company'); msg(m,'Payment cancelled. Nothing was charged.'); },
+          onError:function(e){ fail('The payment did not go through: '+((e&&e.message)||'please try again')+'.'); }}); }).catch(function(){ fail('The monthly rental could not be set up just now. Please try again in a moment.'); }); };
+    document.head.appendChild(s2); };
 }
 function viewReset(token){
   shell('<h1>Choose your password</h1><p class="lead">At least 10 characters. You will use it with your email address each time you sign in.</p>'
@@ -84,20 +132,21 @@ function signOut(){ api('logout',{}).then(function(){ CSRF=''; ME=null; viewSign
 function load(){
   api('me').then(function(j){
     if(!j.user){ var m=/^#reset=([a-f0-9]{64})$/.exec(location.hash||''); return m?viewReset(m[1]):viewSignIn(); }
-    ME=j.user; CSRF=j.csrf; SLOTS=j.slots||[]; viewHome();
+    ME=j.user; CSRF=j.csrf; SLOTS=j.slots||[]; SYS=j.systems||[]; NEXT=j.next||{n:1,pct:100}; SYM=j.symbol||'$'; if(PENDING&&SYS.some(function(x){ return x.id===PENDING; })) return viewAdd(PENDING); viewHome();
   });
 }
 function viewHome(note){
   var h='<h1>Your companies</h1><p class="lead">Each monthly rental is one company. The kind of business, and IFRS or US GAAP, are chosen when the company is created and stay as they are.</p>';
   if(typeof note==='string'&&note) h+='<div class="msg" role="status" style="margin:0 0 16px">'+esc(note)+'</div>';
-  if(!SLOTS.length) h+='<div class="card"><h2>No rentals found for this email address</h2><p>The web version comes with a monthly rental of any system, and a rental you take out on the store can be opened here. If you have rented with a different email address, sign out and sign in with that one.</p><a class="btn" href="'+STORE+'/shop">See the systems and rent one</a></div>';
+  if(!SLOTS.length) h+='<div class="card"><h2>Add your first company</h2><p>Choose a system, pay for the first month, and your company is ready to set up in a few minutes. Each company is a monthly rental that you can cancel any time.</p><button class="btn" id="b-add">Choose a system and add a company</button></div>';
+  else h+='<p style="margin:0 0 18px"><button class="btn ghost" id="b-add" style="margin:0">Add another company</button></p>';
   SLOTS.forEach(function(s,i){
     var c=s.company; h+='<div class="card"><div class="row"><div class="grow"><h2>'+esc(c?c.name:s.productName)+'</h2><p class="small" style="margin:6px 0 0">'+esc(s.productName)+' · '+(s.live?'<span class="pill">Rental active</span>':'<span class="pill off">Rental ended: view only</span>')+(s.group?' · <span class="pill">Group: '+esc(s.group)+'</span>':'')+'</p>'
       +'<p class="small" style="margin:8px 0 0">'+(c?esc(typeName(c.type,s))+' · '+(c.basis==='usgaap'?'US GAAP':'IFRS')+' · last saved '+dt(c.updated):'No company yet. Create it now: you choose the kind of business, then the basis of the books while you set it up.')+'</p>'
       +(s.live?'':'<p class="small" style="margin:6px 0 0">The rental ran out on '+dt(s.until)+'. Your records are all kept. Rent the system again to carry on.</p>')+'</div><div>'
       +(c?'<button class="btn" data-open="'+i+'">Open</button><a class="btn ghost" href="'+API+'?a=export&amp;id='+encodeURIComponent(c.id)+'">Download a copy</a>':(s.live?'<button class="btn" data-new="'+i+'">Create company</button>':''))+'</div></div></div>';
   });
-  shell(h,true);
+  shell(h,true); var ba=document.getElementById('b-add'); if(ba) ba.onclick=function(){ viewAdd(); };
   [].forEach.call($app.querySelectorAll('[data-open]'),function(b){ b.onclick=function(){ openCompany(SLOTS[+b.dataset.open],b); }; });
   [].forEach.call($app.querySelectorAll('[data-new]'),function(b){ b.onclick=function(){ viewCreate(SLOTS[+b.dataset.new]); }; });
 }
