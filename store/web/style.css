@@ -732,3 +732,23 @@ section.blk.dark .btn.ghost{background:transparent;color:#F2F7F3;border-color:rg
  .h2s .stickybuy{background:var(--ink)}.h2s .stickybuy .btn{border-radius:3px}
  .h2s .top nav a:not(.btn):not([href$="shop"]){display:none}
 }
+
+/* ===== Shop page, same design as the home page ===== */
+.bx-t small{font:500 .68rem/1.25 var(--mono);color:#4A5A52;margin-top:3px}
+.sh-top{padding:34px 0 40px}.sh-top .h2-t h1{max-width:none}
+.sh-top .crumb{margin:0 0 10px;font:500 .8rem var(--mono);color:#3A4A41}.sh-top .crumb a{color:inherit}
+.sh-perks{list-style:none;margin:22px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 10px}
+.sh-perks li{font:500 .78rem var(--mono);background:#fff;border:2px solid var(--ink);border-radius:3px;padding:4px 10px}
+.sh-main{padding:30px 0 20px}
+.sh-bar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px 18px;align-items:end;margin:0 0 22px;padding:14px 16px;background:#fff;border:2px solid var(--ink);border-radius:3px;box-shadow:4px 4px 0 var(--ink)}
+.sh-bar label{display:flex;flex-direction:column;gap:5px}.sh-bar label span{font:600 .72rem var(--mono)}
+.sh-bar input,.sh-bar select{font:500 1rem "Instrument Sans",sans-serif;color:var(--ink);background:#FAFAF6;border:2px solid var(--ink);border-radius:3px;padding:9px 11px;min-height:44px;width:100%}
+.sh-bar input:focus-visible,.sh-bar select:focus-visible{outline:3px solid var(--tag);outline-offset:1px}
+.sh-c{margin:0;font:600 .9rem var(--mono);padding-bottom:11px;white-space:nowrap}
+.sh-i{display:flex}.sh-i[hidden]{display:none}.sh-i>.bx{flex:1;min-width:0}
+.sh-none{margin:20px 0 0;padding:16px;border:2px dashed var(--ink);border-radius:3px;background:#fff}.sh-none a,.sh-help a{color:var(--ink);font-weight:700}
+.sh-help{margin:26px 0 0;font-size:1rem}
+@media(max-width:700px){
+ .sh-top{padding:24px 0 28px}.sh-top .h2-t h1{font-size:2.7rem}
+ .sh-bar{grid-template-columns:1fr 1fr;padding:12px}.sh-q,.sh-o{grid-column:1/-1}.sh-c{grid-column:1/-1;padding:0}
+}

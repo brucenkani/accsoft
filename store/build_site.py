@@ -67,7 +67,7 @@ def page(title, desc, body, root='', script='', here='', lean=False):
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 {THEME_INIT}{FONTS}<link rel="stylesheet" href="{root}style.css"></head>
-<body><div class="sheet{" h2s" if here == "home2" else ""}">
+<body><div class="sheet{" h2s" if here in ("home2", "shop") else ""}">
 {PBAR}<header class="top"><div class="wrap"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a>
 <nav aria-label="Main">{LEANNAV(root) if lean else ''}{'' if lean else nav('shop', 'shop.html', 'Shop')}{'' if lean else '<a class="fm-nav" href="' + root + 'find.html"' + (' aria-current="page"' if here == 'find' else '') + '>Which system?</a>' + nav('features', 'features.html', 'Features') + nav('learn', 'learn.html', 'Learn') + nav('applied', 'applied.html', 'IFRS &amp; US GAAP')}<a class="btn sm" href="{root}portal.html"{' aria-current="page"' if here == 'portal' else ''}>Portal</a>{THEME_BTN}</nav></div></header>
 {body}
@@ -204,6 +204,17 @@ def sample_reports():
 <p class="acts"><a class="btn" href="sample-reports.pdf" download>Download the PDF pack</a><a class="btn ghost" href="shop.html">See all {len(PR)} systems</a></p></div></section>{sec}"""
     return page('Real reports | ' + ST['name'], 'Real IFRS and US GAAP financial statements and a management accounts pack, produced by the Accounting Software program from a sample company.', body)
 
+SENDLINK_JS = """<script>(function(){var f=document.getElementById('qs-m');if(!f||!window.fetch)return;var C=window.STORE_CONFIG||{},s=document.getElementById('qs-s');f.addEventListener('submit',function(ev){ev.preventDefault();var d=new FormData(f);if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(String(d.get('email')||''))){s.textContent='Enter a valid email address.';return;}s.textContent='Sending...';fetch((C.api||'/api/')+'sendlink.php',{method:'POST',body:d}).then(function(r){return r.json().catch(function(){return {};});}).then(function(j){if(j&&j.ok){s.textContent='Sent. Check your email and open the link on your PC.';f.reset();if(window.track)track('click','emailme');}else s.textContent=(j&&j.error)||'It could not be sent. Please try again.';}).catch(function(){s.textContent='It could not be sent. Please try again.';});});})();</script>"""
+
+def bx_card(p, big=False, rent=False):
+    aud = p['audience'][0].lower() + p['audience'][1:] if p['audience'] else ''
+    w = was(p); c = '#17202A' if big else (p.get('accent') or ACC.get(p['id'], '#1B4DB1'))
+    fn = re.sub(r'[^a-z0-9]+', '-', p['name'].lower()).strip('-') + '-setup.exe'
+    return (f'<a class="bx{" bx-e" if big else ""}" href="product/{p["id"]}.html" style="--c:{c}"><span class="bx-bar"><i></i><i></i><i></i><span>{e(fn)}</span></span>'
+            f'<span class="bx-art"><span class="bx-ic">{icon(p["icon"])}</span>' + ('<span class="bx-stamp">Best value</span>' if big else '') + '</span>'
+            f'<span class="bx-f"><b>{e(p["name"])}</b><span class="bx-a">{("Offline accounting system with every system and tool on one ledger." if big else "Offline accounting system for " + e(aud))}</span>'
+            f'<span class="bx-b"><span class="bx-t">{("<s>" + w + "</s>") if w else ""}<em>{pnow(p)}</em>{("<small>or rent " + rent_now(p) + " a month</small>") if rent else ""}</span><span class="bx-go">Get it</span></span></span></a>')
+
 def quick_shelf():
     """Phone-first storefront: the systems as tiles with prices straight under the headline, so a visitor from an advert sees what is for sale without scrolling."""
     items = [p for p in PR if p['status'] == 'available' and not p.get('addonOf') and p['id'] != 'erp']
@@ -225,14 +236,7 @@ def index2():
     """Home page, second design: a shelf of boxed software and an order slip. Fewer parts, prices in sight, Windows said plainly."""
     items = [p for p in PR if p['status'] == 'available' and not p.get('addonOf') and p['id'] != 'erp']
     erp = next(p for p in PR if p['id'] == 'erp'); first = items[0]; n = len(items) + 1
-    def box(p, big=False):
-        aud = p['audience'][0].lower() + p['audience'][1:] if p['audience'] else ''
-        w = was(p); c = '#17202A' if big else (p.get('accent') or ACC.get(p['id'], '#1B4DB1'))
-        fn = re.sub(r'[^a-z0-9]+', '-', p['name'].lower()).strip('-') + '-setup.exe'
-        return (f'<a class="bx{" bx-e" if big else ""}" href="product/{p["id"]}.html" style="--c:{c}"><span class="bx-bar"><i></i><i></i><i></i><span>{e(fn)}</span></span>'
-                f'<span class="bx-art"><span class="bx-ic">{icon(p["icon"])}</span>' + ('<span class="bx-stamp">Best value</span>' if big else '') + '</span>'
-                f'<span class="bx-f"><b>{e(p["name"])}</b><span class="bx-a">{("Offline accounting system with every system and tool on one ledger." if big else "Offline accounting system for " + e(aud))}</span>'
-                f'<span class="bx-b"><span class="bx-t">{("<s>" + w + "</s>") if w else ""}<em>{pnow(p)}</em></span><span class="bx-go">Get it</span></span></span></a>')
+    box = lambda p, big=False: bx_card(p, big)
     ebox = box(erp, True)
     slip = (f'<div class="slip" aria-label="What a purchase includes"><div class="slip-h"><b>Order slip</b><span>Example</span></div>'
             f'<dl><div><dt>{e(first["name"])}</dt><dd>{pnow(first)}</dd></div><div><dt>Windows installer</dt><dd>included</dd></div><div><dt>Licence key</dt><dd>included</dd></div><div><dt>Updates</dt><dd>included</dd></div><div><dt>Works offline</dt><dd>always</dd></div></dl>'
@@ -275,16 +279,37 @@ def index():
     script = '<script src="reports.js"></script>' + """<script>(function(){var f=document.getElementById('qs-m');if(!f||!window.fetch)return;var C=window.STORE_CONFIG||{},s=document.getElementById('qs-s');f.addEventListener('submit',function(ev){ev.preventDefault();var d=new FormData(f);if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(String(d.get('email')||''))){s.textContent='Enter a valid email address.';return;}s.textContent='Sending...';fetch((C.api||'/api/')+'sendlink.php',{method:'POST',body:d}).then(function(r){return r.json().catch(function(){return {};});}).then(function(j){if(j&&j.ok){s.textContent='Sent. Check your email and open the link on your PC.';f.reset();if(window.track)track('click','emailme');}else s.textContent=(j&&j.error)||'It could not be sent. Please try again.';}).catch(function(){s.textContent='It could not be sent. Please try again.';});});})();</script>""" + """<script>(function(){var C=window.STORE_CONFIG||{};if(!C.paystackKey||!window.fetch)return;fetch((C.api||'/api/')+'featured.php').then(function(r){return r.ok?r.json():null;}).then(function(j){if(!j||!j.featured||j.featured.length!==3)return;var g=document.getElementById('feat'),m={};g.querySelectorAll('.pc').forEach(function(c){m[c.dataset.id]=c;});if(!j.featured.every(function(id){return m[id];}))return;Object.keys(m).forEach(function(id){m[id].hidden=true;});j.featured.forEach(function(id){m[id].hidden=false;g.appendChild(m[id]);});}).catch(function(){});})();</script>"""
     return page(ST['name'] + ': offline accounting software to own or rent', 'Accounting Software is an online store for complete offline accounting systems, one for each kind of business, to own with a single payment or rent by the month. The home page has a dark green hero with sample reports (dashboard, profit and loss, balance sheet, payslip) as fanned pages you can switch between, and three featured product cards with covers, prices and buy buttons.', body, script=script)
 
+SHOP_JS = """<script>(function(){var g=document.getElementById('sh-grid');if(!g)return;var q=document.getElementById('sh-q'),o=document.getElementById('sh-o'),c=document.getElementById('sh-c'),n=document.getElementById('sh-none'),it=[].slice.call(g.children);
+function run(){var t=q.value.trim().toLowerCase(),v=0,k=o.value;it.forEach(function(x){var ok=!t||x.dataset.s.indexOf(t)>-1;x.hidden=!ok;if(ok)v++;});
+it.slice().sort(function(x,y){if(k==='lo')return x.dataset.p-y.dataset.p;if(k==='hi')return y.dataset.p-x.dataset.p;if(k==='az')return x.dataset.n.localeCompare(y.dataset.n);return x.dataset.o-y.dataset.o;}).forEach(function(x){g.appendChild(x);});
+c.textContent=v+(v===1?' system':' systems');n.hidden=v>0;}
+q.addEventListener('input',run);o.addEventListener('change',run);q.form.addEventListener('submit',function(ev){ev.preventDefault();});run();})();</script>"""
+
 def shop():
-    erp = next(p for p in PR if p['id'] == 'erp'); sysl = [p for p in PR if p['id'] != 'erp']
-    save = CAT['toolsList'] - erp['price']
+    """Shop page, same design as the home page: a ruled-paper header, a search and sort bar, every system as a boxed software card with its own and rent price."""
+    import finder
+    erp = next(p for p in PR if p['id'] == 'erp'); sysl = [p for p in PR if p['id'] != 'erp']; allp = [erp] + sysl
+    def item(p, i):
+        kw = ' '.join(t['name'] for t in finder.TYPES if t['system'] == p['id']) + ' ' + ' '.join(tg for t in finder.TYPES if t['system'] == p['id'] for tg in t['tags'])
+        s = (p['name'] + ' ' + (p['audience'] or '') + ' ' + kw).lower()
+        return f'<div class="sh-i" data-o="{i}" data-p="{p["price"]}" data-n="{e(p["name"])}" data-s="{e(s)}">{bx_card(p, p["id"] == "erp", rent=True)}</div>'
+    n = len(allp); low = min(p['price'] for p in allp)
     body = f"""
-<section class="phead slim"><div class="wrap one"><div><h1>Shop</h1><p class="lead">Pick the system that does what your business does. Each is a complete accounting system with its own menus and screens. Own it with one payment, or rent it for {rent_now()} a month. Either way you get a Windows installer, a licence key in your name and a live demo to try first.</p><p class="notsure">Not sure which one fits? <a href="find.html">Find my system</a> by typing what your business does.</p></div></div></section>
-<section class="blk shelf"><div class="wrap">
-<div class="grp-h"><h2>Systems by kind of business</h2><p>Each one is a complete accounting system: sales, purchases, cash, payroll, tax and financial statements, set up for how that business works.</p></div>
-<div class="grid4 sys">{''.join(card(p) for p in sysl + [erp])}</div>
-</div></section>"""
-    return page('Shop | ' + ST['name'], 'The shop page of Accounting Software: a complete accounting system for each kind of business (trading and retail, manufacturing, contractors, services, healthcare and clinics, trust accounting and law firms, hotels and guest houses, schools and nurseries, accounting practices) and the All-in-One ERP, each to own with one payment or rent by the month.', body)
+<section class="h2-top sh-top"><div class="wrap"><div class="h2-t"><p class="crumb"><a href="index.html">Home</a> / Shop</p><h1>The shop</h1>
+<p class="h2-l">{n} complete accounting systems for Windows, one for each kind of business. Own one with a single payment, or rent it for {rent_now()} a month. You get the installer and a licence key by email, and every system has a live demo to try first.</p>
+<ul class="sh-perks"><li>Windows 10 and 11</li><li>Works with no internet</li><li>Link and key by email</li><li>Pay by card on Paystack</li></ul></div></div></section>
+<section class="sh-main"><div class="wrap">
+<form class="sh-bar" role="search" aria-label="Find a system"><label class="sh-q"><span>Search</span><input id="sh-q" type="search" autocomplete="off" placeholder="Try bakery, clinic or builder" maxlength="60"></label>
+<label class="sh-o"><span>Sort by</span><select id="sh-o"><option value="feat">Best value first</option><option value="lo">Price, low to high</option><option value="hi">Price, high to low</option><option value="az">Name, A to Z</option></select></label>
+<p class="sh-c" id="sh-c" role="status" aria-live="polite">{n} systems</p></form>
+<div class="h2-grid sh-grid" id="sh-grid">{''.join(item(p, i) for i, p in enumerate(allp))}</div>
+<p class="sh-none" id="sh-none" hidden>No system matches that. Try another word, or <a href="find.html">let us help you choose</a>.</p>
+<p class="sh-help">Not sure which one fits? <a href="find.html">Help me choose</a> by typing what your business does. Prices start at {money(low)}.</p>
+</div></section>
+<section class="h2-how"><div class="wrap"><h2>Included with every system</h2>
+<ol class="lines"><li><span>Windows installer</span><i></i><span>Windows 10 and 11</span></li><li><span>Licence key in your name</span><i></i><span>one organisation, up to 3 computers</span></li><li><span>Works with no internet</span><i></i><span>after you activate it once</span></li><li><span>Payroll, financial statements and management accounts</span><i></i><span>IFRS or US GAAP</span></li><li><span>Live demo before you buy</span><i></i><span>runs in your browser</span></li><li><span>Own it, or rent it</span><i></i><span>pay once, or {rent_now()} a month</span></li></ol>
+<form class="h2-m" id="qs-m" novalidate><label for="qs-e"><b>Buying from a phone?</b> We will email you the link, so you can open it on your computer.</label><div class="qs-r"><input id="qs-e" name="email" type="email" inputmode="email" autocomplete="email" placeholder="your@email.com" required><input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="qs-hp"><button class="h2-b1" type="submit">Email me the link</button></div><p class="qs-s" id="qs-s" role="status"></p></form></div></section>"""
+    return page('Shop | ' + ST['name'], 'The shop page of Accounting Software: a complete accounting system for each kind of business (trading and retail, manufacturing, contractors, services, healthcare and clinics, trust accounting and law firms, hotels and guest houses, schools and nurseries, accounting practices) and the All-in-One ERP, each to own with one payment or rent by the month.', body, script=SHOP_JS + SENDLINK_JS, here='shop', lean=True)
 
 def find():
     """Find my system: a search over business-type tags, two questions, and the whole list of kinds of business written out (so it can be read without the script)."""
