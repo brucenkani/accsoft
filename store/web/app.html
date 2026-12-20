@@ -198,6 +198,8 @@ function start(W){
   if(W.name&&!W.data){ var nt=0, ni=setInterval(function(){ try{ if(typeof WZ!=='undefined'&&WZ){ clearInterval(ni); if(!WZ.name){ WZ.name=W.name; if(typeof rerender==='function') rerender(); } } }catch(e){} if(++nt>200) clearInterval(ni); },100); }
   document.title=(W.name||'Company')+' · Accounting Software';
   document.body.innerHTML='<div id="root"></div>'; document.body.style.background='';
+  [].forEach.call(document.head.querySelectorAll('style'),function(x){ x.remove(); });   /* this page's own styles (white .btn text) must not leak into the program's buttons */
+  var fx=document.createElement('style'); fx.id='web-fix'; fx.textContent='#wz-kind{display:none!important}'; document.head.appendChild(fx);   /* the Windows program offers extra licences for other kinds of business; on the web the kind was chosen when the company was added */
   fetch('engine.css',{cache:'no-cache'}).then(function(r){ return r.text(); }).then(function(css){
     var st=document.createElement('style'); st.id='app-css'; st.textContent=css; document.head.appendChild(st);
     return ['_lib/xlsx.full.min.js','_lib/chart.umd.js','e/'+W.engine+'.js'].reduce(function(p,src){ return p.then(function(){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src=src+(/^e\//.test(src)?'?v=__V__':''); s.onload=res; s.onerror=function(){ rej(new Error(src)); }; document.body.appendChild(s); }); }); },Promise.resolve());
