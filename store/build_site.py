@@ -410,6 +410,7 @@ def find():
 def web_online():
     """The way in: a split screen. Left: what it is in three ticks. Right: sign in, or (New here?) the systems and monthly prices."""
     items = [next(x for x in PR if x['id'] == 'erp')] + [x for x in PR if x['status'] == 'available' and not x.get('addonOf') and x['id'] != 'erp']
+    erp = next(x for x in PR if x['id'] == 'erp'); base = _rk(None)[1]['price']; sym = ST['symbol']
     rows = ''.join(f'<a class="sg-p" href="web/#rent={x["id"]}"><span><b>{e(x["name"])}</b><small>{e(x["tagline"])}</small></span><span class="sg-pr"><s>{rent_was(x)}</s> {rent_now(x)}<small> a month</small></span></a>' for x in items)
     APK = ST['url'] + '/downloads/Accounting-Software.apk'
     body = f"""<main class="sg"><aside class="sg-l"><a class="sg-logo" href="index.html">{LOGO}<b>{e(ST['name'])}</b></a>
@@ -420,8 +421,11 @@ def web_online():
 <form id="f-in" novalidate><label for="e">Email</label><input type="email" id="e" autocomplete="username" required><label for="p">Password</label><input type="password" id="p" autocomplete="current-password" required>
 <button class="sg-fp" type="button" id="b-f">Forgot your password?</button><div id="m" aria-live="polite"></div><button class="btn sg-go" type="submit">Sign in</button></form>
 <p class="sg-n"><b>New here?</b> <a href="#plans" id="go-pr">See the systems and prices</a> and rent one from {rent_now()} a month.</p></div>
-<div class="sg-box" id="sg-pr" hidden><h2>Choose your system</h2><p class="sg-sub">Rent by the month. Cancel any time. You create your account in the next step.</p><div class="sg-ps">{rows}</div>
-<p class="sg-note">Each extra company costs less: the second is 80% of the price, and it comes down to half.</p><p class="sg-n">Have an account already? <a href="#" id="go-in">Sign in</a></p></div></section></main>
+<div class="sg-box" id="sg-pr" hidden><h2>Rent by the month</h2><p class="sg-sub">One simple price for each company. Cancel any time.</p>
+<div class="sg-price"><s>{rent_was()}</s><b>{rent_now()}</b><span>a month for each company</span></div>
+<ul class="sg-t2 ici"><li>{ic("check")}<span>You choose the kind of business when you add the company, and the right system opens for it</span></li><li>{ic("check")}<span>IFRS or US GAAP, daily backups, nothing to install</span></li><li>{ic("check")}<span>The All-in-One ERP, with every part in one ledger, is {rent_now(erp)} a month</span></li></ul>
+<p class="sg-lad"><b>More than one company?</b> The second is {sym}{base * .8:.2f}, the third {sym}{base * .75:.2f}, and it comes down to {sym}{base * .5:.2f} for each.</p>
+<a class="btn sg-go" href="web/#rent">Create my account</a><p class="sg-n">Have an account already? <a href="#" id="go-in">Sign in</a></p></div></section></main>
 <script>(function(){{var $=function(i){{return document.getElementById(i)}},A='/web/api/web.php';
 function show(w){{$('sg-in').hidden=w==='pr';$('sg-pr').hidden=w!=='pr';try{{history.replaceState(null,'',w==='pr'?'#plans':location.pathname)}}catch(e){{}}}}
 if(location.hash==='#plans')show('pr');$('go-pr').onclick=function(ev){{ev.preventDefault();show('pr')}};$('go-in').onclick=function(ev){{ev.preventDefault();show('in')}};

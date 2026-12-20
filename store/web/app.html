@@ -36,7 +36,7 @@ input[type=text],input[type=email],input[type=password],select{width:100%;paddin
 'use strict';
 var STORE='__STORE__', TYPES=/*TYPES*/{}, API='api/web.php';
 var $app=document.getElementById('app'), CSRF='', ME=null, SLOTS=[], SYS=[], NEXT={n:1,pct:100}, SYM='$', PENDING='';
-try{ var rm=/^#rent=([a-z0-9-]+)$/.exec(location.hash||''); if(rm){ PENDING=rm[1]; sessionStorage.setItem('as_rent',PENDING); } else PENDING=sessionStorage.getItem('as_rent')||''; }catch(e){}
+try{ var rm=/^#rent(?:=([a-z0-9-]*))?$/.exec(location.hash||''); if(rm){ PENDING=rm[1]||'any'; sessionStorage.setItem('as_rent',PENDING); } else PENDING=sessionStorage.getItem('as_rent')||''; }catch(e){}
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
 function dt(ts){ return new Date(ts*1000).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}); }
@@ -86,10 +86,10 @@ function viewSignup(){
 }
 function sysPrice(x){ return SYM+(+x.price).toFixed(2); }
 function viewAdd(pre){
-  pre=pre||PENDING||''; T('w_add',pre); var n=NEXT.n, pct=NEXT.pct, grp=''; SLOTS.forEach(function(s){ if(s.group) grp=s.group; });
-  var h='<h1>Add a company</h1><p class="lead">Each company is its own monthly rental, with its own books. Choose the system that suits it. Cancel any time in the portal.</p><form class="card" id="f-a" novalidate>';
+  pre=pre||(PENDING==='any'?'':PENDING)||''; T('w_add',pre); var n=NEXT.n, pct=NEXT.pct, grp=''; SLOTS.forEach(function(s){ if(s.group) grp=s.group; });
+  var h='<h1>Add a company</h1><p class="lead">Each company is its own monthly rental, with its own books. Tell us what kind of business it is and the right system opens for it. Cancel any time in the portal.</p><form class="card" id="f-a" novalidate>';
   if(n>1) h+='<div class="msg" style="margin:0 0 6px">This is company number <b>'+n+'</b> for you, so it costs <b>'+pct+'%</b> of the normal price.</div>';
-  h+='<label>System</label>';
+  h+='<label>What kind of business is this?</label>';
   SYS.forEach(function(x,i){ h+='<label class="opt" style="font-weight:400"><input type="radio" name="s" value="'+esc(x.id)+'"'+((pre?x.id===pre:i===0)?' checked':'')+'><span><b>'+esc(x.name)+' &middot; '+esc(sysPrice(x))+' a month'+(pct<100?' <span class="small">(normally '+esc(SYM+(+x.list).toFixed(2))+')</span>':'')+'</b><span class="small">'+esc(x.tagline)+'</span></span></label>'; });
   h+='<label for="nm">Your name, or your business\'s</label><input type="text" id="nm" maxlength="120" autocomplete="name">';
   if(n>1) h+='<label>Is this company part of a group?</label><label class="opt" style="font-weight:400"><input type="radio" name="g" value="no"'+(grp?'':' checked')+'><span>No</span></label><label class="opt" style="font-weight:400"><input type="radio" name="g" value="yes"'+(grp?' checked':'')+'><span>Yes. The group accounts switch on, so the companies in the group can be consolidated.</span></label><div id="gbox" '+(grp?'':'hidden')+'><label for="gn">Name of the group</label><input type="text" id="gn" maxlength="80" value="'+esc(grp)+'"></div>';
@@ -133,7 +133,7 @@ function signOut(){ api('logout',{}).then(function(){ CSRF=''; ME=null; viewSign
 function load(){
   api('me').then(function(j){
     if(!j.user){ var m=/^#reset=([a-f0-9]{64})$/.exec(location.hash||''); return m?viewReset(m[1]):viewSignIn(); }
-    ME=j.user; CSRF=j.csrf; SLOTS=j.slots||[]; SYS=j.systems||[]; NEXT=j.next||{n:1,pct:100}; SYM=j.symbol||'$'; if(PENDING&&SYS.some(function(x){ return x.id===PENDING; })) return viewAdd(PENDING); viewHome();
+    ME=j.user; CSRF=j.csrf; SLOTS=j.slots||[]; SYS=j.systems||[]; NEXT=j.next||{n:1,pct:100}; SYM=j.symbol||'$'; if(PENDING==='any'||(PENDING&&SYS.some(function(x){ return x.id===PENDING; }))) return viewAdd(PENDING==='any'?'':PENDING); viewHome();
   });
 }
 function viewHome(note){
