@@ -207,10 +207,13 @@ def quick_shelf():
     items = [p for p in PR if p['status'] == 'available' and not p.get('addonOf') and p['id'] != 'erp']
     erp = next((p for p in PR if p['id'] == 'erp'), None)
     def tile(p, wide=False):
-        acc = p.get('accent') or ACC.get(p['id'], '#1F7A5E')
-        return (f'<a class="qs-t{" qs-w" if wide else ""}" href="product/{p["id"]}.html" style="--acc:{acc}"><span class="qs-i">{icon(p["icon"])}</span>'
-                f'<b>{e(p["name"])}</b><span class="qs-p">{"All systems, one ledger" if wide else "Own it"} <em>{pnow(p)}</em></span></a>')
-    return ('<div class="qs" aria-label="Systems for sale"><p class="qs-h">Choose your system. Download it the moment you pay.</p><div class="qs-g">'
+        acc = p.get('accent') or ACC.get(p['id'], '#1F7A5E'); w = was(p)
+        return (f'<a class="qs-t{" qs-w" if wide else ""}" href="product/{p["id"]}.html" style="--acc:{acc}">'
+                + ('<span class="qs-rb">Best value</span>' if wide else '')
+                + f'<span class="qs-i">{icon(p["icon"])}</span><span class="qs-n"><b>{e(p["name"])}</b>'
+                + (f'<small>Every system on one ledger</small>' if wide else '<small>Instant download</small>') + '</span>'
+                + f'<span class="qs-p">{("<s>" + w + "</s>") if w else ""}<em>{pnow(p)}</em></span></a>')
+    return ('<div class="qs" aria-label="Systems for sale"><p class="qs-lp"><i></i>Launch price: up to 89% off today</p><p class="qs-h">Pick your business. Download in minutes.</p><div class="qs-g">'
             + (tile(erp, True) if erp else '') + ''.join(tile(p) for p in items) + '</div>'
             '<ul class="qs-b"><li>Instant download</li><li>Pay by card on Paystack</li><li>Pay once, own it</li><li>No account needed</li></ul></div>')
 
