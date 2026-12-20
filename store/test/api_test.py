@@ -295,6 +295,15 @@ try:
     st, pg = adm('admin.php?p=settings', {'csrf': cs0, 'do': 'erasetest'}); st, pg = adm('admin.php?p=orders'); ok('Sandbox Buyer' not in pg and 'Test Buyer Ltd' in pg, 'erasing test orders removes only the test ones')
     st, pg = adm('admin.php?p=settings'); cs0 = re.search(r'name="csrf" value="([a-f0-9]+)"', pg).group(1); adm('admin.php?p=settings', {'csrf': cs0, 'do': 'paymode', 'mode': 'live'}); st, b = call('mode.php'); ok(json.loads(b) == {'mode': 'live'}, 'switching back to live works')
     st, pg = browser()('offline.php'); ok('terms.html' in pg and 'privacy.html' in pg, 'order service pages link to the terms and the privacy policy')
+    # ---- email me the link (phone visitors) ----
+    n0 = len(open(os.path.join(T, 'mail.txt')).read())
+    st, b = call('sendlink.php', {'email': 'not-an-email', 'id': 'invoicing'}, form=True); ok(st == 400, 'email me the link refuses a bad address')
+    st, b = call('sendlink.php', {'email': 'bot@example.com', 'website': 'x'}, form=True); ok(st == 200 and len(open(os.path.join(T, 'mail.txt')).read()) == n0, 'a robot filling the hidden field gets a quiet success and no email')
+    st, b = call('sendlink.php', {'email': 'phone@example.com', 'id': 'invoicing'}, form=True); mm = open(os.path.join(T, 'mail.txt')).read()[n0:]
+    ok(st == 200 and json.loads(b).get('ok') and 'phone@example.com' in mm and '/product/invoicing.html' in mm and 'Windows' in mm, 'email me the link sends the product page and says it is Windows software')
+    st, b = call('sendlink.php', {'email': 'phone2@example.com', 'id': 'nonsense<b>'}, form=True); ok(st == 200 and '/shop.html' in open(os.path.join(T, 'mail.txt')).read()[n0:], 'an unknown product falls back to the shop page')
+    for _ in range(3): st, b = call('sendlink.php', {'email': 'again@example.com'}, form=True)
+    ok(st == 429, 'email me the link is limited per visitor per day')
 finally:
     srv.terminate(); mock.shutdown(); shutil.rmtree(T, ignore_errors=True)
 print('FAILED %d' % fails if fails else 'ALL PASSED'); sys.exit(1 if fails else 0)

@@ -649,6 +649,13 @@ section.blk.dark .btn.ghost{background:transparent;color:#F2F7F3;border-color:rg
 .qs-b{list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px;margin:14px 0 0;padding:0;font-size:.84rem;color:#B9D2C4}
 .qs-b li{padding-left:16px;position:relative}.qs-b li::before{content:"";position:absolute;left:1px;top:.45em;width:9px;height:5px;border-left:2px solid #9AD6B5;border-bottom:2px solid #9AD6B5;transform:rotate(-45deg)}
 @media(prefers-reduced-motion:reduce){.qs-lp i{animation:none}.qs-t{transition:none}}
+.qs-m{margin:16px 0 0;padding:14px;border-radius:14px;background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.35);color:#E4F0E8;font-size:.9rem}
+.qs-m label{display:block;margin-bottom:10px;line-height:1.35}
+.qs-r{display:flex;gap:8px;flex-wrap:wrap}.qs-r input[type=email]{flex:1 1 160px;min-width:0;padding:11px 12px;border-radius:10px;border:0;font:inherit;color:#0F3D33;background:#fff}
+.qs-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.qs-s{margin:8px 0 0;min-height:1.2em;font-size:.84rem;color:#9AD6B5}
+.phonenote{display:none;margin:14px 0 6px;padding:10px 12px;border-radius:10px;background:var(--tint);border:1px solid var(--rule);font-size:.92rem}
+@media(max-width:700px){.phonenote{display:block}}
 .stickybuy{display:none}
 @media(max-width:700px){
  .hero{padding:26px 0 28px}.hero .wrap{gap:26px}
