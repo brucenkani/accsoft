@@ -274,6 +274,19 @@ def quick_shelf():
             '<form class="qs-m" id="qs-m" novalidate><label for="qs-e"><b>On your phone?</b> Email yourself the link and open it on your PC.</label><div class="qs-r"><input id="qs-e" name="email" type="email" inputmode="email" autocomplete="email" placeholder="your@email.com" required>'
             '<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="qs-hp"><button class="btn sm" type="submit">Email me the link</button></div><p class="qs-s" id="qs-s" role="status"></p></form></div>')
 
+def exe_band(p=None):
+    """What you download: a Windows .exe installer, shown as a file in the browser's downloads tray with the four steps after it."""
+    nm = (p or {}).get('setup') or 'Accounting-Software-Setup.exe'
+    svg = ('<svg viewBox="0 0 96 96" width="96" height="96" aria-hidden="true"><defs><linearGradient id="exg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2E8F63"/><stop offset="1" stop-color="#0F3D33"/></linearGradient></defs>'
+           '<rect x="4" y="4" width="88" height="88" rx="22" fill="url(#exg)"/><rect x="18" y="20" width="60" height="46" rx="7" fill="#fff"/><rect x="18" y="20" width="60" height="11" rx="7" fill="#DCEBE2"/><circle cx="26" cy="25.5" r="2.2" fill="#0F3D33"/><circle cx="33" cy="25.5" r="2.2" fill="#0F3D33" opacity=".5"/>'
+           '<path d="M48 36v17M41 47l7 7 7-7" fill="none" stroke="#0F3D33" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="52" y="62" width="38" height="22" rx="7" fill="#E8704F"/><text x="71" y="77.5" text-anchor="middle" font-family="IBM Plex Mono,Consolas,monospace" font-weight="700" font-size="14" fill="#fff">.exe</text></svg>')
+    steps = [('Download the installer', 'The link is in your email as soon as you have paid.'), ('Double-click the .exe file', 'It is in your Downloads folder.'), ('Follow the prompts', 'Choose Next, then type your licence key when it asks.'), ('Open it and start', 'From then on it works with no internet.')]
+    li = ''.join(f'<li><b>{a}</b><span>{b}</span></li>' for a, b in steps)
+    return (f'<section class="blk exe" id="install"><div class="wrap"><div class="exe-g"><div><h2>What you download: one Windows installer</h2><p class="sub">A normal program file ending in <b>.exe</b>. You run it once on your Windows 10 or 11 computer, and the system is installed there.</p>'
+            f'<div class="exe-tray" role="img" aria-label="The installer file in a browser download list"><div class="exe-ic">{svg}</div><div class="exe-nm"><b>{e(nm)}</b><span>Windows installer</span></div><span class="exe-ok">{ic("check")}Downloaded</span></div>'
+            f'<p class="small muted exe-n">The first time you open it, Windows may say <b>Unknown publisher</b>. That is normal for a small software maker. Choose <b>More info</b>, then <b>Run anyway</b>.</p></div>'
+            f'<ol class="exe-s">{li}</ol></div></div></section>\n')
+
 def index2():
     """Home page, second design: a shelf of boxed software and an order slip. Fewer parts, prices in sight, Windows said plainly."""
     items = [p for p in PR if p['status'] == 'available' and not p.get('addonOf') and p['id'] != 'erp']
@@ -292,7 +305,7 @@ def index2():
 <div class="h2-shelf" id="shelf"><h2 class="h2-h">The shelf <small>{n} systems, from {money(min(p['price'] for p in items))} each</small></h2><div class="h2-grid">{ebox}{''.join(box(p) for p in items)}</div></div>
 {slip}
 </div></section>
-<section class="h2-how"><div class="wrap"><h2>How buying works</h2>
+{exe_band(first)}<section class="h2-how"><div class="wrap"><h2>How buying works</h2>
 <ol class="lines ici"><li>{ic("pc")}<span>Pick a system and pay</span><i></i><span>1 minute, by card</span></li><li>{ic("key")}<span>The link and licence key reach your email</span><i></i><span>at once</span></li><li>{ic("offline")}<span>Open the email on your Windows PC and install</span><i></i><span>Windows 10 or 11</span></li><li>{ic("chart")}<span>Run it with no internet</span><i></i><span>for good</span></li></ol>
 <form class="h2-m" id="qs-m" novalidate><label for="qs-e"><b>Buying from a phone?</b> We will email you the link, so you can open it on your computer.</label><div class="qs-r"><input id="qs-e" name="email" type="email" inputmode="email" autocomplete="email" placeholder="your@email.com" required><input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="qs-hp"><button class="h2-b1" type="submit">Email me the link</button></div><p class="qs-s" id="qs-s" role="status"></p></form></div></section>
 <section class="h2-two"><div class="wrap"><a class="h2-card" href="applied.html"><b>Free PDF: Applied IFRS &amp; US GAAP</b><span>209 pages. One company, built entry by entry until the statements are complete. Download it free.</span></a>
@@ -515,7 +528,7 @@ def product(p):
 <div class="rent-b"><div class="price"><s>{rent_was(p)}</s> {rent_now(p)}<small> a month</small></div><div class="once">Or use it in your browser. Cancel any time.</div><a class="btn ghost" href="../web/#rent={p['id']}">Rent for {rent_now(p)} a month</a></div>{demo_btn}
 <ul class="ici"><li>{ic("check")}{first_li}</li><li>{ic("offline")}Works offline on Windows 10 and 11</li><li>{ic("server")}Share it on your own server, with the Android app</li><li>{ic("key")}Licensed to you or your organisation only</li><li>{ic("lock")}Your data stays on your computer</li></ul></div></div></section>
 {shot}
-{inside}<section class="blk"><div class="wrap"><h2>What it does</h2><ul class="feat" style="margin-top:24px">{feats}</ul></div></section>
+{exe_band(p) if not addon else ''}{inside}<section class="blk"><div class="wrap"><h2>What it does</h2><ul class="feat" style="margin-top:24px">{feats}</ul></div></section>
 <section class="blk"><div class="wrap"><h2>Made to fit where you are</h2><p class="sub">Nothing in it assumes a country.</p>
 <ul class="feat"><li>Your currency, and what your sales tax is called</li><li>As many tax rates as your country has</li><li>Drag-and-drop document designer: blocks, columns, titles, your own text</li><li>Drag-and-drop report builder with your own columns and grouping</li><li>Your own fields on records and documents</li><li>Your own numbering, logo, colour and terms</li></ul>{design}
 <p class="note" style="margin-top:28px">Opens in every other system from {e(ST['name'])}, and in the All-in-One ERP. Start here and grow without retyping.</p></div></section>'''
@@ -544,7 +557,7 @@ def product(p):
 <a class="btn" href="../checkout.html#{p['id']}">Buy {e(p['name'].split(',')[0])}</a>
 <div class="rent-b"><div class="price"><s>{rent_was(p)}</s> {rent_now(p)}<small> a month</small></div><div class="once">Or use it in your browser. Cancel any time.</div><a class="btn ghost" href="../web/#rent={p['id']}">Rent for {rent_now(p)} a month</a></div>{demo_btn}
 <ul class="ici"><li>{ic("check")}{first_li}</li><li>{ic("offline")}Works offline on Windows 10 and 11</li><li>{ic("server")}Share it on your own server, with the Android app</li><li>{ic("key")}Licensed to you or your organisation only</li><li>{ic("lock")}Your data stays on your computer</li></ul></div></div></section>
-{sales}{shot}{inside}{rep}{rentb}
+{sales}{shot}{exe_band(p) if not addon else ''}{inside}{rep}{rentb}
 <section class="blk tinted"><div class="wrap faq"><div><h2>Questions</h2><p class="sub">Not answered here? Write to {e(ST['email'])}.</p></div><div>{faq}</div></div></section>{close}'''
         return page(p['name'] + ' | ' + ST['name'], f"{p['name']} from Accounting Software: {p['tagline']} A Windows program that works offline, to own with one payment or rent by the month.", body, root='../')
     return page(p['name'] + ' | ' + ST['name'], f"{p['name']} from Accounting Software: {p['tagline']} A Windows program that works offline, to own with one payment or rent by the month. The page shows what the tool does, a screenshot, a live demo link and a buy box.", body, root='../')
