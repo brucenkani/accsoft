@@ -274,12 +274,15 @@ def quick_shelf():
             '<form class="qs-m" id="qs-m" novalidate><label for="qs-e"><b>On your phone?</b> Email yourself the link and open it on your PC.</label><div class="qs-r"><input id="qs-e" name="email" type="email" inputmode="email" autocomplete="email" placeholder="your@email.com" required>'
             '<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="qs-hp"><button class="btn sm" type="submit">Email me the link</button></div><p class="qs-s" id="qs-s" role="status"></p></form></div>')
 
+def exe_icon():
+    return ('<svg viewBox="0 0 96 96" width="96" height="96" aria-hidden="true"><defs><linearGradient id="exg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2E8F63"/><stop offset="1" stop-color="#0F3D33"/></linearGradient></defs>'
+           '<rect x="4" y="4" width="88" height="88" rx="22" fill="url(#exg)"/><rect x="18" y="20" width="60" height="46" rx="7" fill="#fff"/><rect x="18" y="20" width="60" height="11" rx="7" fill="#DCEBE2"/><circle cx="26" cy="25.5" r="2.2" fill="#0F3D33"/><circle cx="33" cy="25.5" r="2.2" fill="#0F3D33" opacity=".5"/>'
+           '<path d="M48 36v17M41 47l7 7 7-7" fill="none" stroke="#0F3D33" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="52" y="62" width="38" height="22" rx="7" fill="#E8704F"/><text x="71" y="77.5" text-anchor="middle" font-family="IBM Plex Mono,Consolas,monospace" font-weight="700" font-size="14" fill="#fff">.exe</text></svg>')
+
 def exe_band(p=None):
     """What you download: a Windows .exe installer, shown as a file in the browser's downloads tray with the four steps after it."""
     nm = (p or {}).get('setup') or 'Accounting-Software-Setup.exe'
-    svg = ('<svg viewBox="0 0 96 96" width="96" height="96" aria-hidden="true"><defs><linearGradient id="exg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2E8F63"/><stop offset="1" stop-color="#0F3D33"/></linearGradient></defs>'
-           '<rect x="4" y="4" width="88" height="88" rx="22" fill="url(#exg)"/><rect x="18" y="20" width="60" height="46" rx="7" fill="#fff"/><rect x="18" y="20" width="60" height="11" rx="7" fill="#DCEBE2"/><circle cx="26" cy="25.5" r="2.2" fill="#0F3D33"/><circle cx="33" cy="25.5" r="2.2" fill="#0F3D33" opacity=".5"/>'
-           '<path d="M48 36v17M41 47l7 7 7-7" fill="none" stroke="#0F3D33" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="52" y="62" width="38" height="22" rx="7" fill="#E8704F"/><text x="71" y="77.5" text-anchor="middle" font-family="IBM Plex Mono,Consolas,monospace" font-weight="700" font-size="14" fill="#fff">.exe</text></svg>')
+    svg = exe_icon()
     steps = [('Download the installer', 'The link is in your email as soon as you have paid.'), ('Double-click the .exe file', 'It is in your Downloads folder.'), ('Follow the prompts', 'Choose Next, then type your licence key when it asks.'), ('Open it and start', 'From then on it works with no internet.')]
     li = ''.join(f'<li><b>{a}</b><span>{b}</span></li>' for a, b in steps)
     return (f'<section class="blk exe" id="install"><div class="wrap"><div class="exe-g"><div><h2>What you download: one Windows installer</h2><p class="sub">A normal program file ending in <b>.exe</b>. You run it once on your Windows 10 or 11 computer, and the system is installed there.</p>'
@@ -293,10 +296,12 @@ def index2():
     erp = next(p for p in PR if p['id'] == 'erp'); first = items[0]; n = len(items) + 1
     box = lambda p, big=False: bx_card(p, big)
     ebox = box(erp, True)
-    slip = (f'<div class="slip" aria-label="What a purchase includes"><div class="slip-h"><b>Order slip</b><span>Example</span></div>'
-            f'<dl><div><dt>{e(first["name"])}</dt><dd>{pnow(first)}</dd></div><div><dt>Windows installer</dt><dd>included</dd></div><div><dt>Licence key</dt><dd>included</dd></div><div><dt>Updates</dt><dd>included</dd></div><div><dt>Works offline</dt><dd>always</dd></div></dl>'
-            f'<div class="slip-t"><span>Total, pay once</span><b>{pnow(first)}</b></div><span class="slip-paid">Paid</span>'
-            f'<p class="slip-n">Pay by card through Paystack. The link and your key reach your email at once. Open it on your Windows PC.</p></div>')
+    slip = (f'<div class="slip exe-hero" aria-label="What you download and install"><div class="slip-h"><b>What you download</b><span>Windows 10 and 11</span></div>'
+            f'<div class="eh-file"><div class="exe-ic">{exe_icon()}</div><div class="exe-nm"><b>{e(first.get("setup") or "Setup.exe")}</b><span>Windows installer</span></div></div>'
+            f'<div class="eh-bar"><i></i></div><div class="eh-ok">{ic("check")}Downloaded</div>'
+            f'<ol class="eh-s"><li>Double-click the .exe file</li><li>Follow the prompts</li><li>Type your licence key</li><li>Start. It works offline</li></ol>'
+            f'<div class="slip-t"><span>Total, pay once</span><b>{pnow(first)}</b></div>'
+            f'<p class="slip-n">Pay by card through Paystack. The link and your key reach your email at once.</p></div>')
     body = f"""
 <section class="h2-top"><div class="wrap h2g">
 <div class="h2-t"><h1>Accounting software you pay for once and keep.</h1>
