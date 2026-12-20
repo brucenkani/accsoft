@@ -781,3 +781,16 @@ section.blk.dark .btn.ghost{background:transparent;color:#F2F7F3;border-color:rg
  .bx2 .bx-stamp{left:auto;right:6px;top:7px;transform:rotate(5deg)}
  .bx-nm{font-size:1.2rem}.bx-l li{font-size:.74rem}.bx-buy{font-size:.9rem;padding:10px 6px}.bx2 .bx-t em{font-size:1.15rem}
 }
+
+/* Card picture: one real screen of the system, shown as a window */
+.bx2 .bx-art{height:152px;padding:14px 14px 0}
+.bx2 .bx-pg{position:static;display:block;width:100%;height:auto;border:2px solid var(--ink);border-bottom:0;border-radius:3px 3px 0 0;box-shadow:none;transform:none;background:#0F1A16}
+.bx2:hover .bx-pg{transform:none}
+.bx-nr{display:flex;align-items:center;gap:9px}
+.bx2 .bx-nr .bx-ic{position:static;flex:0 0 34px;width:34px;height:34px;box-shadow:2px 2px 0 rgba(0,0,0,.25)}.bx2 .bx-nr .bx-ic svg{width:20px;height:20px}
+.bx2 .bx-stamp{top:4px;right:6px}
+@media(max-width:700px){
+ .bx2 .bx-art{height:100px;padding:9px 9px 0}
+ .bx2 .bx-nr .bx-ic{flex-basis:28px;width:28px;height:28px}.bx2 .bx-nr .bx-ic svg{width:16px;height:16px}
+ .bx2 .bx-stamp{top:3px;right:4px;left:auto}
+}

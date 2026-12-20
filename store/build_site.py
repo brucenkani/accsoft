@@ -212,15 +212,13 @@ def bx_card(p, big=False, rent=False):
     """A boxed-software card that sells: a real report page from the system, three things it does, the saving, a buy button and a demo link."""
     aud = p['audience'][0].lower() + p['audience'][1:] if p['audience'] else ''
     c = '#17202A' if big else (p.get('accent') or ACC.get(p['id'], '#1B4DB1')); href = f'product/{p["id"]}.html'
-    pg = CARDPG.get(p['id'], 'ma-01'); k = pg.split('-')[0]
     uniq = FEAT4.get(p['id'], p.get('features', []))
     lines = (['Payroll and payslips'] if p['id'] != 'group' else []) + ['Financial statements, IFRS or US GAAP'] + uniq[:2 if p['id'] != 'group' else 3]
     feats = ''.join(f'<li>{e(f)}</li>' for f in lines)
     demo = f'<a class="bx-demo" href="demo/{p["id"]}/">Try the live demo</a>' if p.get('demo', True) else f'<a class="bx-demo" href="{href}">See what is inside</a>'
     return (f'<article class="bx bx2{" bx-e" if big else ""}" style="--c:{c}"><span class="bx-bar"><i></i><i></i><i></i><span>Setup.exe</span></span>'
-            f'<a class="bx-art" href="{href}" aria-label="{e(p["name"])}: details"><span class="bx-ic">{icon(p["icon"])}</span>'
-            f'<img class="bx-pg bx-pg-{"l" if k in ("ma", "us") and pg.startswith("ma") else "p"}" src="real/t/{pg}.jpg" alt="A real report page produced by the system" loading="lazy">' + ('<span class="bx-stamp">Best value</span>' if big else '') + '</a>'
-            f'<span class="bx-f"><a class="bx-nm" href="{href}">{e(p["name"])}</a><span class="bx-a">{("Offline accounting system with every system and tool on one ledger." if big else "Offline accounting system for " + e(aud))}</span>'
+            f'<a class="bx-art" href="{href}" aria-label="{e(p["name"])}: details"><img class="bx-pg" src="real/c/{p["id"]}.jpg" alt="A real screen from {e(p["name"])}" loading="lazy" width="800" height="420">' + ('<span class="bx-stamp">Best value</span>' if big else '') + '</a>'
+            f'<span class="bx-f"><span class="bx-nr"><span class="bx-ic">{icon(p["icon"])}</span><a class="bx-nm" href="{href}">{e(p["name"])}</a></span><span class="bx-a">{("Offline accounting system with every system and tool on one ledger." if big else "Offline accounting system for " + e(aud))}</span>'
             f'<ul class="bx-l">{feats}</ul>'
             f'<span class="bx-p"><span class="bx-t">{was(p)}<em>{pnow(p)}</em>{off(p)}</span>' + (f'<small>or rent {rent_now(p)} a month</small>' if rent else '') + '</span>'
             f'<a class="bx-buy" href="checkout.html#{p["id"]}">Buy for {pnow(p)}</a>{demo}'
