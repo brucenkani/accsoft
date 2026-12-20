@@ -408,6 +408,34 @@ def find():
     return page('Find my system | ' + ST['name'], 'Type your kind of business, or answer two questions, and see which Accounting Software system fits.', body, script='<script src="finder.js"></script>', here='find')
 
 def web_online():
+    """The way in: a split screen. Left: what it is in three ticks. Right: sign in, or (New here?) the systems and monthly prices."""
+    items = [next(x for x in PR if x['id'] == 'erp')] + [x for x in PR if x['status'] == 'available' and not x.get('addonOf') and x['id'] != 'erp']
+    rows = ''.join(f'<a class="sg-p" href="web/#rent={x["id"]}"><span><b>{e(x["name"])}</b><small>{e(x["tagline"])}</small></span><span class="sg-pr"><s>{rent_was(x)}</s> {rent_now(x)}<small> a month</small></span></a>' for x in items)
+    APK = ST['url'] + '/downloads/Accounting-Software.apk'
+    body = f"""<main class="sg"><aside class="sg-l"><a class="sg-logo" href="index.html">{LOGO}<b>{e(ST['name'])}</b></a>
+<h1>Your books, in your browser.</h1><p class="sg-lead">Complete accounting systems with IFRS or US GAAP. Nothing to install. Open it on any computer or phone.</p>
+<ul class="sg-t ici"><li>{ic("check")}Each company kept completely separate</li><li>{ic("check")}Daily backups, and your data stays yours</li><li>{ic("check")}Install it like an app, or get the Android app</li></ul>
+<p class="sg-s"><a href="{APK}" download>Get the Android app</a><a href="about-web.html">About the web version</a><a href="shop.html">Prefer it offline on Windows?</a></p></aside>
+<section class="sg-r"><div class="sg-box" id="sg-in"><h2>Welcome back</h2><p class="sg-sub">Sign in to your Accounting Software account.</p>
+<form id="f-in" novalidate><label for="e">Email</label><input type="email" id="e" autocomplete="username" required><label for="p">Password</label><input type="password" id="p" autocomplete="current-password" required>
+<button class="sg-fp" type="button" id="b-f">Forgot your password?</button><div id="m" aria-live="polite"></div><button class="btn sg-go" type="submit">Sign in</button></form>
+<p class="sg-n"><b>New here?</b> <a href="#plans" id="go-pr">See the systems and prices</a> and rent one from {rent_now()} a month.</p></div>
+<div class="sg-box" id="sg-pr" hidden><h2>Choose your system</h2><p class="sg-sub">Rent by the month. Cancel any time. You create your account in the next step.</p><div class="sg-ps">{rows}</div>
+<p class="sg-note">Each extra company costs less: the second is 80% of the price, and it comes down to half.</p><p class="sg-n">Have an account already? <a href="#" id="go-in">Sign in</a></p></div></section></main>
+<script>(function(){{var $=function(i){{return document.getElementById(i)}},A='/web/api/web.php';
+function show(w){{$('sg-in').hidden=w==='pr';$('sg-pr').hidden=w!=='pr';try{{history.replaceState(null,'',w==='pr'?'#plans':location.pathname)}}catch(e){{}}}}
+if(location.hash==='#plans')show('pr');$('go-pr').onclick=function(ev){{ev.preventDefault();show('pr')}};$('go-in').onclick=function(ev){{ev.preventDefault();show('in')}};
+function msg(t,err){{$('m').innerHTML=t?'<div class="msg'+(err?' err':'')+'" role="'+(err?'alert':'status')+'">'+t.replace(/[<>&]/g,'')+'</div>':''}}
+function call(a,b){{return fetch(A+'?a='+a,{{method:'POST',headers:{{'Content-Type':'application/json','Accept':'application/json'}},credentials:'same-origin',body:JSON.stringify(b)}}).then(function(r){{return r.json()}}).catch(function(){{return{{error:'No connection. Check your internet and try again.'}}}})}}
+$('f-in').onsubmit=function(ev){{ev.preventDefault();var b=ev.target.querySelector('.sg-go');b.disabled=true;b.textContent='Signing in…';call('login',{{email:$('e').value,password:$('p').value}}).then(function(j){{if(j.ok){{location.href='/web/';return}}b.disabled=false;b.textContent='Sign in';msg(j.error||'Could not sign in.',true)}})}};
+$('b-f').onclick=function(){{var em=$('e').value.trim();if(!em){{msg('Type your email address first, then press this button.',true);$('e').focus();return}}call('forgot',{{email:em}}).then(function(j){{msg(j.message||j.error,!j.message)}})}};}})();</script>
+"""
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{e(SEO['online.html'][0])}</title><meta name="description" content="{e(SEO['online.html'][1])}">
+{THEME_INIT}{FONTS}<link rel="stylesheet" href="style.css"><script src="track.js" defer></script></head><body class="sgb">{body}</body></html>"""
+
+def web_about():
     base = _rk(None)[1]['price']; sym = ST['symbol']; low = min(p['price'] for p in PR)
     pcts = [100, 80, 75, 70, 65, 60, 55, 50]
     ladder = ''.join(f'<tr><td>{"First company" if i == 0 else ("Company " + str(i + 1))}</td><td>{x}%</td><td>{sym}{base * x / 100:.2f} a month</td></tr>' for i, x in enumerate(pcts[:7])) + f'<tr><td>Company 8 and after</td><td>50%</td><td>{sym}{base / 2:.2f} a month</td></tr>'
@@ -1057,7 +1085,8 @@ SEO = {
  'shop.html': ('Buy accounting software: a system for every business', 'Pick the accounting system for your business: retail, manufacturing, projects, services or an accounting practice, or the All-in-One ERP. Own it or rent it.'),
  'find.html': ('Which accounting software for my business? Find your system', 'Not sure which system to buy? Type your kind of business, from a bakery to a builder to a clinic, or answer two questions, and see the Accounting Software system that fits.'),
  'features.html': ('Offline accounting software features, to own or rent', 'Keep your books on your own computer or server, with no internet needed and no subscription lock-in. See how buying works, what you get and how it compares with online software.'),
- 'online.html': ('Web-based accounting software with IFRS and US GAAP, from $7 a month', 'Use complete accounting software in your browser with nothing to install. Sign in from any device, daily backups, group accounts across companies, and an offline Windows version if you prefer.'),
+ 'online.html': ('Sign in to the web version or rent a system from $7 a month', 'Sign in to your accounting software in the browser, or rent a system from $7 a month. Works on any computer or phone, with an Android app.'),
+ 'about-web.html': ('Web-based accounting software with IFRS and US GAAP, from $7 a month', 'Use complete accounting software in your browser with nothing to install. Sign in from any device, daily backups, group accounts across companies, and an offline Windows version if you prefer.'),
  'sample-reports.html': ('Sample IFRS and US GAAP financial statements and management accounts', 'See real IFRS and US GAAP financial statements and a management accounts pack, produced by the software from a sample company. Download the PDF pack.'),
 }
 def _clip(t, n=158):
@@ -1086,7 +1115,7 @@ def jsonld(n, url, title=''):
         if n.startswith(AP['dir'] + '/'): crumbs += [('IFRS & US GAAP', ST['url'] + '/' + AP['index'])]
         crumbs.append((title, url))
         out.append({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': nm, 'item': u} for i, (nm, u) in enumerate(crumbs)]})
-    if n == 'online.html':
+    if n == 'about-web.html':
         out.append({'@context': 'https://schema.org', '@type': 'SoftwareApplication', 'name': ST['name'] + ' web version', 'description': 'Accounting software you use in your browser, with IFRS or US GAAP, daily backups and group accounts.', 'applicationCategory': 'BusinessApplication', 'operatingSystem': 'Any device with a web browser', 'url': url, 'publisher': {'@id': ST['url'] + '/#org'}, 'offers': {'@type': 'Offer', 'price': '7', 'priceCurrency': ST['currency'], 'availability': 'https://schema.org/InStock', 'url': url, 'priceSpecification': {'@type': 'UnitPriceSpecification', 'price': '7', 'priceCurrency': ST['currency'], 'unitText': 'MONTH'}}})
         out.append({'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': an}} for q, an in ONLINE_FAQ]})
     if n == AP['index']: out.append({'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': an}} for q, an in GUIDE_FAQ]})
@@ -1149,7 +1178,7 @@ def main(out, shots=None):
         for p in PR:
             if os.path.exists(os.path.join(shots, p['id'] + '_dash.png')): SHOTS.add(p['id'])
         if os.path.exists(os.path.join(shots, 'hero_dash.png')): SHOTS.add('hero')
-    w('store.js', STORE_JS); w('track.js', TRACK_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index2()); w('online.html', web_online()); w('sample-reports.html', sample_reports()); shutil.copytree(os.path.join(HERE, 'web', 'real'), os.path.join(out, 'real'), dirs_exist_ok=True); [os.remove(os.path.join(out, 'real', x)) for x in ('pages.json',) if os.path.exists(os.path.join(out, 'real', x))]; shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('learn.html', learn_index()); [w('learn/' + a['slug'] + '.html', learn_article(a)) for a in __import__('learn').ARTICLES]; w('shop.html', shop()); w('find.html', find()); w('finder.js', open(os.path.join(HERE, 'web', 'finder.js'), encoding='utf-8').read()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('exclude.html', exclude_page()); w('home-classic.html', index()); w('support.html', support()); w('portal.html', portal())
+    w('store.js', STORE_JS); w('track.js', TRACK_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index2()); w('online.html', web_online()); w('about-web.html', web_about()); w('sample-reports.html', sample_reports()); shutil.copytree(os.path.join(HERE, 'web', 'real'), os.path.join(out, 'real'), dirs_exist_ok=True); [os.remove(os.path.join(out, 'real', x)) for x in ('pages.json',) if os.path.exists(os.path.join(out, 'real', x))]; shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('learn.html', learn_index()); [w('learn/' + a['slug'] + '.html', learn_article(a)) for a in __import__('learn').ARTICLES]; w('shop.html', shop()); w('find.html', find()); w('finder.js', open(os.path.join(HERE, 'web', 'finder.js'), encoding='utf-8').read()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('exclude.html', exclude_page()); w('home-classic.html', index()); w('support.html', support()); w('portal.html', portal())
     for k, _ in LG.PAGES: w(k + '.html', legal_page(k))
     fd = os.path.join(out, 'fonts'); shutil.rmtree(fd, ignore_errors=True); shutil.copytree(os.path.join(HERE, 'web', 'fonts'), fd)
     w(AP['index'], guide_index()); os.makedirs(os.path.join(out, AP['dir']), exist_ok=True)
