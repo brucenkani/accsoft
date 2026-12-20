@@ -427,7 +427,7 @@ def web_online():
 <details><summary>I forgot my password</summary><p>On the sign-in page, type your email address and choose Set or reset my password. We email you a link.</p></details>
 <details><summary>Which email address do I use?</summary><p>Your own. It is your login, and it is also the address the rental receipts and renewal reminders go to.</p></details>
 <details><summary>Can I use the Windows program too?</summary><p>The Windows program is a separate one-off purchase. A web company can be downloaded and opened in it.</p></details>
-<details><summary>Does it work on a phone?</summary><p>Yes, in any modern browser. A larger screen is easier for accounting work.</p></details>
+<details><summary>Does it work on a phone?</summary><p>Yes, in any modern browser, and it can be installed on a phone or computer like an app. A larger screen is easier for accounting work.</p></details>
 <details><summary>How do I cancel?</summary><p>In the <a href="portal.html">portal</a>. The rental runs to the end of the month you have paid for, plus 7 days.</p></details>
 </div></div></section>"""
     return page('The web version: accounting software in your browser', 'Rent any accounting system and use it in your browser, with IFRS or US GAAP, daily backups and group accounts. Sign in from any device.', body, here='online')
@@ -967,13 +967,13 @@ function ign(){ try{ return localStorage.getItem('as_ignore')==='1'; }catch(e){ 
 if(N.doNotTrack==='1'||window.doNotTrack==='1'||N.globalPrivacyControl||location.protocol==='file:'||ign()) { window.track=function(){}; return; }
 var base=(C.api||'/api/'); if(base.slice(-1)!=='/') base+='/'; var url=base+'t.php';
 function send(o){ try{ var b=JSON.stringify(o); if(N.sendBeacon&&N.sendBeacon(url,new Blob([b],{type:'text/plain'}))) return; fetch(url,{method:'POST',body:b,keepalive:true,mode:'cors',headers:{'Content-Type':'text/plain'}}).catch(function(){}); }catch(e){} }
-var path=location.pathname.replace(/index\.html$/,'')||'/';
+var path=location.pathname.replace(/index\.html$/,'')||'/', web=/^\/web(\/|$)/.test(path);
 window.track=function(e,x){ send({e:e,p:path,x:x==null?'':String(x)}); };
-send({e:'pv',p:path,q:location.search,r:document.referrer});
+send({e:web?'wv':'pv',p:path,q:location.search,r:document.referrer});   /* the web version's own app is counted apart, so people who sign in each day do not skew the shop's visitors and buy rate */
 var t0=Date.now(), mx=0, sent=0;
 function sc(){ var h=document.documentElement, d=(h.scrollHeight-h.clientHeight); var v=d>0?Math.round(100*(window.pageYOffset||h.scrollTop)/d):100; if(v>mx) mx=v; }
 window.addEventListener('scroll',sc,{passive:true});
-function leave(){ if(sent) return; sent=1; sc(); send({e:'lv',p:path,x:Math.round((Date.now()-t0)/1000),s:mx}); }
+function leave(){ if(sent||web) return; sent=1; sc(); send({e:'lv',p:path,x:Math.round((Date.now()-t0)/1000),s:mx}); }
 document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden') leave(); else sent=0; });
 window.addEventListener('pagehide',leave);
 document.addEventListener('click',function(ev){ var a=ev.target&&ev.target.closest&&ev.target.closest('[data-t]'); if(a) window.track(a.getAttribute('data-t'),a.getAttribute('data-tx')||''); },true);
@@ -1031,6 +1031,7 @@ SEO = {
  'shop.html': ('Buy accounting software: a system for every business', 'Pick the accounting system for your business: retail, manufacturing, projects, services or an accounting practice, or the All-in-One ERP. Own it or rent it.'),
  'find.html': ('Which accounting software for my business? Find your system', 'Not sure which system to buy? Type your kind of business, from a bakery to a builder to a clinic, or answer two questions, and see the Accounting Software system that fits.'),
  'features.html': ('Offline accounting software features, to own or rent', 'Keep your books on your own computer or server, with no internet needed and no subscription lock-in. See how buying works, what you get and how it compares with online software.'),
+ 'online.html': ('Web-based accounting software with IFRS and US GAAP, from $7 a month', 'Use complete accounting software in your browser with nothing to install. Sign in from any device, daily backups, group accounts across companies, and an offline Windows version if you prefer.'),
  'sample-reports.html': ('Sample IFRS and US GAAP financial statements and management accounts', 'See real IFRS and US GAAP financial statements and a management accounts pack, produced by the software from a sample company. Download the PDF pack.'),
 }
 def _clip(t, n=158):
@@ -1045,6 +1046,7 @@ def seo_for(n):
             lead = sl['promise'] if sl else p['tagline']
             return (_clip(f"{p['name']}: offline accounting software, own or rent", 62), _clip(lead + ' Own it or rent it. Live demo.'))
     return None
+ONLINE_FAQ = [('I forgot my password', 'On the sign-in page, type your email address and choose Set or reset my password. We email you a link.'), ('Which email address do I use?', 'Your own. It is your login, and it is also the address the rental receipts and renewal reminders go to.'), ('Can I use the Windows program too?', 'The Windows program is a separate one-off purchase. A web company can be downloaded and opened in it.'), ('Does it work on a phone?', 'Yes, in any modern browser, and it can be installed on a phone or computer like an app. A larger screen is easier for accounting work.'), ('How do I cancel?', 'In the portal. The rental runs to the end of the month you have paid for, plus 7 days.')]
 def jsonld(n, url, title=''):
     import json as J
     org = {'@type': 'Organization', '@id': ST['url'] + '/#org', 'name': ST['name'], 'url': ST['url'], 'logo': ST['url'] + '/logo.png', 'image': ST['url'] + '/og.png', 'description': 'Offline accounting software for Windows that you can own or rent from $7 a month, with a system made for each type of business: general business, trading, production, projects, services, professional practices and non-profits.', 'contactPoint': {'@type': 'ContactPoint', 'contactType': 'customer support', 'email': ST['email']}, 'email': ST['email'], 'parentOrganization': {'@type': 'Organization', 'name': ST['owner']}}
@@ -1058,6 +1060,9 @@ def jsonld(n, url, title=''):
         if n.startswith(AP['dir'] + '/'): crumbs += [('IFRS & US GAAP', ST['url'] + '/' + AP['index'])]
         crumbs.append((title, url))
         out.append({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': nm, 'item': u} for i, (nm, u) in enumerate(crumbs)]})
+    if n == 'online.html':
+        out.append({'@context': 'https://schema.org', '@type': 'SoftwareApplication', 'name': ST['name'] + ' web version', 'description': 'Accounting software you use in your browser, with IFRS or US GAAP, daily backups and group accounts.', 'applicationCategory': 'BusinessApplication', 'operatingSystem': 'Any device with a web browser', 'url': url, 'publisher': {'@id': ST['url'] + '/#org'}, 'offers': {'@type': 'Offer', 'price': '7', 'priceCurrency': ST['currency'], 'availability': 'https://schema.org/InStock', 'url': url, 'priceSpecification': {'@type': 'UnitPriceSpecification', 'price': '7', 'priceCurrency': ST['currency'], 'unitText': 'MONTH'}}})
+        out.append({'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': an}} for q, an in ONLINE_FAQ]})
     if n == AP['index']: out.append({'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': an}} for q, an in GUIDE_FAQ]})
     if n.startswith(AP['dir'] + '/'):
         t = next((x for x in IF.TOPICS if x['slug'] == n.split('/')[1][:-5]), None)
@@ -1142,7 +1147,7 @@ def main(out, shots=None):
     open(os.path.join(out, 'favicon.svg'), 'w').write(LOGO.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ', 1).replace(' aria-hidden="true"', ''))
     seen = []; [seen.append(u) for u in PAGES if u not in seen]
     open(os.path.join(out, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc><lastmod>{__import__("datetime").date.today().isoformat()}</lastmod></url>\n' for u in seen) + '</urlset>\n')
-    open(os.path.join(out, 'robots.txt'), 'w').write('User-agent: *\nDisallow: /api/\nDisallow: /demo/\nDisallow: /checkout\nDisallow: /portal\nSitemap: ' + ST['url'] + '/sitemap.xml\n')
+    open(os.path.join(out, 'robots.txt'), 'w').write('User-agent: *\nDisallow: /api/\nDisallow: /demo/\nDisallow: /checkout\nDisallow: /portal\nDisallow: /web/\nSitemap: ' + ST['url'] + '/sitemap.xml\n')
     shutil.copy(os.path.join(HERE, 'web', 'htaccess'), os.path.join(out, '.htaccess'))
     print('site written to', out)
 

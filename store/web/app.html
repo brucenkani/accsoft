@@ -30,7 +30,7 @@ input[type=text],input[type=email],input[type=password],select{width:100%;paddin
 </style></head><body>
 <div id="app"><p class="boot">One moment…</p></div>
 <noscript><p class="boot">The web version needs JavaScript. Please switch it on for this site.</p></noscript>
-<script src="__STORE__/config.js"></script>
+<script src="__STORE__/config.js"></script><script src="__STORE__/track.js"></script>
 <script>
 (function(){
 'use strict';
@@ -55,10 +55,11 @@ function shell(inner,signedIn){
 }
 var INST=null, IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream, STANDALONE=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
 window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); INST=e; var b=document.getElementById('b-inst'); if(b) b.hidden=false; });
-window.addEventListener('appinstalled',function(){ INST=null; var b=document.getElementById('b-inst'); if(b) b.hidden=true; });
+window.addEventListener('appinstalled',function(){ T('w_install'); INST=null; var b=document.getElementById('b-inst'); if(b) b.hidden=true; });
 function installApp(){ if(INST){ INST.prompt(); INST.userChoice.then(function(){ INST=null; var b=document.getElementById('b-inst'); if(b) b.hidden=true; }); }
   else alert('To put this on your home screen, tap the Share button in Safari, then choose "Add to Home Screen".'); }
 if('serviceWorker' in navigator) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+function T(e,x){ try{ if(window.track) window.track(e,x||''); }catch(_){} }
 function msg(el,text,err){ el.innerHTML=text?'<div class="msg'+(err?' err':'')+'" role="'+(err?'alert':'status')+'">'+esc(text)+'</div>':''; }
 function busy(btn,on,text){ btn.disabled=on; if(text) btn.textContent=text; }
 
@@ -72,7 +73,7 @@ function viewSignIn(note){
   document.getElementById('b-su').onclick=viewSignup;
   var f=document.getElementById('f-in'), m=document.getElementById('m');
   f.onsubmit=function(ev){ ev.preventDefault(); var b=f.querySelector('button[type=submit]'); busy(b,true,'Signing in…');
-    api('login',{email:f.e.value,password:f.p.value}).then(function(j){ busy(b,false,'Sign in'); if(!j.ok) return msg(m,j.error,true); CSRF=j.csrf; load(); }); };
+    api('login',{email:f.e.value,password:f.p.value}).then(function(j){ busy(b,false,'Sign in'); if(!j.ok) return msg(m,j.error,true); T('w_signin'); CSRF=j.csrf; load(); }); };
   document.getElementById('b-f').onclick=function(){ var em=f.e.value.trim(); if(!em){ msg(m,'Type your email address first, then press this button.',true); f.e.focus(); return; }
     api('forgot',{email:em}).then(function(j){ msg(m,j.message||j.error,!j.message); }); };
 }
@@ -81,11 +82,11 @@ function viewSignup(){
    +'<form class="card narrow" id="f-s" novalidate><label for="e">Email address</label><input type="email" id="e" autocomplete="email" required><div id="m"></div><button class="btn" type="submit">Email me the link</button><button class="btn ghost" type="button" id="b-b">Back to sign in</button></form>');
   var f=document.getElementById('f-s'), m=document.getElementById('m'); document.getElementById('b-b').onclick=function(){ viewSignIn(); };
   f.onsubmit=function(ev){ ev.preventDefault(); var em=f.e.value.trim(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return msg(m,'Type a valid email address.',true);
-    var b=f.querySelector('button[type=submit]'); busy(b,true,'Sending…'); api('forgot',{email:em}).then(function(j){ busy(b,false,'Email me the link'); msg(m,j.message||j.error,!j.message); }); };
+    var b=f.querySelector('button[type=submit]'); busy(b,true,'Sending…'); api('forgot',{email:em}).then(function(j){ busy(b,false,'Email me the link'); if(j.message) T('w_signup'); msg(m,j.message||j.error,!j.message); }); };
 }
 function sysPrice(x){ return SYM+(+x.price).toFixed(2); }
 function viewAdd(pre){
-  pre=pre||PENDING||''; var n=NEXT.n, pct=NEXT.pct, grp=''; SLOTS.forEach(function(s){ if(s.group) grp=s.group; });
+  pre=pre||PENDING||''; T('w_add',pre); var n=NEXT.n, pct=NEXT.pct, grp=''; SLOTS.forEach(function(s){ if(s.group) grp=s.group; });
   var h='<h1>Add a company</h1><p class="lead">Each company is its own monthly rental, with its own books. Choose the system that suits it. Cancel any time in the portal.</p><form class="card" id="f-a" novalidate>';
   if(n>1) h+='<div class="msg" style="margin:0 0 6px">This is company number <b>'+n+'</b> for you, so it costs <b>'+pct+'%</b> of the normal price.</div>';
   h+='<label>System</label>';
@@ -105,12 +106,12 @@ function viewAdd(pre){
     s2.onload=function(){ var api0=(C.api||STORE+'/api/'); var fail=function(t){ busy(b,false,'Pay and add the company'); msg(m,t,true); };
       fetch(api0+'plan.php?product='+encodeURIComponent(sid)+'&email='+encodeURIComponent(ME.email)).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.plan) throw 0;
         var meta={product:sid,licensee:nm,basis:'ifrs',agreed:window.STORE_TERMS||'yes',plan:'rent',grp:gn||undefined,custom_fields:[{display_name:'Tool',variable_name:'tool',value:sysName},{display_name:'Licensed to',variable_name:'licensee',value:nm}]};
-        new PaystackPop().newTransaction({key:C.paystackKey,email:ME.email,metadata:meta,plan:j.plan,currency:j.currency,
+        T('w_pay',sid); new PaystackPop().newTransaction({key:C.paystackKey,email:ME.email,metadata:meta,plan:j.plan,currency:j.currency,
           onSuccess:function(t){ msg(m,'Payment received. Setting up your company…'); var before=SLOTS.length;
             fetch(api0+'order.php?reference='+encodeURIComponent(t.reference),{credentials:'omit'}).catch(function(){}).then(function(){ PENDING=''; try{ sessionStorage.removeItem('as_rent'); }catch(e){}
               var tries=0; (function poll(){ api('me').then(function(r){ if(r.user){ SLOTS=r.slots||[]; SYS=r.systems||SYS; NEXT=r.next||NEXT; }
                 var fresh=SLOTS.filter(function(x){ return !x.company&&x.live; })[0]; if(fresh) return viewCreate(fresh); if(++tries<10) return setTimeout(poll,1500); viewHome('Your payment went through. If the new company is not listed yet, reload this page in a minute.'); }); })(); }); },
-          onCancel:function(){ busy(b,false,'Pay and add the company'); msg(m,'Payment cancelled. Nothing was charged.'); },
+          onCancel:function(){ T('w_cancel',sid); busy(b,false,'Pay and add the company'); msg(m,'Payment cancelled. Nothing was charged.'); },
           onError:function(e){ fail('The payment did not go through: '+((e&&e.message)||'please try again')+'.'); }}); }).catch(function(){ fail('The monthly rental could not be set up just now. Please try again in a moment.'); }); };
     document.head.appendChild(s2); };
 }
@@ -179,7 +180,7 @@ function start(W){
   W.fetchCompany=function(id){ return api('open',undefined,'&id='+encodeURIComponent(id)).then(function(j){ if(!j.id||!j.data) throw new Error(j.error||'That company could not be opened.'); return JSON.parse(j.data); }); };
   W.home=function(){ location.href=location.pathname; };
   W.signOut=function(){ api('logout',{}).then(function(){ location.href=location.pathname; }); };
-  W.create=function(obj,name,basis){ return api('create',{order:W.order,name:name||W.name,type:W.type,basis:basis||W.basis,data:JSON.stringify(obj)}).then(function(j){ if(!j.ok){ W.err=j.error||'The company could not be created.'; return null; } W.id=j.id; rev=j.rev; W.err=''; return j; }); };
+  W.create=function(obj,name,basis){ return api('create',{order:W.order,name:name||W.name,type:W.type,basis:basis||W.basis,data:JSON.stringify(obj)}).then(function(j){ if(!j.ok){ W.err=j.error||'The company could not be created.'; return null; } T('w_created',W.type); W.id=j.id; rev=j.rev; W.err=''; return j; }); };
   function pump(){ return (async function(){ try{ while(queued){ var w=2000-(Date.now()-last); if(w>0) await sleep(w); var q=queued; queued=null; last=Date.now();
       var j=await api('save',{id:W.id,rev:rev,data:q.text,name:q.name}); if(!j.ok){ W.err=j.error||'Not saved.'; if(j._status===401||j._status===403||j._status===409||j._status===402) dead=true; banner(W.err); return false; } rev=j.rev; W.err=''; banner(''); }
       return true; } finally{ inflight=null; } })(); }

@@ -25,6 +25,7 @@ try:
         pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: d.accept())
         pg.route('**/config.js', lambda r: r.fulfill(content_type='application/javascript', body="window.STORE_CONFIG={paystackKey:'pk_test_x',api:'%s/api/'};" % BASE))
         pg.route('**/js.paystack.co/**', lambda r: r.fulfill(content_type='application/javascript', body="window.PaystackPop=function(){};PaystackPop.prototype.newTransaction=function(o){ window.__ps=o; window.mkorder().then(function(){ o.onSuccess({reference:'ref_test_1'}); }); };"))
+        pg.route('**/track.js', lambda r: r.fulfill(content_type='application/javascript', body="window.__tr=[];window.track=function(e,x){window.__tr.push(e);};"))
         pg.route('**/api/plan.php*', lambda r: r.fulfill(content_type='application/json', body='{"plan":"PLN_x","currency":"USD","n":1,"pct":100}'))
         pg.route('**/api/order.php*', lambda r: r.fulfill(content_type='text/html', body='ok'))
         def mkorder():
@@ -40,7 +41,7 @@ try:
         ok('afs-web-' in urllib.request.urlopen(BASE + '/web/sw.js').read().decode(), 'the service worker file is served')
         # signed out with a rent link: sign in or create an account
         pg.goto(BASE + '/web/#rent=trading'); pg.reload(); pg.wait_for_selector('#f-in'); ok('create an account to rent' in pg.inner_text('main'), 'a rent link asks to sign in or create an account')
-        pg.click('#b-su'); pg.wait_for_selector('#f-s'); pg.fill('#e', 'new@example.test'); pg.click('#f-s button[type=submit]'); pg.wait_for_selector('.msg[role=status]'); ok('on its way' in pg.inner_text('#m'), 'a new address is sent a link to choose a password')
+        pg.click('#b-su'); pg.wait_for_selector('#f-s'); pg.fill('#e', 'new@example.test'); pg.click('#f-s button[type=submit]'); pg.wait_for_selector('.msg[role=status]'); ok('on its way' in pg.inner_text('#m'), 'a new address is sent a link to choose a password'); SU = pg.evaluate('window.__tr||[]')
         tok = re.findall(r'/web/#reset=([a-f0-9]{64})', open(os.path.join(DB, 'mail.txt')).read())[-1]
         pg.goto(BASE + '/web/#reset=' + tok); pg.reload(); pg.wait_for_selector('#f-r'); pg.fill('#p1', 'a long enough password'); pg.fill('#p2', 'a long enough password'); pg.click('#f-r button')
         pg.wait_for_selector('#f-a'); t = pg.inner_text('main'); ok('Add a company' in t and 'Trading &' in t and pg.evaluate("document.querySelectorAll('input[name=s]').length") == 12, 'after the password the pending system is offered, with every system listed')
@@ -50,6 +51,7 @@ try:
         pg.check('#ag'); pg.click('#b-pay')
         pg.wait_for_selector('#f-n', timeout=30000); ok('Create your company' in pg.inner_text('h1'), 'after payment the new rental goes straight to creating the company')
         ok(pg.evaluate("window.__ps.plan")=='PLN_x' and pg.evaluate("window.__ps.metadata.plan")=='rent' and pg.evaluate("window.__ps.email")=='new@example.test', 'Paystack is opened for the monthly plan with the account email')
+        ev = pg.evaluate('window.__tr||[]'); ok(all(x in ev for x in ('w_add', 'w_pay')) and 'w_signup' in SU, 'the web app reports sign-up, add company and Paystack to the statistics: %s %s' % (SU, ev))
         pg.goto(BASE + '/web/'); pg.wait_for_selector('[data-new]'); ok('Add another company' in pg.inner_text('main'), 'the home page offers another company')
         ok(len(errs) == 0, 'no script errors in the page: %s' % errs[:3])
         br.close()
