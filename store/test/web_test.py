@@ -87,12 +87,22 @@ try:
     st, b = A.call('open', qs='&id=' + cid); ok(st == 200 and b['live'] is False, 'the company still opens, marked view only')
     st, b = A.call('save', {'id': cid, 'rev': 2, 'data': BOOKS}); ok(st == 402 and 'view only' in b['error'], 'nothing more can be saved once the rental has ended')
     st, raw = A.call('export', qs='&id=' + cid); ok(st == 200 and raw['company']['name'] == 'Acme Traders Ltd', 'and the books can still be taken away')
+    ph = lambda code: subprocess.run(['php', '-r', "putenv('STORE_CONFIG=%s'); require '%s/lib.php'; %s" % (os.path.join(T, 'cfg.php'), API, code)], capture_output=True, text=True)
+    ph("web_backup(db(), time() + 30);"); c = sqlite3.connect(os.path.join(T, 'o.sqlite')); n = c.execute('SELECT COUNT(*) FROM web_backups WHERE company_id = ?', (cid,)).fetchone()[0]; c.close(); ok(n == 1, 'the daily copy takes the saved company')
+    ph("web_backup(db(), time() + 40);"); c = sqlite3.connect(os.path.join(T, 'o.sqlite')); n = c.execute('SELECT COUNT(*) FROM web_backups WHERE company_id = ?', (cid,)).fetchone()[0]; c.close(); ok(n == 1, 'and a day with no changes adds nothing')
     # delete
     st, b = A.call('delete', {'id': cid, 'confirm': 'wrong name'}); ok(st == 400, 'deleting needs the company name typed')
     st, b = A.call('delete', {'id': cid, 'confirm': 'Acme Traders Ltd'}); ok(st == 200, 'a company can be deleted')
     st, b = A.call('open', qs='&id=' + cid); ok(st == 404, 'a deleted company no longer opens')
     c = sqlite3.connect(os.path.join(T, 'o.sqlite')); n = c.execute('SELECT COUNT(*) FROM web_companies WHERE id = ?', (cid,)).fetchone()[0]; c.close(); ok(n == 1, 'but it is kept for 30 days in case it was a mistake')
     st, b = A.call('logout', {}); st, b = A.call('me'); ok(b.get('user') is None, 'signing out ends the session')
+    # the daily copy: php runs web_backup() the way the daily sweep does
+    r = ph("web_backup(db(), time() + 60);"); c = sqlite3.connect(os.path.join(T, 'o.sqlite')); n = c.execute('SELECT COUNT(*) FROM web_backups').fetchone()[0]; c.close()
+    ok(r.returncode == 0 and n == 1, 'a deleted company keeps its copy for the 30 days, so it can be put back: ' + str(n) + ' ' + r.stderr[:80])
+    import base64
+    ph("web_backup(db(), time() + 120);")
+    c = sqlite3.connect(os.path.join(T, 'o.sqlite')); c.execute("INSERT INTO web_backups (company_id, taken, rev, size, data) VALUES ('x', 1, 1, 1, x'00')"); c.commit(); c.close()
+    ph("web_backup(db(), time() + 180);"); c = sqlite3.connect(os.path.join(T, 'o.sqlite')); n = c.execute('SELECT COUNT(*) FROM web_backups').fetchone()[0]; c.close(); ok(n == 1, 'copies older than 30 days, or of nothing, are dropped')
 finally:
     srv.terminate(); shutil.rmtree(T, ignore_errors=True)
 print('ALL PASSED' if not fails else '%d FAILED' % fails); sys.exit(1 if fails else 0)

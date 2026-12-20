@@ -55,7 +55,7 @@ function frame(string $title, string $inner, ?array $A = null, string $here = ''
     $nav = '';
     if ($A) {
         $open = (int)one("SELECT COUNT(*) c FROM tickets WHERE status = 'open'")['c'];
-        $items = [['dash', 'Overview'], ['analytics', 'Analytics'], ['orders', 'Orders and licences'], ['tickets', 'Support' . ($open ? ' (' . $open . ')' : '')], ['products', 'Products']];
+        $items = [['dash', 'Overview'], ['analytics', 'Analytics'], ['orders', 'Orders and licences'], ['web', 'Web version'], ['tickets', 'Support' . ($open ? ' (' . $open . ')' : '')], ['products', 'Products']];
         if ($A['role'] === 'owner') array_push($items, ['settings', 'Settings'], ['admins', 'Admins'], ['audit', 'Activity']);
         $items[] = ['account', 'My account'];
         foreach ($items as [$k, $l]) $nav .= '<a href="admin.php?p=' . $k . '"' . ($here === $k ? ' aria-current="page"' : '') . '>' . h($l) . '</a>';
@@ -232,6 +232,25 @@ if ($p === 'issue') {
         . '<div class="field"><label for="f-note">Note (why it was issued)</label><textarea id="f-note" name="note" rows="3" maxlength="1000"></textarea></div><p><label><input type="checkbox" name="send" value="1" checked> Email the key and download link to the buyer</label></p><button class="btn" type="submit">Issue licence</button></form>', $A, 'orders'); exit;
 }
 
+if ($p === 'webrestore') {   // put a company back to one of its daily copies (the current books are kept as a copy first)
+    if ($POST) { $b = one('SELECT * FROM web_backups WHERE id = ?', [(int)($_POST['b'] ?? 0)]);
+        if (!$b) go('?p=web', 'That copy no longer exists.');
+        run("INSERT INTO web_backups (company_id, taken, rev, size, data) SELECT id, ?, rev, size, data FROM web_companies WHERE id = ?", [time(), $b['company_id']]);
+        run('UPDATE web_companies SET data = ?, size = ?, rev = rev + 1, updated = ?, deleted = 0 WHERE id = ?', [$b['data'], $b['size'], time(), $b['company_id']]);
+        audit($A, 'restored a web company from the copy of ' . dt((int)$b['taken'])); go('?p=web', 'Restored. The person sees it the next time they open the company.'); }
+    go('?p=web');
+}
+if ($p === 'web') {
+    $us = all("SELECT u.id, u.email, u.created, u.last_login, (SELECT COUNT(*) FROM web_companies c WHERE c.user_id = u.id AND c.deleted = 0) n, (SELECT COALESCE(SUM(size),0) FROM web_companies c WHERE c.user_id = u.id AND c.deleted = 0) bytes, (SELECT MAX(updated) FROM web_companies c WHERE c.user_id = u.id) saved FROM web_users u ORDER BY COALESCE(u.last_login, u.created) DESC LIMIT 300");
+    $tot = one("SELECT COUNT(*) n, COALESCE(SUM(size),0) b FROM web_companies WHERE deleted = 0");
+    $rows = implode('', array_map(fn($u) => '<tr><td>' . h($u['email']) . '</td><td class="n">' . (int)$u['n'] . '</td><td class="n">' . number_format($u['bytes'] / 1048576, 2) . ' MB</td><td>' . dt($u['saved'] ? (int)$u['saved'] : null) . '</td><td>' . dt($u['last_login'] ? (int)$u['last_login'] : null) . '</td></tr>', $us));
+    $cos = all("SELECT c.id, c.name, c.deleted, u.email FROM web_companies c JOIN web_users u ON u.id = c.user_id ORDER BY c.updated DESC LIMIT 200"); $crow = '';
+    foreach ($cos as $c) { $bk = all('SELECT id, taken, size FROM web_backups WHERE company_id = ? ORDER BY taken DESC', [$c['id']]);
+        $o = implode('', array_map(fn($b) => '<option value="' . (int)$b['id'] . '">' . h(dt((int)$b['taken'])) . ', ' . number_format($b['size'] / 1024, 0) . ' KB</option>', $bk));
+        $crow .= '<tr><td>' . h($c['name']) . ($c['deleted'] ? ' (deleted)' : '') . '</td><td>' . h($c['email']) . '</td><td>' . ($bk ? '<form method="post" action="admin.php?p=webrestore" onsubmit="return confirm(\'Put this company back to that copy? The books as they are now are kept as another copy first.\')">' . $CS . '<select name="b" aria-label="Copy">' . $o . '</select> <button class="btn sm ghost" type="submit">Restore</button></form>' : 'No copies yet') . '</td></tr>'; }
+    echo frame('Web version', '<p>' . count($us) . ' people have signed up. ' . (int)$tot['n'] . ' companies are held, using ' . number_format($tot['b'] / 1048576, 2) . ' MB in all. It is at <a href="' . h(web_url()) . '/">' . h(web_url()) . '</a>. The books themselves are not shown here.</p>'
+        . '<div class="tw"><table><tr><th>Email</th><th class="n">Companies</th><th class="n">Space used</th><th>Last saved</th><th>Last sign-in</th></tr>' . ($rows ?: '<tr><td colspan="5">Nobody has signed in to the web version yet.</td></tr>') . '</table></div><h2 style="font-size:1.3rem;margin:28px 0 8px">Daily copies</h2><p>A copy is taken each day for companies that changed, and kept for 30 days.</p><div class="tw"><table><tr><th>Company</th><th>Owner</th><th>Restore to</th></tr>' . ($crow ?: '<tr><td colspan="3">No companies yet.</td></tr>') . '</table></div>', $A, 'web'); exit;
+}
 if ($p === 'tickets') {
     $f = (string)($_GET['s'] ?? 'open'); if (!in_array($f, ['open', 'answered', 'closed', 'all'], true)) $f = 'open';
     $rows = all('SELECT t.*, o.name oname, o.product FROM tickets t LEFT JOIN orders o ON o.id = t.order_id ' . ($f === 'all' ? '' : 'WHERE t.status = ?') . ' ORDER BY t.updated DESC LIMIT 300', $f === 'all' ? [] : [$f]);

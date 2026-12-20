@@ -111,6 +111,7 @@ try:
     st, b = call('plan.php'); pj = json.loads(b) if st == 200 else {}; ok(pj.get('plan') == 'PLN_test' and pj.get('minor') == USD(7), 'the checkout is given the monthly plan, at the rental price')
     st, b = call('order.php?reference=ref-rent-cheap'); ok(st == 400, 'a rental paid for less than the rental price gets no licence')
     st, b = call('order.php?reference=ref-rent1'); rkey = (re.search(r'AS-[A-Z0-9]{5}(?:-[A-Z0-9]{5}){3}', b.decode()) or [''])[0]; ok(st == 200 and rkey and 'monthly rental' in b.decode().lower(), 'a first rental payment gives a key and says it is a rental')
+    ok('https://web.' in b.decode() and 'Set or reset my password' in b.decode(), 'a rental confirmation says it also opens the web version at its own address')
     st, b = call('activate.php', {'key': rkey, 'device': dev(1), 'product': 'trading'}); R1 = verify(json.loads(b).get('licence', '.')) if st == 200 else None
     day = 86400; now = int(time.time())
     ok(bool(R1) and R1.get('rent') is True and 36 * day < R1['until'] - now < 38 * day, 'a rental licence expires after the paid month plus 7 days of grace')

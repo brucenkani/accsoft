@@ -90,6 +90,8 @@ function db(): PDO {
     $d->exec('CREATE TABLE IF NOT EXISTS web_resets (id TEXT PRIMARY KEY, user_id INTEGER, expires INTEGER)');
     $d->exec('CREATE TABLE IF NOT EXISTS web_companies (id TEXT PRIMARY KEY, user_id INTEGER, order_id INTEGER, name TEXT, type TEXT, basis TEXT, rev INTEGER DEFAULT 1, data BLOB, size INTEGER DEFAULT 0, created INTEGER, updated INTEGER, deleted INTEGER DEFAULT 0)');
     $d->exec('CREATE INDEX IF NOT EXISTS wc_user ON web_companies (user_id, deleted)');
+    $d->exec('CREATE TABLE IF NOT EXISTS web_backups (id INTEGER PRIMARY KEY AUTOINCREMENT, company_id TEXT, taken INTEGER, rev INTEGER, size INTEGER, data BLOB)');
+    $d->exec('CREATE INDEX IF NOT EXISTS wb_co ON web_backups (company_id, taken)');
     $d->exec('CREATE TABLE IF NOT EXISTS rent_payments (reference TEXT PRIMARY KEY, order_id INTEGER, amount INTEGER, created INTEGER)');
     /* visit statistics: no cookies, no IP address kept. vid is a one-way code of address + browser + a salt that changes every day */
     $d->exec('CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER, day TEXT, vid TEXT, ev TEXT, path TEXT, ref TEXT, src TEXT, med TEXT, camp TEXT, term TEXT, dev TEXT, br TEXT, lang TEXT, x TEXT)');
@@ -167,6 +169,7 @@ function sweep(PDO $d, int $now): void {
     $d->prepare('DELETE FROM web_sessions WHERE created < ?')->execute([$now - 14 * 86400]);
     $d->prepare('DELETE FROM web_resets WHERE expires < ?')->execute([$now]);
     $d->prepare('DELETE FROM web_companies WHERE deleted > 0 AND deleted < ?')->execute([$now - 30 * 86400]);   // a deleted company is kept for 30 days in case it was a mistake
+    web_backup($d, $now);
     $d->prepare('DELETE FROM events WHERE t < ?')->execute([$now - STATS_KEEP_DAYS * 86400]);
     $old = $now - SUPPORT_KEEP_YEARS * 31557600;
     $d->prepare("DELETE FROM messages WHERE ticket_id IN (SELECT id FROM tickets WHERE status = 'closed' AND updated < ?)")->execute([$old]);
@@ -355,6 +358,7 @@ function send_order_mail(array $o): bool {
             ? "$name is an add-on. It works inside: " . addon_hosts($o) . ".\r\nOpen that tool, go to Licence, and enter this key under Add-ons. There is nothing more to download.\r\n\r\n"
             : "Download the installer:\r\n" . download_url($o) . "\r\n\r\nInstall it, open it and enter the key when asked. ")
         . (($o['plan'] ?? 'own') === 'rent' ? "This is a monthly rental: $" . rent_for($o['product'])['price'] . " a month, charged by Paystack. The program works offline and renews itself the next time it is online after each payment. Cancel any time in the portal: " . rtrim((string)cfg_safe('site'), '/') . "/portal.html\r\n\r\n" : '')
+        . (($o['plan'] ?? 'own') === 'rent' ? web_mail_lines($o) : '')
         . "The key activates up to " . (int)(setting('max_devices') ?: 4) . " computers of your own.\r\n"
         . "A computer with no internet? Activate it here: " . rtrim((string)cfg('api_url'), '/') . "/offline.php\r\n\r\n"
         . "Keep this email: it is your proof of purchase.\r\nOrder reference: {$o['reference']}\r\n";
@@ -432,4 +436,27 @@ function record_paid(array $o): void {
     if (stats_is_admin() || empty($o['reference'])) return;
     $q = db()->prepare("SELECT 1 FROM events WHERE ev = 'paid' AND x = ?"); $q->execute([mb_substr((string)$o['reference'], 0, 80)]); if ($q->fetch()) return;
     record_event('paid', '/order', ['x' => (string)$o['reference']]);
+}
+
+/* Where the web version lives: web_url in the config if set, else "web." in front of the store's own host (web.accsoft.store). */
+function web_url() {
+    $u = (string)cfg('web_url');
+    if ($u === '') { $h = parse_url((string)cfg('site'), PHP_URL_HOST); $u = $h ? 'https://web.' . preg_replace('/^(www|web)\./', '', $h) : rtrim((string)cfg('site'), '/') . '/web'; }
+    return rtrim($u, '/');
+}
+
+/* What a monthly rental adds: the same rental also opens one company on the web version. */
+function web_mail_lines(array $o): string {
+    return "Prefer to work in a browser? This rental also opens one company on the web version at " . web_url() . "/\r\n"
+        . "Sign in with this email address (" . $o['email'] . "). The first time, choose \"Set or reset my password\" to set one. Your company is kept on our server, a copy is kept every day for 30 days, and you can download it whenever you like.\r\n\r\n";
+}
+
+/* The daily copy of the web version: every company saved since the last copy is stored again, and copies older than 30 days are dropped.
+   Only what changed is copied, so a quiet company costs nothing. */
+function web_backup(PDO $d, int $now): void {
+    $q = $d->query("SELECT v FROM settings WHERE k = 'web_bk'")->fetch(); $since = $q ? (int)$q['v'] : 0;
+    $d->prepare("INSERT INTO web_backups (company_id, taken, rev, size, data) SELECT id, ?, rev, size, data FROM web_companies WHERE deleted = 0 AND updated >= ?")->execute([$now, $since]);
+    $d->prepare("INSERT INTO settings (k, v) VALUES ('web_bk', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v")->execute([(string)$now]);
+    $d->prepare('DELETE FROM web_backups WHERE taken < ?')->execute([$now - 30 * 86400]);
+    $d->exec('DELETE FROM web_backups WHERE company_id NOT IN (SELECT id FROM web_companies)');
 }

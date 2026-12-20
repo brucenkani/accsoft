@@ -123,8 +123,8 @@ def web(out):
 
 
 def webapp(out):
-    """The web version: the sign-in page, the All-in-One engine with server storage, and the small files it needs, in <out>/app/."""
-    css = rd('books/styles.css'); A = os.path.join(ROOT, 'site_static', 'assets'); d = os.path.join(out, 'app'); lib = os.path.join(d, '_lib'); os.makedirs(lib, exist_ok=True)
+    """The web version: the sign-in page, the All-in-One engine with server storage, and the small files it needs, in <out>/web/."""
+    css = rd('books/styles.css'); A = os.path.join(ROOT, 'site_static', 'assets'); d = os.path.join(out, 'web'); lib = os.path.join(d, '_lib'); os.makedirs(lib, exist_ok=True)
     for f in ('xlsx.full.min.js', 'chart.umd.js', 'jspdf.umd.min.js', 'html2canvas.min.js'): shutil.copy(os.path.join(A, f), lib)
     if os.path.isdir(os.path.join(A, 'fonts')): shutil.copytree(os.path.join(A, 'fonts'), os.path.join(lib, 'fonts'), dirs_exist_ok=True)
     shutil.copytree(os.path.join(HERE, 'web', 'fonts'), os.path.join(d, 'fonts'), dirs_exist_ok=True); shutil.copy(os.path.join(HERE, 'web', 'logo.png'), d)
@@ -141,10 +141,10 @@ def webapp(out):
     html = open(os.path.join(HERE, 'web', 'app.html'), encoding='utf-8').read()
     html = html.replace('/*TYPES*/{}', json.dumps(types, ensure_ascii=False)).replace('__STORE__', CAT['store']['url']).replace('__V__', str(int(__import__('time').time())))
     open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(html)
-    os.makedirs(os.path.join(d, 'api'), exist_ok=True)   # the web version reaches the store's service through this one small file, so it works on the main site (/app/) and on a subdomain of its own
+    os.makedirs(os.path.join(d, 'api'), exist_ok=True)   # the web version reaches the store's service through this one small file, so it works on the subdomain (web.accsoft.store, whose folder is public_html/web) and anywhere else under the site
     open(os.path.join(d, 'api', 'web.php'), 'w').write("<?php\n/* The web version's way in to the store's service (api/web.php, one folder above the app's own). */\nrequire __DIR__ . '/../../api/web.php';\n")
     open(os.path.join(d, '.htaccess'), 'w').write('Options -Indexes\n<FilesMatch "\\.(js|css|html)$">\nHeader set Cache-Control "no-cache"\n</FilesMatch>\n')
-    print('web app: app/ (%d systems, %d MB of engines)' % (len(os.listdir(os.path.join(d, 'e'))), size // 1048576))
+    print('web app: web/ (%d systems, %d MB of engines)' % (len(os.listdir(os.path.join(d, 'e'))), size // 1048576))
 
 if __name__ == '__main__':
     if len(sys.argv) >= 3 and sys.argv[1] == 'web': web(sys.argv[2])

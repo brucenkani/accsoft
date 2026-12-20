@@ -3,7 +3,7 @@
    Each active monthly rental is one company licence: the company's books are kept here (compressed), one company to a
    rental, and the business type and IFRS or US GAAP basis are chosen when the company is created and then fixed.
    When a rental ends the company stays readable and can be exported, but nothing more can be saved: nothing is deleted.
-   One JSON service, used by the page at /app/. Everything but sign-in needs the session cookie and the X-CSRF header. */
+   One JSON service, used by the page at web.accsoft.store. Everything but sign-in needs the session cookie and the X-CSRF header. */
 require __DIR__ . '/lib.php';
 header('Cache-Control: no-store'); header('Referrer-Policy: no-referrer'); header('X-Content-Type-Options: nosniff'); header('X-Frame-Options: DENY');
 const W_IDLE = 28800; const W_LIFE = 1209600; const W_COOKIE = 'as_web'; const W_MAX = 40000000; const W_MIN_PASS = 10;
@@ -57,7 +57,7 @@ if ($METHOD === 'POST' && $A === 'forgot') {
     if ($u) {
         $tok = bin2hex(random_bytes(32)); db()->prepare('DELETE FROM web_resets WHERE user_id = ?')->execute([$u['id']]);
         db()->prepare('INSERT INTO web_resets (id, user_id, expires) VALUES (?,?,?)')->execute([hash('sha256', $tok), $u['id'], time() + 3600]);
-        $site = rtrim((string)(cfg('web_url') ?: rtrim((string)cfg('site'), '/') . '/app'), '/');   // web_url in the config when the web version has its own address (app.accsoft.store)
+        $site = web_url();
         send_mail($email, 'Set your password for the web version', "Use this link within one hour to choose your password for the web version of Accounting Software:\r\n\r\n$site/#reset=$tok\r\n\r\nIf you did not ask for this, ignore this email: nothing changes.\r\n");
     }
     out(['ok' => true, 'message' => 'If that address has rented a system, a link to set your password is on its way. It works for one hour.']);
