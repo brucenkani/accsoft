@@ -57,7 +57,7 @@ THEME_JS = ("<script>(function(){var r=document.documentElement,b=document.query
             "b.addEventListener('click',function(){set(r.getAttribute('data-theme')==='dark'?'light':'dark',true)});"
             "try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',function(e){var s;try{s=localStorage.getItem('accsoft-theme')}catch(x){}if(s!=='light'&&s!=='dark')set(e.matches?'dark':'light',false)})}catch(e){}})()</script>")
 
-LEANNAV = lambda r: f'<a href="{r}shop.html">Shop</a><a href="{r}find.html">Help me choose</a><a href="{r}applied.html">Free eBook</a><a href="{r}support.html">Support</a>'
+LEANNAV = lambda r: f'<a href="{r}shop.html">Shop</a><a href="{r}find.html">Help me choose</a><a href="{r}learn.html">Learn</a><a href="{r}support.html">Support</a>'
 
 def page(title, desc, body, root='', script='', here='', lean=True):
     PBAR = f'<a class="pbar" data-pr="promo" href="{root}shop.html"{"" if PROMO else " hidden"}><b>{e((PROMO or {"name": "Offer"})["name"])}</b> {(PROMO or {"pct": 0})["pct"]}% off every product.<span class="cd" data-cd hidden></span></a>'
@@ -903,12 +903,34 @@ def learn_article(a):
 <section class="blk"><div class="wrap"><article class="prose">{parts}{exs}<div class="prose-cta"><b>Try it yourself</b><p>Every system opens as a live demo with a sample company, before you pay anything.</p><p class="acts">{links}</p></div>{faq}<h2>More guides</h2><ul>{others}</ul></article></div></section>"""
     return page(a['title'], a['desc'], body, root='../', here='learn')
 
+LEARN_SETS = [
+ ('choose', 'Choosing accounting software', 'Own or rent, offline or online, and what to check before you pay.',
+  ['buy-or-rent-accounting-software', 'offline-vs-online-accounting-software', 'accounting-software-without-subscription', 'best-offline-accounting-software-for-small-business', 'how-to-choose-ifrs-compliant-accounting-software']),
+ ('business', 'Software for your kind of business', 'What each type of business needs from its accounting system.',
+  ['accounting-software-for-retail-and-trading', 'accounting-software-for-manufacturing', 'accounting-software-for-hotels-and-guest-houses', 'accounting-software-for-schools-and-nurseries', 'accounting-software-for-clinics-and-medical-practices', 'accounting-software-for-accounting-firms-and-practices', 'accounting-software-for-nonprofits-and-ngos']),
+ ('reporting', 'Reporting and standards', 'What changes in your statements, and what a good monthly pack contains.',
+  ['ifrs-18-for-small-companies', 'ifrs-vs-us-gaap-financial-statements', 'management-accounts-pack', 'non-profit-accounting-restricted-funds']),
+]
 def learn_index():
     import learn
-    cards = ''.join(f'<a class="ifc" href="learn/{a["slug"]}.html"><b>{e(a["h1"])}</b><span>{e(a["desc"])}</span></a>' for a in learn.ARTICLES)
-    body = f"""<section class="fhero"><div class="wrap"><h1>Learn</h1><p class="lead">Plain answers on IFRS 18, IFRS and US GAAP, management accounts, and choosing accounting software for your kind of business.</p></div></section>
-<section class="blk"><div class="wrap"><div class="ifg">{cards}</div><p class="sub" style="margin-top:26px">Looking for worked examples and journal entries? See the <a href="{AP['index']}">Applied IFRS and US GAAP guides</a>.</p></div></section>"""
-    return page('Learn: IFRS, US GAAP and accounting software guides', 'Plain guides on IFRS 18, IFRS versus US GAAP, management accounts packs, and choosing accounting software for your kind of business.', body, here='learn')
+    by = {a['slug']: a for a in learn.ARTICLES}
+    assert all(x in by for _, _, _, L in LEARN_SETS for x in L), 'learn set names an article that does not exist'
+    assert sorted(x for _, _, _, L in LEARN_SETS for x in L) == sorted(by), 'every guide must sit in one learn section'
+    def sec(k, h, d, L):
+        cards = ''.join(f'<a class="lh-c" href="learn/{x}.html"><b>{e(by[x]["h1"])}</b><span>{e(by[x]["lead"].split(". ")[0].rstrip(".") + ".")}</span><i>Read the guide</i></a>' for x in L)
+        return f'<section class="lh-s" id="{k}"><div class="wrap"><div class="lh-h"><h2>{e(h)}</h2><p>{e(d)}</p></div><div class="lh-g">{cards}</div></div></section>'
+    topics = ''.join(
+        f'<div class="lh-t"><h3>{e(l)}<small>{(lambda n: f"{n} guide" + ("" if n == 1 else "s"))(sum(1 for t in IF.TOPICS if t["group"] == k))}</small></h3><ul>' + ''.join(f'<li><a href="{AP["dir"]}/{t["slug"]}.html">{e(t["title"])}</a></li>' for t in IF.TOPICS if t['group'] == k) + '</ul></div>'
+        for k, l in IF.GROUPS)
+    nh = sum(len(v) for v in HARD.values())
+    body = f"""<section class="fhero"><div class="wrap"><h1>Learn</h1><p class="lead">Free books, worked examples and plain guides on IFRS, US GAAP, management accounts and choosing accounting software. Nothing to sign up for.</p>
+<div class="jump"><a href="#ebook">Free eBook</a><a href="#applied">Worked examples</a><a href="#choose">Choosing software</a><a href="#business">By business</a><a href="#reporting">Reporting</a></div></div></section>
+<div id="ebook">{EBOOK}</div>
+<section class="lh-s" id="applied"><div class="wrap"><div class="lh-h"><h2>Applied IFRS &amp; US GAAP: worked examples</h2><p>{len(IF.TOPICS)} free guides. Each starts with something that happened in a business, ends with the journal entries, and then works through the {nh} difficult points. Full IFRS, IFRS for SMEs and US GAAP side by side.</p></div>
+<div class="lh-tg">{topics}</div><p class="lh-more"><a class="btn ghost" href="{AP['index']}">See all {len(IF.TOPICS)} guides with their questions</a></p></div></section>
+{''.join(sec(*x) for x in LEARN_SETS)}
+<section class="lh-end"><div class="wrap"><h2>Ready to see it work?</h2><p>Every system opens as a live demo with a sample company, before you pay anything.</p><p class="acts"><a class="btn" href="find.html">Help me choose</a><a class="btn ghost" href="shop.html">See the shop</a></p></div></section>"""
+    return page('Learn: free eBook, IFRS and US GAAP guides, and accounting software advice', 'Learn IFRS and US GAAP with a free eBook and 31 worked guides, and get plain advice on choosing accounting software for your kind of business.', body, here='learn')
 
 SEO = {
  'index.html': ('Offline accounting software to own or rent from $7 a month', 'Complete offline accounting software for retail, manufacturing, contractors, services and accounting firms. Own it once or rent from $7 a month. Try a live demo.'),

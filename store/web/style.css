@@ -794,3 +794,23 @@ section.blk.dark .btn.ghost{background:transparent;color:#F2F7F3;border-color:rg
  .bx2 .bx-nr .bx-ic{flex-basis:28px;width:28px;height:28px}.bx2 .bx-nr .bx-ic svg{width:16px;height:16px}
  .bx2 .bx-stamp{top:3px;right:4px;left:auto}
 }
+
+/* Learn hub */
+.lh-s{padding:56px 0 8px}.lh-s+.lh-s{padding-top:44px}
+.lh-h{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:8px 40px;align-items:end;padding-bottom:18px;border-bottom:2px solid var(--ink);margin-bottom:24px}
+.lh-h h2{font-size:clamp(1.6rem,2.8vw,2.2rem);margin:0}.lh-h p{margin:0;color:var(--mute);max-width:60ch}
+.lh-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.lh-c{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--rule);border-left:5px solid var(--green);border-radius:6px 14px 14px 6px;padding:20px 22px;text-decoration:none;color:var(--ink)}
+.lh-c:hover{border-color:var(--green);box-shadow:0 12px 26px -16px rgba(15,61,51,.55)}
+.lh-c b{font:700 1.12rem/1.28 var(--disp)}.lh-c span{color:var(--mute);font-size:.94rem}.lh-c i{font-style:normal;margin-top:auto;padding-top:6px;font-weight:600;font-size:.9rem;color:var(--green)}
+.lh-tg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.lh-t{background:var(--tint);border-radius:12px;padding:18px 18px 14px}
+.lh-t h3{font:700 1.02rem/1.2 var(--disp);margin:0 0 10px;display:flex;flex-direction:column;gap:3px}.lh-t h3 small{font:500 .78rem var(--mono);color:var(--mute)}
+.lh-t ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.lh-t li a{display:block;padding:6px 0;border-top:1px solid var(--rule);color:var(--ink);text-decoration:none;font-size:.93rem}.lh-t li a:hover{color:var(--green);text-decoration:underline}
+.lh-more{margin:24px 0 0}
+.lh-end{margin-top:64px;padding:56px 0;background:#0F3D33;color:#F2F7F3}.lh-end h2{font-size:clamp(1.7rem,3vw,2.4rem);margin:0 0 10px}.lh-end p{color:#D5E6DB;margin:0 0 20px;max-width:56ch}
+.lh-end .btn.ghost{background:transparent;color:#F2F7F3;border-color:rgba(242,247,243,.45)}.lh-end .acts{display:flex;gap:12px;flex-wrap:wrap}
+@media(max-width:1000px){.lh-tg{grid-template-columns:repeat(2,minmax(0,1fr))}.lh-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.lh-h{grid-template-columns:1fr}.lh-g,.lh-tg{grid-template-columns:1fr}.lh-s{padding-top:40px}}
+.lh-end .btn:not(.ghost){background:#F2F7F3;color:#0F3D33;border-color:#F2F7F3}
