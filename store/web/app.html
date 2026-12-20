@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Accounting Software on the web</title>
+<style>
+@font-face{font-family:"Bricolage Grotesque";font-weight:200 800;font-display:swap;src:url(fonts/bricolage-grotesque.woff2) format("woff2")}
+@font-face{font-family:"Instrument Sans";font-weight:400 700;font-display:swap;src:url(fonts/instrument-sans.woff2) format("woff2")}
+:root{--paper:#FBFCFA;--tint:#E6F1E8;--ink:#12211C;--green:#0F3D33;--accent:#2E9E78;--blue:#2456A6;--red:#C2382E;--rule:#C9DCCD;--mute:#51655E;--card:#fff;--disp:"Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;--text:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:400 16.5px/1.55 var(--text);-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-underline-offset:3px}h1,h2,h3{font-family:var(--disp);letter-spacing:-.02em;line-height:1.1;margin:0}
+button,input,select{font:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:4px}
+.bar{background:var(--green);color:#fff}.bar .in{max-width:1000px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:16px;min-height:60px;flex-wrap:wrap}
+.bar img{height:30px;width:auto;display:block}.bar b{font-family:var(--disp);font-size:1.15rem;letter-spacing:-.01em}.bar .sp{flex:1}
+.bar a,.bar button.lk{color:#fff;background:none;border:0;cursor:pointer;text-decoration:underline;padding:6px 2px;font-size:.95rem}
+main{max-width:1000px;margin:0 auto;padding:34px 20px 70px}
+h1{font-size:clamp(1.9rem,4.5vw,2.8rem)}h2{font-size:1.45rem}.lead{color:var(--mute);max-width:60ch;margin:10px 0 26px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:22px;margin:0 0 16px}
+.card.narrow{max-width:460px;margin-left:auto;margin-right:auto}
+label{display:block;font-weight:600;margin:14px 0 5px}.hint{color:var(--mute);font-size:.92rem;margin:4px 0 0;font-weight:400}
+input[type=text],input[type=email],input[type=password],select{width:100%;padding:11px 12px;border:1px solid #9DB8A6;border-radius:9px;background:#fff;color:var(--ink)}
+.btn{display:inline-block;padding:11px 20px;border-radius:10px;border:1px solid var(--green);background:var(--green);color:#fff;font-weight:600;cursor:pointer;text-decoration:none;margin:14px 10px 0 0}
+.btn.ghost{background:transparent;color:var(--green)}.btn[disabled]{opacity:.55;cursor:wait}
+.msg{border-radius:10px;padding:11px 14px;margin:14px 0 0;background:var(--tint);border:1px solid var(--rule)}.msg.err{background:#FBECEA;border-color:#E9B7B2;color:#7A1D16}
+.row{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}.row>.grow{flex:1 1 280px;min-width:0}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.84rem;font-weight:600;background:var(--tint);color:var(--green)}.pill.off{background:#F6E7C9;color:#6B4A07}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--rule);border-radius:10px;margin:8px 0;cursor:pointer;background:#fff}.opt input{margin-top:5px}.opt b{display:block}
+.small{font-size:.92rem;color:var(--mute)}.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}@media(max-width:640px){.cols{grid-template-columns:1fr}}
+.boot{padding:80px 20px;text-align:center;color:var(--mute)}
+</style></head><body>
+<div id="app"><p class="boot">One moment…</p></div>
+<noscript><p class="boot">The web version needs JavaScript. Please switch it on for this site.</p></noscript>
+<script>
+(function(){
+'use strict';
+var STORE='__STORE__', TYPES=/*TYPES*/{}, API='api/web.php';
+var $app=document.getElementById('app'), CSRF='', ME=null, SLOTS=[];
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+function dt(ts){ return new Date(ts*1000).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}); }
+function api(a,body,qs){
+  var o={method:body===undefined?'GET':'POST',headers:{'Accept':'application/json'},credentials:'same-origin'};
+  if(body!==undefined){ o.headers['Content-Type']='application/json'; o.body=JSON.stringify(body); }
+  if(CSRF) o.headers['X-CSRF']=CSRF;
+  return fetch(API+'?a='+a+(qs||''),o).then(function(r){ return r.text().then(function(t){ var j=null; try{ j=JSON.parse(t); }catch(e){} if(!j) j={error:'The service did not answer properly. Try again in a moment.'}; j._status=r.status; return j; }); }).catch(function(){ return {error:'No connection. Check your internet and try again.',_status:0}; });
+}
+function shell(inner,signedIn){
+  $app.innerHTML='<div class="bar"><div class="in"><a href="'+STORE+'/" style="text-decoration:none"><img src="logo.png" alt="" onerror="this.style.display=\'none\'"></a><b>Accounting Software on the web</b><span class="sp"></span>'
+    +(signedIn?'<span class="small" style="color:#cfe6d8">'+esc(ME.email)+'</span><button class="lk" id="b-pw">Change password</button><button class="lk" id="b-out">Sign out</button>':'<a href="'+STORE+'/shop">Shop</a>')
+    +'</div></div><main>'+inner+'</main>';
+  if(signedIn){ document.getElementById('b-out').onclick=signOut; document.getElementById('b-pw').onclick=viewPassword; }
+}
+function msg(el,text,err){ el.innerHTML=text?'<div class="msg'+(err?' err':'')+'" role="'+(err?'alert':'status')+'">'+esc(text)+'</div>':''; }
+function busy(btn,on,text){ btn.disabled=on; if(text) btn.textContent=text; }
+
+/* ---- signing in ---- */
+function viewSignIn(note){
+  shell('<h1>Sign in</h1><p class="lead">Use the email address you rented your system with. Your companies are kept safely on our server, and you can open them from any computer or phone.</p>'
+   +'<form class="card narrow" id="f-in" novalidate><label for="e">Email address</label><input type="email" id="e" autocomplete="username" required>'
+   +'<label for="p">Password</label><input type="password" id="p" autocomplete="current-password" required><div id="m">'+(note?'<div class="msg">'+esc(note)+'</div>':'')+'</div>'
+   +'<button class="btn" type="submit">Sign in</button><button class="btn ghost" type="button" id="b-f">Set or reset my password</button></form>'
+   +'<p class="small" style="text-align:center">The web version comes with a monthly rental. <a href="'+STORE+'/shop">See the systems</a>.</p>');
+  var f=document.getElementById('f-in'), m=document.getElementById('m');
+  f.onsubmit=function(ev){ ev.preventDefault(); var b=f.querySelector('button[type=submit]'); busy(b,true,'Signing in…');
+    api('login',{email:f.e.value,password:f.p.value}).then(function(j){ busy(b,false,'Sign in'); if(!j.ok) return msg(m,j.error,true); CSRF=j.csrf; load(); }); };
+  document.getElementById('b-f').onclick=function(){ var em=f.e.value.trim(); if(!em){ msg(m,'Type your email address first, then press this button.',true); f.e.focus(); return; }
+    api('forgot',{email:em}).then(function(j){ msg(m,j.message||j.error,!j.message); }); };
+}
+function viewReset(token){
+  shell('<h1>Choose your password</h1><p class="lead">At least 10 characters. You will use it with your email address each time you sign in.</p>'
+   +'<form class="card narrow" id="f-r" novalidate><label for="p1">New password</label><input type="password" id="p1" autocomplete="new-password" required><label for="p2">Type it again</label><input type="password" id="p2" autocomplete="new-password" required><div id="m"></div><button class="btn" type="submit">Save password and sign in</button></form>');
+  var f=document.getElementById('f-r'), m=document.getElementById('m');
+  f.onsubmit=function(ev){ ev.preventDefault(); if(f.p1.value!==f.p2.value) return msg(m,'The two passwords are not the same.',true);
+    var b=f.querySelector('button'); busy(b,true,'Saving…'); api('reset',{token:token,password:f.p1.value}).then(function(j){ busy(b,false,'Save password and sign in'); if(!j.ok) return msg(m,j.error,true); CSRF=j.csrf; history.replaceState(null,'',location.pathname); load(); }); };
+}
+function viewPassword(){
+  shell('<h1>Change password</h1><form class="card narrow" id="f-c" novalidate><label for="c0">Current password</label><input type="password" id="c0" autocomplete="current-password" required><label for="c1">New password</label><input type="password" id="c1" autocomplete="new-password" required><div class="hint">At least 10 characters. Every other sign-in is ended.</div><div id="m"></div><button class="btn" type="submit">Change password</button><button class="btn ghost" type="button" id="b-b">Back</button></form>',true);
+  var f=document.getElementById('f-c'), m=document.getElementById('m'); document.getElementById('b-b').onclick=viewHome;
+  f.onsubmit=function(ev){ ev.preventDefault(); api('password',{current:f.c0.value,password:f.c1.value}).then(function(j){ if(!j.ok) return msg(m,j.error,true); viewHome('Your password is changed.'); }); };
+}
+function signOut(){ api('logout',{}).then(function(){ CSRF=''; ME=null; viewSignIn('You are signed out.'); }); }
+
+/* ---- the list of rentals and their companies ---- */
+function load(){
+  api('me').then(function(j){
+    if(!j.user){ var m=/^#reset=([a-f0-9]{64})$/.exec(location.hash||''); return m?viewReset(m[1]):viewSignIn(); }
+    ME=j.user; CSRF=j.csrf; SLOTS=j.slots||[]; viewHome();
+  });
+}
+function viewHome(note){
+  var h='<h1>Your companies</h1><p class="lead">Each monthly rental is one company. The kind of business, and IFRS or US GAAP, are chosen when the company is created and stay as they are.</p>';
+  if(typeof note==='string'&&note) h+='<div class="msg" role="status" style="margin:0 0 16px">'+esc(note)+'</div>';
+  if(!SLOTS.length) h+='<div class="card"><h2>No rentals found for this email address</h2><p>The web version comes with a monthly rental of any system, and a rental you take out on the store can be opened here. If you have rented with a different email address, sign out and sign in with that one.</p><a class="btn" href="'+STORE+'/shop">See the systems and rent one</a></div>';
+  SLOTS.forEach(function(s,i){
+    var c=s.company; h+='<div class="card"><div class="row"><div class="grow"><h2>'+esc(c?c.name:s.productName)+'</h2><p class="small" style="margin:6px 0 0">'+esc(s.productName)+' · '+(s.live?'<span class="pill">Rental active</span>':'<span class="pill off">Rental ended: view only</span>')+'</p>'
+      +'<p class="small" style="margin:8px 0 0">'+(c?esc(typeName(c.type,s))+' · '+(c.basis==='usgaap'?'US GAAP':'IFRS')+' · last saved '+dt(c.updated):'No company yet. Create it now: you choose the kind of business, then the basis of the books while you set it up.')+'</p>'
+      +(s.live?'':'<p class="small" style="margin:6px 0 0">The rental ran out on '+dt(s.until)+'. Your records are all kept. Rent the system again to carry on.</p>')+'</div><div>'
+      +(c?'<button class="btn" data-open="'+i+'">Open</button><a class="btn ghost" href="'+API+'?a=export&amp;id='+encodeURIComponent(c.id)+'">Download a copy</a>':(s.live?'<button class="btn" data-new="'+i+'">Create company</button>':''))+'</div></div></div>';
+  });
+  shell(h,true);
+  [].forEach.call($app.querySelectorAll('[data-open]'),function(b){ b.onclick=function(){ openCompany(SLOTS[+b.dataset.open],b); }; });
+  [].forEach.call($app.querySelectorAll('[data-new]'),function(b){ b.onclick=function(){ viewCreate(SLOTS[+b.dataset.new]); }; });
+}
+function typeName(id,s){ var t=(s.types||[]).filter(function(x){ return x.id===id; })[0]; return t?t.name:(TYPES[id]&&TYPES[id].name)||id; }
+function viewCreate(s){
+  var many=s.types.length>1, h='<h1>Create your company</h1><p class="lead">The kind of business is fixed once the company exists, so take a moment over it.</p><form class="card" id="f-n" novalidate>'
+   +'<label for="n">Company name</label><input type="text" id="n" maxlength="120" required>';
+  h+='<label>Kind of business</label>';
+  s.types.forEach(function(t,i){ h+='<label class="opt" style="font-weight:400;margin:8px 0"><input type="radio" name="t" value="'+esc(t.id)+'"'+(i===0?' checked':'')+'><span><b>'+esc(t.name)+'</b></span></label>'; });
+  if(!many) h+='<p class="hint">'+esc(s.productName)+' opens this kind of business. The All-in-One ERP opens any kind.</p>';
+  h+='<div class="msg">The kind of business cannot be changed after the company is created. In the next step you also choose the basis of the books, IFRS or US GAAP, which is fixed from then on too. Everything else can be changed later.</div><div id="m"></div><button class="btn" type="submit">Continue to set up the company</button><button class="btn ghost" type="button" id="b-b">Back</button></form>';
+  shell(h,true); var f=document.getElementById('f-n'), m=document.getElementById('m'); document.getElementById('b-b').onclick=function(){ viewHome(); };
+  f.onsubmit=function(ev){ ev.preventDefault(); var name=f.n.value.trim(); if(!name) return msg(m,'Give the company a name.',true);
+    var t=f.querySelector('input[name=t]:checked').value, b='ifrs';
+    start({id:null,data:null,order:s.order,type:t,basis:b,live:true,name:name,typeName:typeName(t,s),rev:0}); };
+}
+function openCompany(s,btn){
+  busy(btn,true,'Opening…'); api('open',undefined,'&id='+encodeURIComponent(s.company.id)).then(function(j){
+    busy(btn,false,'Open'); if(!j.id) return alert(j.error||'The company could not be opened.');
+    start({id:j.id,data:j.data,order:s.order,type:j.type,basis:j.basis,live:j.live,name:j.name,typeName:typeName(j.type,s),rev:j.rev}); });
+}
+
+/* ---- starting the accounting engine for one company ---- */
+function start(W){
+  var rev=W.rev, queued=null, inflight=null, last=0, dead=false;
+  W.user=ME.email; W.types=TYPES; W.err='';
+  W.home=function(){ location.href=location.pathname; };
+  W.signOut=function(){ api('logout',{}).then(function(){ location.href=location.pathname; }); };
+  W.create=function(obj,name,basis){ return api('create',{order:W.order,name:name||W.name,type:W.type,basis:basis||W.basis,data:JSON.stringify(obj)}).then(function(j){ if(!j.ok){ W.err=j.error||'The company could not be created.'; return null; } W.id=j.id; rev=j.rev; W.err=''; return j; }); };
+  function pump(){ return (async function(){ try{ while(queued){ var w=2000-(Date.now()-last); if(w>0) await sleep(w); var q=queued; queued=null; last=Date.now();
+      var j=await api('save',{id:W.id,rev:rev,data:q.text,name:q.name}); if(!j.ok){ W.err=j.error||'Not saved.'; if(j._status===401||j._status===403||j._status===409||j._status===402) dead=true; banner(W.err); return false; } rev=j.rev; W.err=''; banner(''); }
+      return true; } finally{ inflight=null; } })(); }
+  W.save=function(text,name){ if(dead||!W.id) return Promise.resolve(false); queued={text:text,name:name}; if(!inflight) inflight=pump(); return inflight; };
+  window.addEventListener('beforeunload',function(e){ if(queued||inflight){ e.preventDefault(); e.returnValue=''; } });
+  function banner(t){ var b=document.getElementById('web-banner'); if(!t){ if(b) b.remove(); return; } if(!b){ b=document.createElement('div'); b.id='web-banner'; b.setAttribute('role','alert'); b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#7A1D16;color:#fff;padding:12px 18px;font:600 15px/1.4 system-ui,sans-serif;text-align:center'; document.body.appendChild(b); } b.textContent=t+(dead?' Your latest changes are not saved. Download a copy of the company from Companies, then reload this page.':''); }
+  window.AFS_WEB=W; window.AFS_ASSETS='_lib/';
+  document.title=(W.name||'Company')+' · Accounting Software';
+  document.body.innerHTML='<div id="root"></div>'; document.body.style.background='';
+  fetch('engine.css',{cache:'no-cache'}).then(function(r){ return r.text(); }).then(function(css){
+    var st=document.createElement('style'); st.id='app-css'; st.textContent=css; document.head.appendChild(st);
+    return ['_lib/xlsx.full.min.js','_lib/chart.umd.js','engine.js'].reduce(function(p,src){ return p.then(function(){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src=src+(src==='engine.js'?'?v=__V__':''); s.onload=res; s.onerror=function(){ rej(new Error(src)); }; document.body.appendChild(s); }); }); },Promise.resolve());
+  }).catch(function(e){ document.body.innerHTML='<p class="boot">The accounting program could not be loaded ('+esc(e.message)+'). Check your internet connection and <a href="">try again</a>.</p>'; });
+}
+load();
+})();
+</script></body></html>

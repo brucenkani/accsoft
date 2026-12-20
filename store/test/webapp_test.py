@@ -1,0 +1,77 @@
+"""The web version in a real browser: the page at /app/, the accounting engine, and the real PHP service behind it.
+Sets a password from the emailed link, creates a company on a rental (kind of business and basis chosen on the page), saves
+work to the server, reloads and opens it again, checks the engine opens one company per rental and is view only when the rental
+has ended.   python3 store/test/webapp_test.py"""
+import os, sys, json, subprocess, tempfile, time, re, sqlite3, shutil
+from playwright.sync_api import sync_playwright
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); API = os.path.join(ROOT, 'store', 'api')
+subprocess.run([sys.executable, os.path.join(ROOT, 'store', 'catalog.py')], check=True, stdout=subprocess.DEVNULL)
+shutil.copy(os.path.join(ROOT, 'store', 'catalog.json'), os.path.join(API, 'catalog.json'))
+T = tempfile.mkdtemp(); PORT = 8795; BASE = 'http://127.0.0.1:%d' % PORT; fails = 0
+def ok(c, m):
+    global fails; print(('  ok   ' if c else '  FAIL ') + m); fails += 0 if c else 1
+subprocess.run([sys.executable, os.path.join(ROOT, 'store', 'build_tools.py'), 'webapp', T], check=True, stdout=subprocess.DEVNULL)
+os.symlink(API, os.path.join(T, 'api'))
+keys = subprocess.run(['php', os.path.join(API, 'tools', 'newkeys.php')], capture_output=True, text=True).stdout.split('\n'); sk = keys[1]
+DB = os.path.join(T, 'data'); os.makedirs(DB)
+open(os.path.join(DB, 'cfg.php'), 'w').write("<?php return ['site'=>'%s','web_url'=>'%s/app','api_url'=>'%s/api','email'=>'hello@accsoft.store','mail_from'=>'x@y.z','charge_currency'=>'ZAR','rate'=>18.5,'licence_secret_key'=>'%s','max_devices'=>4,'db'=>'%s/o.sqlite','installers'=>'%s/inst','mailer'=>function($to,$s,$b){ file_put_contents('%s/mail.txt', \"$to\\n$s\\n$b\\n\", FILE_APPEND); return true; }];" % (BASE, BASE, BASE, sk, DB, DB, DB))
+srv = subprocess.Popen(['php', '-S', '127.0.0.1:%d' % PORT, '-t', T], env=dict(os.environ, STORE_CONFIG=os.path.join(DB, 'cfg.php')), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
+SH = os.environ.get('WEB_SHOTS')
+def shot(pg, n):
+    if SH: os.makedirs(SH, exist_ok=True); pg.screenshot(path=os.path.join(SH, n + '.png'))
+def sql(q, a=()):
+    c = sqlite3.connect(os.path.join(DB, 'o.sqlite')); c.execute(q, a); c.commit(); c.close()
+try:
+    import urllib.request; urllib.request.urlopen(BASE + '/app/api/web.php?a=me').read()   # makes the tables
+    sql("INSERT INTO orders (reference, product, name, email, amount, currency, lkey, created, plan, expires, status) VALUES ('r1','trading','Renter','amy@example.test',7,'USD','AS-AAAAA-BBBBB-CCCCC-DDDDD',?,'rent',?,'active')", (int(time.time()), int(time.time()) + 20 * 86400))
+    with sync_playwright() as pw:
+        br = pw.chromium.launch(); ctx = br.new_context(viewport={'width': 1280, 'height': 900}); pg = ctx.new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.on('dialog', lambda d: d.accept())
+        pg.goto(BASE + '/app/'); pg.wait_for_selector('#f-in')
+        ok('Sign in' in pg.inner_text('h1') and 'Accounting Software on the web' in pg.inner_text('.bar'), 'the page opens on the sign-in form')
+        pg.click('#b-f'); pg.wait_for_selector('.msg[role=alert]'); ok('email address first' in pg.inner_text('#m'), 'asking to reset without an address says what to do')
+        pg.fill('#e', 'amy@example.test'); pg.click('#b-f'); pg.wait_for_selector('.msg[role=status]'); ok('on its way' in pg.inner_text('#m'), 'asking for a link gives a plain answer')
+        tok = re.search(r'/app/#reset=([a-f0-9]{64})', open(os.path.join(DB, 'mail.txt')).read()); ok(bool(tok), "the emailed link points at the web version's own address")
+        pg.goto(BASE + '/app/#reset=' + tok.group(1)); pg.reload(); pg.wait_for_selector('#f-r')
+        pg.fill('#p1', 'a long enough password'); pg.fill('#p2', 'a different password'); pg.click('#f-r button'); pg.wait_for_selector('.msg[role=alert]'); ok('not the same' in pg.inner_text('#m'), 'two different passwords are caught on the page')
+        pg.fill('#p2', 'a long enough password'); pg.click('#f-r button'); pg.wait_for_selector('[data-new]')
+        ok('Your companies' in pg.inner_text('h1') and 'Trading & Retail' in pg.inner_text('main') and 'Rental active' in pg.inner_text('main'), 'after setting the password the rentals are listed')
+        # create
+        shot(pg, '1-list'); pg.click('[data-new]'); pg.wait_for_selector('#f-n'); shot(pg, '2-create'); ok('cannot be changed' in pg.inner_text('#f-n') and pg.locator('input[name=t]').count() == 1, 'a system opens one kind of business; the page warns it is fixed')
+        pg.click('#f-n button[type=submit]'); pg.wait_for_selector('#f-n .msg.err'); ok('name' in pg.inner_text('#m').lower(), 'a company needs a name')
+        pg.fill('#n', 'Acme Traders'); pg.click('#f-n button[type=submit]')
+        pg.wait_for_function("typeof WZ!=='undefined'&&WZ&&typeof ACTS!=='undefined'", timeout=60000); pg.wait_for_timeout(800)
+        shot(pg, '3-wizard'); ok(pg.evaluate("window.AFS_WEB.type==='trading'&&!!WZ"), 'the engine starts the wizard for the chosen kind of business')
+        pg.evaluate("WZ.name='Acme Traders'; WZ.basis='usgaap'; if(typeof wzDates==='function') wzDates(); if(!WZ.start){ WZ.start='2026-03-01'; }")
+        pg.evaluate("ACTS['wz-create']()"); pg.wait_for_function("window.AFS_WEB&&window.AFS_WEB.data==='created'", timeout=30000)
+        info = pg.evaluate("({n:S.company.name,k:S.company.kind,b:S.company.basis,ops:S.company.ops,id:CO_ID,sample:!!S.isSample})")
+        ok(info['n'] == 'Acme Traders' and info['k'] == 'trading' and info['b'] == 'usgaap' and info['ops'] == ['trade'] and info['id'] and not info['sample'], 'the company is created with its kind, basis and operations: %s' % info)
+        pg.wait_for_timeout(500); shot(pg, '4-dashboard'); ok(pg.evaluate("!demoLike()"), 'the new company is not treated as a demo'); ok(pg.evaluate("document.querySelectorAll('.demo-bar').length")==0, 'no demo bar')
+        # work is saved to the server
+        pg.evaluate("S.company.tradingName='Acme Wholesale'; dirty? dirty(): save();"); pg.wait_for_function("document.querySelector('#savestate')&&/Saved to your account/.test(document.querySelector('#savestate').textContent)", timeout=30000)
+        ok(True, 'a change is saved to the account, and the page says so')
+        sv = pg.evaluate("fetch('api/web.php?a=me',{credentials:'same-origin'}).then(r=>r.json())"); co = sv['slots'][0]['company']; ok(co and co['name'] == 'Acme Traders' and co['rev'] >= 2 and co['basis'] == 'usgaap', 'the server holds the company, its revision moved on: rev %s' % (co or {}).get('rev'))
+        # the Companies page is the one company
+        pg.evaluate("location.hash='companies'"); pg.wait_for_selector('.cocard'); shot(pg, '5-companies'); t = pg.inner_text('#main'); ok('kept safely on our server' in t and 'Acme Traders' in t and 'Sign out' in t and 'US GAAP' in t, 'the Companies page shows the one company, its basis, and the way out')
+        pg.evaluate("ACTS['co-new']()"); pg.wait_for_timeout(300); tt = pg.evaluate("[...document.querySelectorAll('.toast,[role=status],#toast')].map(e=>e.textContent).join('|')"); ok('Each rental is one company' in tt, 'a second company on the same rental is not offered: %s' % tt[:80])
+        # reload: back to the list, open it, the books are as left
+        pg.goto(BASE + '/app/'); pg.wait_for_selector('[data-open]'); ok('Acme Traders' in pg.inner_text('main') and 'US GAAP' in pg.inner_text('main'), 'after a reload the page remembers the sign-in and lists the company')
+        pg.click('[data-open]'); pg.wait_for_function("typeof S!=='undefined'&&S&&S.company&&!S.isSample", timeout=60000); pg.wait_for_timeout(600)
+        again = pg.evaluate("({n:S.company.name,t:S.company.tradingName,b:S.company.basis,k:S.company.kind})"); ok(again == {'n': 'Acme Traders', 't': 'Acme Wholesale', 'b': 'usgaap', 'k': 'trading'}, 'opened again, the books are exactly as left: %s' % again)
+        ok(pg.evaluate("licEditable()") is True, 'while the rental is active the books can be changed')
+        # a second browser window changes the same company; the first one is told, not allowed to overwrite
+        pg2 = ctx.new_page(); pg2.goto(BASE + '/app/'); pg2.wait_for_selector('[data-open]'); pg2.click('[data-open]'); pg2.wait_for_function("typeof S!=='undefined'&&S&&S.company&&!S.isSample", timeout=60000)
+        pg2.evaluate("S.company.tradingName='From the other window'; save();"); pg2.wait_for_function("/Saved to your account/.test(document.querySelector('#savestate').textContent)", timeout=30000)
+        pg.evaluate("S.company.tradingName='Stale edit'; save();"); pg.wait_for_selector('#web-banner', timeout=30000); ok('somewhere else' in pg.inner_text('#web-banner'), 'a stale copy is stopped with a plain message, and told to download its copy')
+        pg2.close()
+        # the rental ends: view only
+        sql("UPDATE orders SET expires = ?", (int(time.time()) - 40 * 86400,))
+        pg.goto(BASE + '/app/'); pg.wait_for_selector('[data-open]'); ok('Rental ended' in pg.inner_text('main') and 'Download a copy' in pg.inner_text('main'), 'an ended rental is marked on the list, with the download still there')
+        pg.click('[data-open]'); pg.wait_for_function("typeof S!=='undefined'&&S&&S.company&&!S.isSample", timeout=60000); pg.wait_for_timeout(800)
+        ok(pg.evaluate("licEditable()") is False and 'View only' in pg.inner_text('#root'), 'the engine opens it view only, with the banner')
+        ok(len(errs) == 0, 'no script errors in the page: %s' % errs[:3])
+        br.close()
+finally:
+    srv.terminate(); shutil.rmtree(T, ignore_errors=True)
+print('ALL PASSED' if not fails else '%d FAILED' % fails); sys.exit(1 if fails else 0)

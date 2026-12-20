@@ -84,6 +84,12 @@ function db(): PDO {
     if (!in_array('cust_code', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN cust_code TEXT DEFAULT ''");
     if (!in_array('test', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN test INTEGER DEFAULT 0");   // paid in Paystack's test mode: no real money, can be erased in admin
     if (!in_array('sub_off', $cols, true)) $d->exec("ALTER TABLE orders ADD COLUMN sub_off INTEGER DEFAULT 0");   // rent: cancelled, no further charges
+    /* the web version: a sign-in per person, and each company's books kept on the server (compressed). One rental is one company. */
+    $d->exec('CREATE TABLE IF NOT EXISTS web_users (id INTEGER PRIMARY KEY, email TEXT UNIQUE, pass TEXT, created INTEGER, last_login INTEGER)');
+    $d->exec('CREATE TABLE IF NOT EXISTS web_sessions (id TEXT PRIMARY KEY, user_id INTEGER, csrf TEXT, created INTEGER, seen INTEGER)');
+    $d->exec('CREATE TABLE IF NOT EXISTS web_resets (id TEXT PRIMARY KEY, user_id INTEGER, expires INTEGER)');
+    $d->exec('CREATE TABLE IF NOT EXISTS web_companies (id TEXT PRIMARY KEY, user_id INTEGER, order_id INTEGER, name TEXT, type TEXT, basis TEXT, rev INTEGER DEFAULT 1, data BLOB, size INTEGER DEFAULT 0, created INTEGER, updated INTEGER, deleted INTEGER DEFAULT 0)');
+    $d->exec('CREATE INDEX IF NOT EXISTS wc_user ON web_companies (user_id, deleted)');
     $d->exec('CREATE TABLE IF NOT EXISTS rent_payments (reference TEXT PRIMARY KEY, order_id INTEGER, amount INTEGER, created INTEGER)');
     /* visit statistics: no cookies, no IP address kept. vid is a one-way code of address + browser + a salt that changes every day */
     $d->exec('CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER, day TEXT, vid TEXT, ev TEXT, path TEXT, ref TEXT, src TEXT, med TEXT, camp TEXT, term TEXT, dev TEXT, br TEXT, lang TEXT, x TEXT)');
@@ -158,6 +164,9 @@ function sweep(PDO $d, int $now): void {
     $d->prepare('DELETE FROM psessions WHERE created < ?')->execute([$now - 14400]);
     $d->prepare('DELETE FROM sessions WHERE created < ?')->execute([$now - 43200]);
     $d->prepare('DELETE FROM resets WHERE expires < ?')->execute([$now]);
+    $d->prepare('DELETE FROM web_sessions WHERE created < ?')->execute([$now - 14 * 86400]);
+    $d->prepare('DELETE FROM web_resets WHERE expires < ?')->execute([$now]);
+    $d->prepare('DELETE FROM web_companies WHERE deleted > 0 AND deleted < ?')->execute([$now - 30 * 86400]);   // a deleted company is kept for 30 days in case it was a mistake
     $d->prepare('DELETE FROM events WHERE t < ?')->execute([$now - STATS_KEEP_DAYS * 86400]);
     $old = $now - SUPPORT_KEEP_YEARS * 31557600;
     $d->prepare("DELETE FROM messages WHERE ticket_id IN (SELECT id FROM tickets WHERE status = 'closed' AND updated < ?)")->execute([$old]);

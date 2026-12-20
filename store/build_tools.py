@@ -53,6 +53,26 @@ LIFO_HOOKS = [
   "s.qty=q4(s.qty+m.qty); s.value=r2(s.value+v-fix); if(_lifo) _lifo.after(m.item,m,s,m.qty>1e-9?(v-fix)/m.qty:avg);"),
 ]
 
+
+# The web version: the same engine, but a company's books are kept on the server instead of in the browser, and the
+# company is chosen (or created) on the page before the engine starts (store/web/app). Each replacement must match once.
+WEB_HOOKS = [
+ ("async function bkBoot(){\nif(DESKTOP){",
+  "async function bkBoot(){\nif(window.AFS_WEB){ const W=window.AFS_WEB; if(W.data){ S=bkNormalize(JSON.parse(W.data)); CO_ID=W.id; return; } S=sampleBooksState(); CO_ID=null; return; }\nif(DESKTOP){"),
+ ("else if(IDB){ if(!CO_ID) return; await idbPut('companies'",
+  "else if(window.AFS_WEB){ if(!CO_ID||!S||S.isSample) return; const okw=await window.AFS_WEB.save(companyText(),S.company&&S.company.name); if(ss) ss.textContent=okw?('Saved to your account · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})):('Not saved yet: '+window.AFS_WEB.err); }\nelse if(IDB){ if(!CO_ID) return; await idbPut('companies'"),
+ ("async function coList(){\nif(DESKTOP)",
+  "async function coList(){\nif(window.AFS_WEB) return [{key:CO_ID,name:S.company.name,current:true,updated:Date.now()}];\nif(DESKTOP)"),
+ ("async function coOpen(key){\nawait saveNow();",
+  "async function coOpen(key){\nif(window.AFS_WEB){ await saveNow(); window.AFS_WEB.home(); return; }\nawait saveNow();"),
+ ("async function coCreate(state){\nawait saveNow();",
+  "async function coCreate(state){\nif(window.AFS_WEB){ await webCreate(state); return; }\nawait saveNow();"),
+ ("function licEditable(){\nif(DESKTOP)",
+  "function licEditable(){\nif(window.AFS_WEB&&window.AFS_WEB.live===false&&S&&!S.isSample) return false;\nif(DESKTOP)"),
+ ("if(!LIC||LIC.ok!==false||licEditable()) return '';",
+  "if(window.AFS_WEB&&window.AFS_WEB.live===false&&S&&!S.isSample) return '<div class=\"lic-bar bad\" role=\"status\"><span><b>View only.</b> This rental has ended, so nothing more can be saved. Your records are all kept and can be downloaded from Companies. Rent the system again to carry on.</span></div>';\nif(!LIC||LIC.ok!==false||licEditable()) return '';"),
+]
+
 def engine(p, **extra):
     app = rd('books/app.js')
     # Stock costing: the store's tools can cost stock last in, first out under US GAAP. The firm's engine file is not edited;
@@ -61,6 +81,10 @@ def engine(p, **extra):
     for old, new in LIFO_HOOKS:
         assert app.count(old) == 1, 'stock costing in books/app.js has changed: update LIFO_HOOKS in store/build_tools.py (' + old[:50] + ')'
         app = app.replace(old, new)
+    if extra.get('web'):
+        for old, new in WEB_HOOKS:
+            assert app.count(old) == 1, 'the engine has changed where the web version hooks in: update WEB_HOOKS in store/build_tools.py (' + old[:50] + ')'
+            app = app.replace(old, new)
     # the product's own name and the store's address in place of the firm's (file names and the company-file type stay as they are)
     app = re.sub(r"(?<![/A-Za-z.])BizManager(?!-Setup|\.apk|\.exe|\.ico|[A-Za-z])", p['name'], app)
     app = app.replace("version:'" + re.search(r"version:'([0-9.]+)'", app).group(1) + "'", "version:'" + p.get('version', '1.0.0') + "'", 1)   # the tool's own version
@@ -70,7 +94,8 @@ def engine(p, **extra):
     for old, new in (("'UIF/NAPSA employee'", "'Social security employee'"), ("'UIF/NAPSA employer'", "'Social security employer'"), ("'NHIMA','SDL/levy'", "'Health fund','Levy'")): app = app.replace(old, new)   # Excel headings
     app = app.replace('hello@bizmanager.co.za', CAT['store']['email']).replace('Virtual Business Managers', CAT['store']['name'])
     app = re.sub(r"(?<![@/.A-Za-z])bizmanager\.co\.za(?![/A-Za-z])", CAT['store']['domain'], app)
-    return pack('window.AFS_EDITION=' + json.dumps(edition(p, **extra), ensure_ascii=False) + ';\n' + app + '\n' + rd('books/edition.js') + ''.join('\n' + rd('books/' + v + '.js') for v in ('clinic', 'trust', 'hotel', 'school') if p['id'] in (v, 'erp')) + ('\n' + rd('books/verticals.js') if p['id'] == 'erp' else ''))   # the All-in-One carries every specialist layer, switched on company by company
+    webjs = ("if(window.AFS_WEB&&window.AFS_WEB.basis) window.AFS_EDITION.basis=window.AFS_WEB.basis;\n" if extra.get('web') else '')
+    return pack('window.AFS_EDITION=' + json.dumps(edition(p, **extra), ensure_ascii=False) + ';\n' + webjs + app + '\n' + rd('books/edition.js') + ''.join('\n' + rd('books/' + v + '.js') for v in ('clinic', 'trust', 'hotel', 'school') if p['id'] in (v, 'erp')) + ('\n' + rd('books/verticals.js') if p['id'] == 'erp' else '') + ('\n' + rd('books/web.js') if extra.get('web') else ''))   # the All-in-One carries every specialist layer, switched on company by company
 
 def web(out):
     css = rd('books/styles.css'); A = os.path.join(ROOT, 'site_static', 'assets')
@@ -96,8 +121,32 @@ def web(out):
         done.append(p['id'])
     print('demos:', ', '.join(done))
 
+
+def webapp(out):
+    """The web version: the sign-in page, the All-in-One engine with server storage, and the small files it needs, in <out>/app/."""
+    css = rd('books/styles.css'); A = os.path.join(ROOT, 'site_static', 'assets'); d = os.path.join(out, 'app'); lib = os.path.join(d, '_lib'); os.makedirs(lib, exist_ok=True)
+    for f in ('xlsx.full.min.js', 'chart.umd.js', 'jspdf.umd.min.js', 'html2canvas.min.js'): shutil.copy(os.path.join(A, f), lib)
+    if os.path.isdir(os.path.join(A, 'fonts')): shutil.copytree(os.path.join(A, 'fonts'), os.path.join(lib, 'fonts'), dirs_exist_ok=True)
+    shutil.copytree(os.path.join(HERE, 'web', 'fonts'), os.path.join(d, 'fonts'), dirs_exist_ok=True); shutil.copy(os.path.join(HERE, 'web', 'logo.png'), d)
+    fonts = re.search(r'<style>(@font-face.*?)</style>', rd('books/templates/desk.html'), re.S)
+    open(os.path.join(d, 'engine.css'), 'w', encoding='utf-8').write((fonts.group(1).replace('url("fonts/', 'url("_lib/fonts/') if fonts else '') + '\n' + css)
+    erp = next(x for x in CAT['products'] if x['id'] == 'erp')
+    js = engine(erp, web=True, back=CAT['store']['url'] + '/', buy=CAT['store']['url'] + '/shop')
+    open(os.path.join(d, 'engine.js'), 'w', encoding='utf-8').write(js)
+    VERT = {'clinic': ['clinic'], 'trust': ['trust'], 'hotel': ['hotel'], 'school': ['school']}
+    types = {p['id']: {'name': p['name'], 'ops': p.get('ops') or [], 'verticals': VERT.get(p['id'], [])} for p in CAT['products'] if p['id'] in CAT['sold'] and p['id'] != 'suite'}
+    types['erp'] = {'name': 'More than one kind of business', 'ops': ['trade', 'mfg', 'svc'], 'verticals': []}
+    html = open(os.path.join(HERE, 'web', 'app.html'), encoding='utf-8').read()
+    html = html.replace('/*TYPES*/{}', json.dumps(types, ensure_ascii=False)).replace('__STORE__', CAT['store']['url']).replace('__V__', str(int(__import__('time').time())))
+    open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(html)
+    os.makedirs(os.path.join(d, 'api'), exist_ok=True)   # the web version reaches the store's service through this one small file, so it works on the main site (/app/) and on a subdomain of its own
+    open(os.path.join(d, 'api', 'web.php'), 'w').write("<?php\n/* The web version's way in to the store's service (api/web.php, one folder above the app's own). */\nrequire __DIR__ . '/../../api/web.php';\n")
+    open(os.path.join(d, '.htaccess'), 'w').write('Options -Indexes\n<FilesMatch "\\.(js|css|html)$">\nHeader set Cache-Control "no-cache"\n</FilesMatch>\n')
+    print('web app: app/ (%d KB engine)' % (len(js) // 1024))
+
 if __name__ == '__main__':
     if len(sys.argv) >= 3 and sys.argv[1] == 'web': web(sys.argv[2])
+    elif len(sys.argv) >= 3 and sys.argv[1] == 'webapp': webapp(sys.argv[2])
     elif len(sys.argv) >= 4 and sys.argv[1] == 'app':
         p = next(x for x in CAT['products'] if x['id'] == sys.argv[2] and not x.get('addonOf')); R = os.path.join(sys.argv[3], 'renderer')
         open(os.path.join(R, 'app.js'), 'w', encoding='utf-8').write(engine(p))

@@ -1,0 +1,34 @@
+/* ===== Web version =====
+   Added to the engine only for the web build (store/build_tools.py webapp). The page in store/web/app signs the person in and
+   chooses the rental, then starts the engine with window.AFS_WEB: the company's books (or, for a rental with no company yet,
+   the choices made for the new one) and the functions that save to the server. This file does what the engine cannot do by
+   itself: create the company on the server when the wizard finishes, and replace the Companies page, which in the browser
+   version lists what is stored in the browser. One rental is one company, so the list is that one company. */
+const WB=window.AFS_WEB;
+async function webCreate(state){
+  const s=bkNormalize(state); if(!s.company) return;
+  const own=s.company.basis==='usgaap'||s.company.basis==='ifrs';   // a company file brought in from Windows keeps its own basis
+  s.company.basis=own?s.company.basis:WB.basis; s.company.kind=WB.type;
+  const t=(WB.types||{})[WB.type]||{}; if(Array.isArray(t.ops)&&t.ops.length) s.company.ops=t.ops.slice();
+  s.books=s.books||{}; if(Array.isArray(t.verticals)&&t.verticals.length) s.books.verticals=t.verticals.slice();
+  s.isSample=false;
+  const r=await WB.create(Object.assign({format:CO_FORMAT,savedAt:new Date().toISOString()},s),s.company.name,s.company.basis);
+  if(!r){ toast('The company could not be saved: '+(WB.err||'try again.')); return; }
+  S=s; CO_ID=r.id; WB.data='created'; _M=null; _MA=null; bkInvalidate(); renderShell(); location.hash=S.books&&S.books.enabled?'dash':'home'; route();
+}
+{ const _cn=ACTS['co-new']; ACTS['co-new']=async function(){
+    if(WB.data){ toast('Each rental is one company. To add another company, rent another system, then open it from your list.'); return; }
+    const r=await _cn.apply(this,arguments);
+    try{ if(WZ){ WZ.basis=WB.basis; WZ.country='OTHER'; if(WB.type==='npo'){ WZ.etype='npo'; WZ.vatReg=false; } } }catch(e){}
+    return r; }; }
+{ const _ci=ACTS['co-import']; ACTS['co-import']=function(){ if(WB.data){ toast('This rental already has its company.'); return; } return _ci.apply(this,arguments); }; }
+PAGES.companies=async main=>{
+  const u=WB.user||'';
+  main.innerHTML=bkHead('Home','Your company','This company is kept safely on our server, saved as you work, and you can sign in from any computer or phone. Download a copy whenever you like: the file also opens in the Windows program.',
+    `<button class="btn" data-act="co-export">Download this company</button><button class="btn" data-act="web-home">My companies</button><button class="btn" data-act="web-out">Sign out</button>`)
+    +`<div class="steps cogrid"><div class="cocard cur"><span class="nm">${esc(S.company.name)}</span><span class="meta">${esc(WB.typeName||'')} · ${WB.basis==='usgaap'?'US GAAP':'IFRS'}</span><span class="meta">Signed in as ${esc(u)}</span><span>${pill('open','Open now')} ${WB.live===false?pill('neutral','View only'):''}</span></div></div>`
+    +`<p class="small muted" style="max-width:640px;margin-top:14px">The kind of business and the basis of the books (IFRS or US GAAP) were chosen when this company was created and stay as they are. Each rental is one company: to run another company, rent another system.</p>`;
+};
+ACTS['web-home']=async()=>{ await saveNow(); WB.home(); };
+ACTS['web-out']=async()=>{ await saveNow(); WB.signOut(); };
+if(!WB.data){ location.hash='#wizard'; DEMO_T=Date.now()+86400000; }   // the placeholder company the wizard starts from is not shown as a demo
