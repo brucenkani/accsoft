@@ -1156,7 +1156,7 @@ def clean_links(s):
 def main(out, shots=None):
     global HAS_DESIGNER; HAS_DESIGNER = bool(shots) and os.path.exists(os.path.join(shots, 'designer.png'))
     os.makedirs(os.path.join(out, 'product'), exist_ok=True); os.makedirs(os.path.join(out, 'learn'), exist_ok=True)
-    PAGES = []; NOINDEX = ('checkout.html', 'portal.html', 'support.html', 'exclude.html', 'home-classic.html')
+    PAGES = []; NOINDEX = ('checkout.html', 'portal.html', 'exclude.html', 'home-classic.html')
     def w(n, s):
         if n.endswith('.html'):   # every page says which address is its own, how it looks when shared, and carries the icon
             url = ST['url'] + '/' + ('' if n == 'index.html' else n[:-5]); root = '../' * n.count('/')
@@ -1207,6 +1207,7 @@ def main(out, shots=None):
     open(os.path.join(out, 'favicon.svg'), 'w').write(LOGO.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ', 1).replace(' aria-hidden="true"', ''))
     seen = []; [seen.append(u) for u in PAGES if u not in seen]
     open(os.path.join(out, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc><lastmod>{__import__("datetime").date.today().isoformat()}</lastmod></url>\n' for u in seen) + '</urlset>\n')
+    open(os.path.join(out, '6f42035611c45b85c65bffa85d0b086e.txt'), 'w').write('6f42035611c45b85c65bffa85d0b086e')  # IndexNow ownership key
     open(os.path.join(out, 'robots.txt'), 'w').write('User-agent: *\nDisallow: /api/\nDisallow: /demo/\nDisallow: /checkout\nDisallow: /portal\nDisallow: /web/\nSitemap: ' + ST['url'] + '/sitemap.xml\n')
     shutil.copy(os.path.join(HERE, 'web', 'htaccess'), os.path.join(out, '.htaccess'))
     print('site written to', out)
