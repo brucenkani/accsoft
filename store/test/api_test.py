@@ -191,6 +191,7 @@ try:
     st, pg = adm('admin.php?p=orders'); ok(st == 401 and 'Test Buyer Ltd' not in pg, 'orders are not shown to someone who is not signed in')
     st, pg = adm('admin.php?p=login', {'username': 'bruce', 'password': 'not-the-password'}); ok('do not match' in pg and 'Overview' not in pg, 'a wrong password does not sign in')
     st, pg = adm('admin.php?p=login', {'username': 'bruce', 'password': 'a-long-password-1'}); ok(st == 200 and 'Overview' in pg and 'Sales by product' in pg, 'the username and the right password sign the owner in to the overview')
+    st, pg = adm('admin.php?p=login', {'username': 'bruce', 'password': 'a-long-password-1'}); ok(st == 200 and 'Overview' in pg and 'open too long' not in pg, 'signing in again while a sign-in is still open works, not "form expired"')
     csrf = re.search(r'name="csrf" value="([a-f0-9]+)"', pg).group(1)
     # ---- visit statistics ----
     UA = {'User-Agent': 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36', 'Accept-Language': 'en-ZM,en;q=0.9', 'CF-IPCountry': 'ZM'}

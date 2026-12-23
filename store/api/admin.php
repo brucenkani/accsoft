@@ -84,7 +84,9 @@ function oops(string $title, string $msg, ?array $A = null): void { http_respons
 /* ---------- pages open to someone not signed in ---------- */
 $S = session_now(); $A = null;
 if ($S) { $A = one('SELECT * FROM admins WHERE id = ? AND disabled = 0', [$S['admin_id']]); if ($A) { $A['csrf'] = $S['csrf']; $A['sid'] = $S['id']; } else { session_end(); $S = null; } }
-if ($POST && $A && !hash_equals($A['csrf'], (string)($_POST['csrf'] ?? ''))) { http_response_code(403); echo frame('That form has expired', '<p>Open the page again and retry.</p>', null); exit; }
+/* a sign-in form posted while an older session (or a half-finished one, waiting for the code) is still on the phone: start the sign-in over instead of refusing it */
+if ($POST && $p === 'login' && isset($_POST['username'], $_POST['password'])) { if ($S) session_end(); $S = null; $A = null; }
+if ($POST && $A && !hash_equals($A['csrf'], (string)($_POST['csrf'] ?? ''))) { http_response_code(403); echo frame('That page was open too long', '<p>Your sign-in changed since this page opened (you signed out, signed in somewhere else, or it sat idle). Nothing was saved.</p><p><a class="btn" href="admin.php?p=dash">Go back to the admin and try again</a></p>', null); exit; }
 $CS = $A ? '<input type="hidden" name="csrf" value="' . h($A['csrf']) . '">' : '';
 $count = (int)one('SELECT COUNT(*) c FROM admins')['c'];
 
