@@ -23,7 +23,7 @@ function rawItems(){ if(RAW_ITEMS) return RAW_ITEMS; const map={}; let M=[]; { c
   M.forEach(g=>{ if(g.link) map[g.link]=[g.link,g.label,'','info']; (g.cols||[]).forEach(c=>c.items.forEach(i=>{ if(!map[i[0]]) map[i[0]]=i; })); });
   if(Object.keys(map).length>20){ RAW_ITEMS=map; blockSet(); }
   return map; }
-function blockSet(){ if(!RAW_ITEMS) return; BLOCK=new Set(Object.keys(RAW_ITEMS).map(base).concat(MODULE_ONLY)); ALLOW.forEach(p=>BLOCK.delete(p)); ['dash','companies','wizard','archive'].forEach(p=>BLOCK.delete(p)); }
+function blockSet(){ if(!RAW_ITEMS) return; if(FULL||ALLOW.has('inv')) ALLOW.add('rinv'); BLOCK=new Set(Object.keys(RAW_ITEMS).map(base).concat(MODULE_ONLY)); ALLOW.forEach(p=>BLOCK.delete(p)); ['dash','companies','wizard','archive'].forEach(p=>BLOCK.delete(p)); }
 /* ---- add-ons: extra pages a second licence key switches on inside this tool ---- */
 const ADDON=new Set(); const ADEFS=ED.addonDefs||[];
 function applyAddons(ids){ let ch=false; (ids||[]).forEach(id=>{ const a=ADEFS.find(x=>x.id===id); if(!a||ADDON.has(id)) return; ADDON.add(id); ch=true; [].concat(a.pages||[],a.also||[]).forEach(p=>ALLOW.add(base(p))); (a.reports||[]).forEach(r=>REP_OK.add(r)); (a.menu||[]).forEach(g=>{ if(g.link) ALLOW.add(base(g.link)); (g.cols||[]).forEach(c=>c.items.forEach(i=>ALLOW.add(base(i)))); }); });

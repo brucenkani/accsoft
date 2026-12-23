@@ -80,7 +80,9 @@
     "Customer statements, aged debtors and collections",
     "Your own document layout, numbering, taxes and currency",
     "Price list of products and services",
-    "Hand-over file for your accountant"
+    "Hand-over file for your accountant",
+    "Recurring invoices, as many per customer as you need",
+    "Import customers, suppliers and items from Excel or CSV"
    ],
    "audience": "Any business that bills customers",
    "stage": 1,

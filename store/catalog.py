@@ -20,7 +20,7 @@ def P(id, name, tagline, blurb, features, audience, stage, price, icon, pages, m
 PRODUCTS = [
  P('invoicing', 'Invoicing & Quotes', 'Quote, invoice and get paid.',
    'Professional quotes, sales orders, delivery notes, invoices and credit notes, with customer statements and a collections list that shows who to chase today.',
-   ['Quotes that convert to orders and invoices in one click', 'Delivery notes, credit notes and customer receipts', 'Customer statements, aged debtors and collections', 'Your own document layout, numbering, taxes and currency', 'Price list of products and services', 'Hand-over file for your accountant'],
+   ['Quotes that convert to orders and invoices in one click', 'Delivery notes, credit notes and customer receipts', 'Customer statements, aged debtors and collections', 'Your own document layout, numbering, taxes and currency', 'Price list of products and services', 'Hand-over file for your accountant', 'Recurring invoices, as many per customer as you need', 'Import customers, suppliers and items from Excel or CSV'],
    'Any business that bills customers', 1, 990, 'doc',
    ['quote', 'so', 'dn', 'inv', 'crn', 'rcp', 'batchrcp', 'customers', 'collect'],
    menu=[{'label': 'Sales', 'cols': [{'h': 'Documents', 'items': ['quote', 'so', 'dn', 'inv', 'crn']}, {'h': 'Money in', 'items': ['rcp', 'batchrcp', 'collect', 'banks']}]},

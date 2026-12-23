@@ -1,0 +1,43 @@
+// Import customers, suppliers, items and unpaid opening invoices from Excel/CSV (23 Dec 2026). Serve the built demos (python3 -m http.server 8801 in the folder store/build_tools.web wrote to), then run: node store/test/imports_ui.js [with DEMO=<url of a demo>].
+const fs = require('fs');
+const { chromium } = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright');
+let fails = 0; const ok = (c, m) => { console.log((c ? '  ok  ' : '  FAIL') + ' ' + m); if (!c) fails++; };
+const D = '/tmp/claude-0/imp'; fs.mkdirSync(D, { recursive: true });
+fs.writeFileSync(D + '/cust.csv', 'Customer Code,Customer Name,Email,Phone,VAT Number,Terms,Credit limit\nC100,Acme Traders,acc@acme.test,011 555 0100,4123456789,30,"50,000.00"\nC101,Bright Foods,,,,14,\n,Cape Paints,info@cape.test,,,,\nC100,Acme again,,,,,\n');
+fs.writeFileSync(D + '/cust2.csv', 'Code,Name,Phone\nC100,,011 999 0000\n');
+fs.writeFileSync(D + '/supp.csv', 'Supplier,Email\nPaper World,p@pw.test\n');
+fs.writeFileSync(D + '/items.csv', 'SKU,Description,Type,Selling price,Cost price,Quantity on hand,Unit cost\nP-1,Paper A4,stock,"R 85,50",60,100,60\nSV-1,Delivery,service,150,,,\n');
+fs.writeFileSync(D + '/obc.csv', 'Customer,Invoice date,Reference,Due date,Amount owing\nAcme Traders,15/11/2025,INV-881,15/12/2025,"12,500.00"\nNew Customer Ltd,2025-12-01,INV-900,,3000\nBright Foods,2099-01-01,INV-1,,10\n');
+(async () => {
+  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1360, height: 900 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto((process.env.DEMO||'http://localhost:8801/demo/erp/index.html')); await p.waitForTimeout(2500);
+  // AccSoft's demos cannot add a company (that needs a licence key), so the demo company is emptied: no customers, suppliers, items or documents
+  await p.evaluate(() => { const B = S.books; B.customers = []; B.suppliers = []; B.items = []; B.recurInv = []; Object.keys(B.docs).forEach(k => { B.docs[k] = []; }); B.lockDate = ''; B.startDate = '2026-01-01'; S.isSample = false; try { _M = null; } catch (e) {} dirty(); location.hash = '#home'; }); await p.waitForTimeout(800);
+  const imp = async (hash, k, file) => { await p.evaluate(h => { location.hash = h; }, hash); await p.waitForTimeout(900);
+    const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.evaluate(k => { const o = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { HTMLInputElement.prototype.click = o; document.body.appendChild(this); return o.apply(this, arguments); }; ACTS['imx-start']({ dataset: { k } }); }, k)]);
+    await fc.setFiles(file); await p.waitForTimeout(1200); return await p.textContent('#modal').catch(() => ''); };
+  await p.evaluate(() => { location.hash = '#customers'; }); await p.waitForTimeout(900);
+  ok(await p.locator('[data-act=imx-start][data-k=customers]').count() === 1 && await p.locator('[data-act=imx-tpl][data-k=customers]').count() === 1, 'Customers page has Import and Template');
+  let t = await imp('#customers', 'customers', D + '/cust.csv');
+  ok(/3<\/b> new|3 new/.test(t) || t.includes('3 new'), 'preview: 3 new customers (' + t.slice(0, 120).replace(/\s+/g, ' ') + ')');
+  ok(/appears twice/.test(t), 'a repeated code is skipped and reported');
+  await p.click('[data-act=imx-go]'); await p.waitForTimeout(900);
+  const cs = await p.evaluate(() => S.books.customers.map(c => ({ code: c.code, name: c.name, email: c.email, terms: c.terms, lim: c.creditLimit, vat: c.vatNo })));
+  ok(cs.length === 3 && cs.find(c => c.code === 'C100' && c.email === 'acc@acme.test' && c.lim === 50000 && c.vat === '4123456789'), 'customers created with their details');
+  ok(cs.find(c => c.name === 'Cape Paints' && /^CUS/.test(c.code)), 'a customer without a code gets the next code');
+  t = await imp('#customers', 'customers', D + '/cust2.csv'); ok(/1<\/b> to update|1 to update/.test(t) || t.includes('1 to update'), 'second import: 1 to update');
+  await p.click('[data-act=imx-go]'); await p.waitForTimeout(800);
+  ok(await p.evaluate(() => { const c = S.books.customers.find(c => c.code === 'C100'); return c.phone === '011 999 0000' && c.name === 'Acme Traders' && S.books.customers.length === 3; }), 'update changes only the filled cells, no duplicate');
+  t = await imp('#suppliers', 'suppliers', D + '/supp.csv'); await p.click('[data-act=imx-go]'); await p.waitForTimeout(800);
+  ok(await p.evaluate(() => S.books.suppliers.some(s => s.name === 'Paper World' && s.email === 'p@pw.test')), 'supplier imported');
+  t = await imp('#items', 'items', D + '/items.csv'); await p.click('[data-act=imx-go]'); await p.waitForTimeout(800);
+  ok(await p.evaluate(() => { const a = S.books.items.find(i => i.code === 'P-1'), s = S.books.items.find(i => i.code === 'SV-1'); return a && a.type === 'stock' && a.salePrice === 85.5 && a.openQty === 100 && a.openCost === 60 && s && s.type === 'service' && s.salePrice === 150; }), 'items imported (stock with opening quantity, and a service)');
+  await p.evaluate(() => { location.hash = '#opening'; }); await p.waitForTimeout(900);
+  ok(await p.locator('[data-act=imx-start][data-k=obc]').count() === 1, 'Opening balances has Import from Excel for customer balances');
+  t = await imp('#opening', 'obc', D + '/obc.csv'); ok(/after the opening date/.test(t), 'an invoice dated after the opening date is skipped');
+  await p.click('[data-act=imx-go]'); await p.waitForTimeout(900);
+  ok(await p.evaluate(() => { const d = S.books.docs.obc || []; const c = S.books.customers.find(c => c.name === 'New Customer Ltd'); const a = d.find(x => x.ref === 'INV-881'); return d.length === 2 && a && a.amount === 12500 && a.date === '2025-11-15' && a.due === '2025-12-15' && c && d.some(x => x.cust === c.id); }), 'unpaid invoices imported; a missing customer is created');
+  ok(await p.evaluate(() => [...document.querySelectorAll('#main input')].some(i => i.value === 'INV-881')), 'the opening balances page shows them');
+  ok(!errs.length, 'no page errors ' + errs.join(' | '));
+  await b.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

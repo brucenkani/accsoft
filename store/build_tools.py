@@ -73,6 +73,10 @@ WEB_HOOKS = [
   "if(window.AFS_WEB&&window.AFS_WEB.live===false&&S&&!S.isSample) return '<div class=\"lic-bar bad\" role=\"status\"><span><b>View only.</b> This rental has ended, so nothing more can be saved. Your records are all kept and can be downloaded from Companies. Rent the system again to carry on.</span></div>';\nif(!LIC||LIC.ok!==false||licEditable()) return '';"),
 ]
 
+# layers every tool takes (they only act where the page they wrap exists): import from Excel/CSV, and recurring invoices.
+# They load BEFORE books/edition.js so the edition's menu filter sees their menu entry.
+LAYERS = ('imports', 'recurinv')
+
 def engine(p, **extra):
     app = rd('books/app.js')
     # Stock costing: the store's tools can cost stock last in, first out under US GAAP. The firm's engine file is not edited;
@@ -95,7 +99,7 @@ def engine(p, **extra):
     app = app.replace('hello@bizmanager.co.za', CAT['store']['email']).replace('Virtual Business Managers', CAT['store']['name'])
     app = re.sub(r"(?<![@/.A-Za-z])bizmanager\.co\.za(?![/A-Za-z])", CAT['store']['domain'], app)
     webjs = ("if(window.AFS_WEB&&window.AFS_WEB.basis) window.AFS_EDITION.basis=window.AFS_WEB.basis;\n" if extra.get('web') else '')
-    return pack('window.AFS_EDITION=' + json.dumps(edition(p, **extra), ensure_ascii=False) + ';\n' + webjs + app + '\n' + rd('books/edition.js') + ''.join('\n' + rd('books/' + v + '.js') for v in ('clinic', 'trust', 'hotel', 'school') if p['id'] in (v, 'erp')) + ('\n' + rd('books/verticals.js') if p['id'] == 'erp' else '') + ('\n' + rd('books/web.js') if extra.get('web') else ''))   # the All-in-One carries every specialist layer, switched on company by company
+    return pack('window.AFS_EDITION=' + json.dumps(edition(p, **extra), ensure_ascii=False) + ';\n' + webjs + app + ''.join('\n' + rd('books/' + v + '.js') for v in LAYERS) + '\n' + rd('books/edition.js') + ''.join('\n' + rd('books/' + v + '.js') for v in ('clinic', 'trust', 'hotel', 'school') if p['id'] in (v, 'erp')) + ('\n' + rd('books/verticals.js') if p['id'] == 'erp' else '') + ('\n' + rd('books/web.js') if extra.get('web') else ''))   # the All-in-One carries every specialist layer, switched on company by company
 
 def web(out):
     css = rd('books/styles.css'); A = os.path.join(ROOT, 'site_static', 'assets')
