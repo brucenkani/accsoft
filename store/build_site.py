@@ -46,6 +46,13 @@ icon = lambda k: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 THEME_INIT = ("<script>(function(){var t;try{t=localStorage.getItem('accsoft-theme')}catch(e){}"
               "if(t!=='light'&&t!=='dark'){t=window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'}"
               "document.documentElement.setAttribute('data-theme',t)})()</script>")
+# The shop can sell every system or just the All-in-One; an admin switches it under Products and the pages read it from the order service (prices.php).
+# This runs before the page is drawn: it remembers the last answer (so a returning visitor never sees the wrong layout), hides what the layout does not use,
+# and sends a visitor on from the pages that do not exist in one-system mode (the shop, Help me choose, the other systems' pages) to the All-in-One.
+LAYOUT_DEFAULT = ST.get('layout', 'all')
+LAY_INIT = ("<script>(function(){var l='" + LAYOUT_DEFAULT + "',d=document.documentElement,p=location.pathname;try{l=localStorage.getItem('accsoft-lay')||l}catch(e){}"
+            "d.setAttribute('data-lay',l);if(l==='one'){if(/^\\/(shop|find)(\\.html)?\\/?$/.test(p)||/^\\/product\\/(?!erp(\\.html)?\\/?$)/.test(p))location.replace('/product/erp');"
+            "else if(/^\\/checkout/.test(p)&&location.hash!=='#erp')location.hash='#erp'}})()</script>")
 THEME_BTN = ('<button type="button" class="theme-t" aria-label="Switch to dark mode" title="Switch to dark mode">'
              '<svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/>'
              '<path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>'
@@ -57,7 +64,7 @@ THEME_JS = ("<script>(function(){var r=document.documentElement,b=document.query
             "b.addEventListener('click',function(){set(r.getAttribute('data-theme')==='dark'?'light':'dark',true)});"
             "try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',function(e){var s;try{s=localStorage.getItem('accsoft-theme')}catch(x){}if(s!=='light'&&s!=='dark')set(e.matches?'dark':'light',false)})}catch(e){}})()</script>")
 
-LEANNAV = lambda r: f'<a href="{r}shop.html">Shop</a><a href="{r}find.html">Help me choose</a><a href="{r}learn.html">Learn</a><a class="btn sm navweb" href="{r}online.html">Use it online</a><a href="{r}support.html">Support</a>'
+LEANNAV = lambda r: f'<a class="lay-all" href="{r}shop.html">Shop</a><a class="lay-one" href="{r}product/erp.html">Buy</a><a class="lay-all" href="{r}find.html">Help me choose</a><a href="{r}learn.html">Learn</a><a class="btn sm navweb" href="{r}online.html">Use it online</a><a href="{r}support.html">Support</a>'
 
 def page(title, desc, body, root='', script='', here='', lean=True):
     PBAR = f'<a class="pbar" data-pr="promo" href="{root}shop.html"{"" if PROMO else " hidden"}><b>{e((PROMO or {"name": "Offer"})["name"])}</b> {(PROMO or {"pct": 0})["pct"]}% off every product.<span class="cd" data-cd hidden></span></a>'
@@ -66,7 +73,7 @@ def page(title, desc, body, root='', script='', here='', lean=True):
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
-{THEME_INIT}{FONTS}<link rel="stylesheet" href="{root}style.css"></head>
+{THEME_INIT}{LAY_INIT}{FONTS}<link rel="stylesheet" href="{root}style.css"></head>
 <body><div class="sheet{" h2s" if here in ("home2", "shop") else ""}">
 {PBAR}<header class="top"><div class="wrap"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a>
 <nav aria-label="Main">{LEANNAV(root) if lean else ''}{'' if lean else nav('shop', 'shop.html', 'Shop')}{'' if lean else '<a class="fm-nav" href="' + root + 'find.html"' + (' aria-current="page"' if here == 'find' else '') + '>Which system?</a>' + nav('features', 'features.html', 'Features') + nav('learn', 'learn.html', 'Learn') + nav('applied', 'applied.html', 'IFRS &amp; US GAAP')}<a class="btn sm" href="{root}portal.html"{' aria-current="page"' if here == 'portal' else ''}>Portal</a>{THEME_BTN}</nav></div></header>
@@ -290,6 +297,32 @@ def exe_band(p=None):
             f'<p class="small muted exe-n">The first time you open it, Windows may say <b>Unknown publisher</b>. That is normal for a small software maker. Choose <b>More info</b>, then <b>Run anyway</b>.</p></div>'
             f'<ol class="exe-s">{li}</ol></div></div></section>\n')
 
+def one_landing(erp):
+    """The home page when the shop sells one system: a single, simple landing page for the All-in-One. Shown instead of the shelf when an admin picks 'one system' under Products."""
+    types = [p for p in PR if p['status'] == 'available' and not p.get('addonOf') and p['id'] not in ('erp',)]
+    chips = ''.join(f'<a class="one-chip" href="demo/{p["id"]}/"><span class="one-ci">{icon(p["icon"])}</span><span>{e(p["name"])}</span></a>' for p in types)
+    return f"""
+<section class="h2-top one-top"><div class="wrap one-g">
+<div class="h2-t"><h1>One system for any business.</h1>
+<p class="h2-l">Accounting for Windows that runs your sales, stock, payroll and financial statements. Choose your kind of business when you set it up, and it fits: shops, factories, hotels, schools, clinics, non-profits and more. Pay once, keep it, and it works with no internet.</p>
+<p class="h2-c"><a class="h2-b1" href="checkout.html#erp">Buy for {pnow(erp)}</a><a class="h2-b2" href="demo/erp/">Try the live demo</a></p>
+<p class="one-p">{was(erp)} {off(erp)} <span>Or use it online from {rent_now(erp)} a month.</span></p></div>
+<figure class="one-art"><div class="one-bar"><i></i><i></i><i></i><span>Accounting Software</span></div><img src="real/c/erp.jpg" alt="A real screen from the All-in-One system" width="800" height="420" fetchpriority="high"></figure>
+</div></section>
+<section class="one-types"><div class="wrap"><h2>Built for your kind of business</h2>
+<p class="one-s">Pick yours when you create your company. The menus, the reports and the chart of accounts change to match, and you can add companies of other kinds later. Open any of them as a live demo.</p>
+<div class="one-chips">{chips}</div></div></section>
+<section class="one-why"><div class="wrap"><ul class="one-3">
+<li>{ic("offline")}<b>Yours, offline</b><span>Your books stay on your own computer. After you activate it once, it works with no internet at all.</span></li>
+<li>{ic("chart")}<b>Everything in one place</b><span>Invoicing, purchases, stock, payroll, bank, assets and management accounts, with financial statements on IFRS or US GAAP.</span></li>
+<li>{ic("tag")}<b>Pay once, or rent</b><span>Own it with one payment, or use it in your browser from {rent_now(erp)} a month with nothing to install.</span></li></ul></div></section>
+<section class="h2-how"><div class="wrap"><h2>How buying works</h2>
+<ol class="lines ici"><li>{ic("card")}<span>Pay by card</span><i></i><span>1 minute, on Paystack</span></li><li>{ic("key")}<span>The link and licence key reach your email</span><i></i><span>at once</span></li><li>{ic("pc")}<span>Open the email on your Windows PC and install</span><i></i><span>Windows 10 or 11</span></li><li>{ic("chart")}<span>Choose your kind of business and start</span><i></i><span>no internet needed</span></li></ol>
+<form class="h2-m" id="qs-m2" novalidate><label for="qs-e2"><b>Buying from a phone?</b> We will email you the link, so you can open it on your computer.</label><div class="qs-r"><input id="qs-e2" name="email" type="email" inputmode="email" autocomplete="email" placeholder="your@email.com" required><input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="qs-hp"><button class="h2-b1" type="submit">Email me the link</button></div><p class="qs-s" id="qs-s2" role="status"></p></form></div></section>
+<section class="h2-two"><div class="wrap"><a class="h2-card" href="applied.html"><b>Free PDF: Applied IFRS &amp; US GAAP</b><span>209 pages. One company, built entry by entry until the statements are complete. Download it free.</span></a>
+<a class="h2-card" href="demo/erp/"><b>Try it before you buy</b><span>The live demo runs in your browser. Nothing to install, no sign-up.</span></a></div></section>
+<div class="stickybuy"><span><b>Accounting software for Windows</b><br>Pay once, keep it.</span><a class="btn sm" href="checkout.html#erp">Buy now</a></div>"""
+
 def index2():
     """Home page, second design: a shelf of boxed software and an order slip. Fewer parts, prices in sight, Windows said plainly."""
     items = [p for p in PR if p['status'] == 'available' and not p.get('addonOf') and p['id'] != 'erp']
@@ -302,7 +335,7 @@ def index2():
             f'<ol class="eh-s"><li>Double-click the .exe file</li><li>Follow the prompts</li><li>Type your licence key</li><li>Start. It works offline</li></ol>'
             f'<div class="slip-t"><span>Total, pay once</span><b>{pnow(first)}</b></div>'
             f'<p class="slip-n">Pay by card through Paystack. The link and your key reach your email at once.</p></div>')
-    body = f"""
+    body_all = f"""
 <section class="h2-top"><div class="wrap h2g">
 <div class="h2-t"><h1>Accounting software you pay for once and keep.</h1>
 <p class="h2-l">{n} complete systems for Windows, one for each kind of business. You get the installer and a licence key by email. After that it works with no internet, and your books stay on your own computer.</p>
@@ -317,6 +350,8 @@ def index2():
 <a class="h2-card" href="shop.html"><b>Try a system before you buy</b><span>Every system has a live demo that runs in your browser. Nothing to install.</span></a></div></section>
 <div class="stickybuy"><span><b>Accounting software for Windows</b><br>From $15. Pay once, keep it.</span><a class="btn sm" href="shop.html">See the shop</a></div>"""
     script = """<script>(function(){var f=document.getElementById('qs-m');if(!f||!window.fetch)return;var C=window.STORE_CONFIG||{},s=document.getElementById('qs-s');f.addEventListener('submit',function(ev){ev.preventDefault();var d=new FormData(f);if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(String(d.get('email')||''))){s.textContent='Enter a valid email address.';return;}s.textContent='Sending...';fetch((C.api||'/api/')+'sendlink.php',{method:'POST',body:d}).then(function(r){return r.json().catch(function(){return {};});}).then(function(j){if(j&&j.ok){s.textContent='Sent. Check your email and open the link on your PC.';f.reset();if(window.track)track('click','emailme');}else s.textContent=(j&&j.error)||'It could not be sent. Please try again.';}).catch(function(){s.textContent='It could not be sent. Please try again.';});});})();</script>"""
+    script = script + script.replace("'qs-m'", "'qs-m2'").replace("'qs-s'", "'qs-s2'")   # the one-system landing page has its own copy of the phone form
+    body = '<div class="lay-all">' + body_all + '</div><div class="lay-one">' + one_landing(erp) + '</div>'
     return page(ST['name'] + ': accounting software for Windows, pay once and keep it', 'Complete accounting systems for Windows, one for each kind of business. Pay once, get the installer and licence key by email, and run it with no internet.', body, script=script, here='home2', lean=True)
 
 def index():
@@ -927,6 +962,8 @@ function load(){ fetch((C.api||'/api/')+'prices.php',{cache:'no-store'}).then(fu
     else if(a[1]==='off') el.textContent=Math.floor((pr.list-pr.price)*100/pr.list)+'% off';
   });
   ENDS=+j.ends||0; SKEW=(+j.now||0)*1000-Date.now(); tick(); if(!TIMER) TIMER=setInterval(tick,1000);
+  if(j.layout){ var cl=document.documentElement.getAttribute('data-lay'), ok=false; try{ localStorage.setItem('accsoft-lay',j.layout); ok=localStorage.getItem('accsoft-lay')===j.layout; }catch(e){}
+    if(j.layout!==cl){ if(ok){ location.reload(); return; } document.documentElement.setAttribute('data-lay',j.layout); } }
   window.PRICES_READY=true; try{ window.dispatchEvent(new Event('prices:ready')); }catch(e){}
 }).catch(function(){}); }
 load();

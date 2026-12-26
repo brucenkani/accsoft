@@ -38,6 +38,8 @@ function price_overrides(): array {
     return is_array($j) ? $j : [];
 }
 /* the prices the pages show and the order service charges: the built ones, or the ones an admin set */
+/* How the shop is laid out: every system on its own page ('all'), or just the All-in-One ('one'). The admin chooses under Products; the pages read it from prices.php. */
+function shop_layout(): string { return setting('shop_layout') === 'one' ? 'one' : 'all'; }
 function live_prices(): array {
     $c = catalog(); $o = []; $pc = []; $ty = [];
     foreach ($c['types'] ?? [] as $t) $ty[$t['id']] = ['price' => (int)$t['price'], 'list' => (int)$t['list']];
@@ -47,7 +49,7 @@ function live_prices(): array {
     /* the offer bar: the name is the admin's; the percentage is never typed, it is worked out from the original price and the price now of each system */
     $name = isset($ov['offer']['name']) ? (string)$ov['offer']['name'] : (string)($c['store']['promo']['name'] ?? 'Offer'); $on = !isset($ov['offer']['on']) || !empty($ov['offer']['on']);
     $text = ''; if ($on && $pc) { $lo = min($pc); $hi = max($pc); $text = ($lo === $hi && count($pc) === count($o)) ? $hi . '% off every product.' : 'Up to ' . $hi . '% off.'; }
-    return ['symbol' => (string)($c['store']['symbol'] ?? '$'), 'products' => $o, 'rent' => ['price' => (int)$r['price'], 'list' => (int)$r['list']], 'rentBy' => array_map(fn($b) => ['price' => (int)$b['price'], 'list' => (int)$b['list']], $r['by'] ?? []), 'promo' => $text === '' ? '' : trim($name . ' ' . $text), 'offer' => ['name' => $name, 'on' => $on, 'text' => $text], 'pcts' => $pc, 'ends' => (!offer_ended() && $on && $pc) ? offer_ends() : 0, 'now' => time(), 'ended' => offer_ended(), 'types' => $ty];
+    return ['symbol' => (string)($c['store']['symbol'] ?? '$'), 'products' => $o, 'rent' => ['price' => (int)$r['price'], 'list' => (int)$r['list']], 'rentBy' => array_map(fn($b) => ['price' => (int)$b['price'], 'list' => (int)$b['list']], $r['by'] ?? []), 'promo' => $text === '' ? '' : trim($name . ' ' . $text), 'offer' => ['name' => $name, 'on' => $on, 'text' => $text], 'pcts' => $pc, 'ends' => (!offer_ended() && $on && $pc) ? offer_ends() : 0, 'now' => time(), 'ended' => offer_ended(), 'types' => $ty, 'layout' => shop_layout()];
 }
 function product(string $id): ?array { foreach (catalog()['products'] ?? [] as $p) if ($p['id'] === $id) return $p; foreach (catalog()['types'] ?? [] as $p) if ($p['id'] === $id) return $p; return null; }
 function db(): PDO {

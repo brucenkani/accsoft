@@ -316,6 +316,11 @@ try:
     st, pg = adm('admin.php?p=settings'); cs0 = re.search(r'name="csrf" value="([a-f0-9]+)"', pg).group(1); ok('Erase test orders' in pg, 'Settings offers to erase the test orders')
     st, pg = adm('admin.php?p=settings', {'csrf': cs0, 'do': 'erasetest'}); st, pg = adm('admin.php?p=orders'); ok('Sandbox Buyer' not in pg and 'Test Buyer Ltd' in pg, 'erasing test orders removes only the test ones')
     st, pg = adm('admin.php?p=settings'); cs0 = re.search(r'name="csrf" value="([a-f0-9]+)"', pg).group(1); adm('admin.php?p=settings', {'csrf': cs0, 'do': 'paymode', 'mode': 'live'}); st, b = call('mode.php'); ok(json.loads(b) == {'mode': 'live'}, 'switching back to live works')
+    st, b = call('prices.php'); ok(json.loads(b).get('layout') == 'all', 'shop layout is every system until the admin changes it')
+    st, pg = adm('admin.php?p=products'); cs0 = re.search(r'name="csrf" value="([a-f0-9]+)"', pg).group(1); ok('Shop layout: EVERY SYSTEM' in pg, 'the Products page shows the shop layout switch')
+    adm('admin.php?p=products', {'csrf': cs0, 'do': 'layout', 'layout': 'one'}); st, b = call('prices.php'); ok(json.loads(b).get('layout') == 'one', 'admin switches the shop to one system and the pages read it')
+    st, pg = adm('admin.php?p=products'); cs0 = re.search(r'name="csrf" value="([a-f0-9]+)"', pg).group(1); ok('Shop layout: ONE SYSTEM' in pg, 'the switch shows the one-system state')
+    adm('admin.php?p=products', {'csrf': cs0, 'do': 'layout', 'layout': 'all'}); st, b = call('prices.php'); ok(json.loads(b).get('layout') == 'all', 'admin switches back to every system')
     st, pg = browser()('offline.php'); ok('terms.html' in pg and 'privacy.html' in pg, 'order service pages link to the terms and the privacy policy')
     # ---- email me the link (phone visitors) ----
     n0 = len(open(os.path.join(T, 'mail.txt')).read())

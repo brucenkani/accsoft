@@ -892,3 +892,22 @@ a.btn.dl{display:inline-flex;align-items:center;gap:14px;text-align:left;padding
 .sg-t2{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:12px}.sg-t2 li{display:flex;gap:10px;align-items:flex-start;line-height:1.45}.sg-t2 .ic{display:flex;color:#1F7A4D;margin-top:2px}.sg-t2 svg{width:20px;height:20px}
 .sg-lad{background:#E8F1EA;border-radius:12px;padding:12px 16px;margin:0 0 22px;line-height:1.5}.sg-box a.sg-go{text-decoration:none;display:flex}
 .sg-price>b span{color:var(--ink)}.sg-price>span{color:var(--mute)}
+
+/* shop layout: the admin sells every system, or just the All-in-One (see LAY_INIT in build_site.py) */
+html[data-lay=one] .lay-all{display:none!important}
+html:not([data-lay=one]) .lay-one{display:none!important}
+.one-g{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:44px;align-items:center}
+.one-g .h2-t{grid-area:auto;padding-left:30px}.one-g .one-art{grid-area:auto;justify-self:stretch;min-width:0}
+.one-top .h2-t h1{max-width:12ch}
+.one-p{margin:16px 0 0;padding-left:0;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;color:#26323D}.one-p s{opacity:.7}.one-p .off{font-style:normal;font-weight:700;color:var(--stamp)}
+.one-art{margin:0;border:2px solid var(--ink);border-radius:4px;background:#fff;box-shadow:8px 8px 0 var(--ink);overflow:hidden}
+.one-art img{display:block;width:100%;height:auto}
+.one-bar{display:flex;gap:6px;align-items:center;padding:8px 12px;background:var(--ink);color:#fff;font-size:.82rem}.one-bar i{width:9px;height:9px;border-radius:50%;background:#fff;opacity:.5}.one-bar span{margin-left:8px}
+.one-types{padding:54px 0 12px}.one-types h2{font:800 2rem var(--hf);font-stretch:78%;margin:0 0 10px}.one-s{max-width:62ch;line-height:1.55;margin:0 0 22px;color:#26323D}
+.one-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.one-chip{display:flex;align-items:center;gap:12px;padding:13px 15px;border:2px solid var(--ink);border-radius:3px;background:#fff;color:var(--ink);text-decoration:none;font-weight:700}
+.one-chip:hover{background:var(--tag)}.one-ci{display:inline-flex;width:30px;height:30px;flex:none}.one-ci svg{width:100%;height:100%}
+.one-why{padding:40px 0 6px}.one-3{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.one-3 li{display:flex;flex-direction:column;gap:6px;padding:20px;border:2px solid var(--ink);border-radius:3px;background:#fff}.one-3 b{font:800 1.3rem var(--hf);font-stretch:80%}.one-3 span:not(.ic){line-height:1.5;color:#26323D}
+@media(max-width:1000px){.one-g{grid-template-columns:1fr;gap:28px}.one-3{grid-template-columns:1fr}}
+@media(max-width:640px){.one-g .h2-t{padding-left:14px}.one-top .h2-t h1{max-width:none}.one-art{box-shadow:4px 4px 0 var(--ink)}.one-chips{grid-template-columns:1fr 1fr}.one-chip{padding:11px;font-size:.92rem}}
