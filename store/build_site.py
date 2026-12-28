@@ -1090,11 +1090,11 @@ def learn_article(a):
 
 LEARN_SETS = [
  ('choose', 'Choosing accounting software', 'Own or rent, offline or online, and what to check before you pay.',
-  ['buy-or-rent-accounting-software', 'offline-vs-online-accounting-software', 'accounting-software-without-subscription', 'best-offline-accounting-software-for-small-business', 'how-to-choose-ifrs-compliant-accounting-software']),
+  ['buy-or-rent-accounting-software', 'offline-vs-online-accounting-software', 'accounting-software-without-subscription', 'best-offline-accounting-software-for-small-business', 'how-to-choose-ifrs-compliant-accounting-software', 'ifrs-financial-reporting-software', 'all-in-one-erp-accounting-software']),
  ('business', 'Software for your kind of business', 'What each type of business needs from its accounting system.',
   ['accounting-software-for-retail-and-trading', 'accounting-software-for-manufacturing', 'accounting-software-for-hotels-and-guest-houses', 'accounting-software-for-schools-and-nurseries', 'accounting-software-for-clinics-and-medical-practices', 'accounting-software-for-accounting-firms-and-practices', 'accounting-software-for-nonprofits-and-ngos']),
  ('reporting', 'Reporting and standards', 'What changes in your statements, and what a good monthly pack contains.',
-  ['ifrs-18-for-small-companies', 'ifrs-vs-us-gaap-financial-statements', 'management-accounts-pack', 'non-profit-accounting-restricted-funds']),
+  ['ifrs-18-for-small-companies', 'ifrs-vs-us-gaap-financial-statements', 'management-accounts-pack', 'non-profit-accounting-restricted-funds', 'equity-method-investment-in-associates-example']),
 ]
 LH_SEC = {'choose': 'cart', 'business': 'brief', 'reporting': 'chart'}
 LH_IC = {'buy-or-rent-accounting-software': 'repeat', 'offline-vs-online-accounting-software': 'offline', 'accounting-software-without-subscription': 'tag', 'best-offline-accounting-software-for-small-business': 'check', 'how-to-choose-ifrs-compliant-accounting-software': 'shield',

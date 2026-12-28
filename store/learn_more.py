@@ -107,9 +107,9 @@ NEW = [
           ('Is it for hotels as well as guest houses?', 'Yes, for any property that lets rooms by the night. It does not do restaurant tables, event spaces or room service tickets.')],
   'links': [L('Hotels & Guest Houses system', '../product/hotel.html'), L('Live demo', '../demo/hotel/'), L('Find my system', '../find.html')]},
 
- {'slug': 'accounting-software-for-schools-and-nurseries', 'examples': [], 'title': 'Accounting software for schools, nurseries and colleges',
+ {'slug': 'accounting-software-for-schools-and-nurseries', 'examples': [], 'title': 'Accounting software for private schools, academies and nurseries',
   'desc': 'What a school or nursery needs from accounting software: students in classes, fee schedules, one-click term billing, sibling and bursary discounts, and who owes what.',
-  'h1': 'Accounting software for schools, nurseries and colleges',
+  'h1': 'Accounting software for private schools, academies and nurseries',
   'lead': 'A school bills the same fees to many families every term and has to know who has paid. The software should do that billing in one step and keep the books behind it.',
   'parts': [
    ('Students, classes and the parents who pay', '<p>Each student sits in a class, and each family is the account that is billed. Brothers and sisters share one parent account.</p>'),
@@ -151,6 +151,53 @@ NEW = [
           ('Can clients get their records?', 'Yes. A client can be handed their company file, or given reports and statements produced for them.'),
           ('Does it include audit and review files?', 'The Accounting & Audit Practices system includes review and audit files, group consolidation, tax and company secretarial tools beside the practice\'s own books.')],
   'links': [L('Accounting & Audit Practices system', '../product/practices.html'), L('Find my system', '../find.html'), L('Shop all systems', '../shop.html')]},
+
+ {'slug': 'equity-method-investment-in-associates-example', 'examples': [('Carry an associate','../applied/owning-a-third-of-another-company.html')], 'title': 'Equity method of accounting for investments: a worked example under IFRS and US GAAP',
+  'desc': 'How the equity method works for an investment in an associate: the journal entries for your share of profit and for dividends, with a worked example under IAS 28 and US GAAP.',
+  'h1': 'Equity method of accounting for investments: a worked example',
+  'lead': 'When a company owns enough of another company to influence it, but does not control it, the investment is an associate. The equity method carries it at cost, then moves the balance with the associate\'s results.',
+  'parts': [
+   ('When the equity method applies', '<p>Under IFRS (IAS 28) and US GAAP (ASC 323) the equity method is used when the investor has significant influence over the investee. Holding 20% or more of the voting power is the usual starting presumption under both, but board seats, policy-making rights and material transactions can show influence with less, or none with more.</p>'),
+   ('The idea in one line', '<p>The investment starts at cost. Each year it goes up by the investor\'s share of the associate\'s profit and down by its share of any loss. Dividends received are not income: they are a return of part of the investment, so they reduce the carrying amount.</p>'),
+   ('A worked example', '<p>A company buys 30% of an associate for 300,000. In the first year the associate earns a profit of 400,000 and declares dividends of 100,000 in total.</p><ul><li>Share of profit: 30% of 400,000 = <b>120,000</b>.</li><li>Dividend received: 30% of 100,000 = <b>30,000</b>.</li><li>Carrying amount at year end: 300,000 + 120,000 - 30,000 = <b>390,000</b>.</li></ul>'),
+   ('The journal entries', '<ol><li>On purchase: debit Investment in associate 300,000, credit Bank 300,000.</li><li>For the share of profit: debit Investment in associate 120,000, credit Share of profit of associate 120,000.</li><li>For the dividend: debit Bank 30,000, credit Investment in associate 30,000.</li></ol><p>The share of profit appears in the statement of profit or loss. Under IFRS 18 it is classified in the investing category.</p>'),
+   ('Losses, impairment and uniform policies', '<p>If the associate makes losses, the investor\'s share reduces the carrying amount, but not below zero unless the investor has committed to fund the associate. The investment is also tested for impairment when there are signs of it. IFRS asks the associate\'s results to be adjusted to the investor\'s own accounting policies before the share is taken; US GAAP does not require that.</p>'),
+   ('Where IFRS and US GAAP differ', '<p>Both use the same method. The differences are at the edges: IFRS allows a venture capital organisation to measure associates at fair value through profit or loss, and US GAAP lets an investor elect the fair value option for equity method investments. IFRS for SMEs lets a company choose the cost model, the equity method or fair value for associates.</p>')],
+  'faq': [('What is the equity method of accounting?', 'A way of accounting for an investment in an associate. The investment starts at cost and then rises or falls with the investor\'s share of the associate\'s profit or loss, and falls when dividends are received.'),
+          ('Are dividends from an associate income?', 'Not under the equity method. The share of the associate\'s profit is the income. A dividend only moves cash into the bank and reduces the carrying amount of the investment.'),
+          ('What percentage of ownership requires the equity method?', 'There is no fixed percentage. Holding 20% to 50% of the voting power is the usual presumption of significant influence under both IFRS and US GAAP, and the facts can override it.')],
+  'links': [L('Worked example: carry an associate', '../applied/owning-a-third-of-another-company.html'), L('Applied IFRS and US GAAP guides', '../applied.html'), L('Real IFRS statements', '../sample-reports.html#ifrs-1')]},
+
+ {'slug': 'ifrs-financial-reporting-software', 'examples': [], 'title': 'IFRS financial reporting software: what it should do for you',
+  'desc': 'What to look for in an IFRS financial reporting system: statements built from the ledger, IFRS 18 categories, notes and comparatives, leases, consolidation and multiple currencies.',
+  'h1': 'IFRS financial reporting software: what it should do for you',
+  'lead': 'IFRS financial reporting software turns the ledger into the statements a board, a lender or a regulator reads. The test of a good one is how little retyping stands between the books and the final pack.',
+  'parts': [
+   ('Statements built from the ledger', '<p>The statement of financial position, profit or loss, cash flows and changes in equity should come straight from the trial balance, with comparatives. If the figures are copied into a spreadsheet first, errors follow.</p>'),
+   ('Ready for IFRS 18', '<p>IFRS 18 replaces IAS 1 for periods beginning on or after 1 January 2027. The software should let each account be mapped to the operating, investing, financing or income tax category and show the new subtotals.</p>'),
+   ('Notes and disclosures', '<p>The notes carry most of the work: accounting policies, property and equipment, leases, receivables, tax and related parties. A system that drafts the notes from the same data saves the most time at year end.</p>'),
+   ('Leases, impairment and the harder standards', '<p>IFRS 16 leases, expected credit losses on receivables and impairment of assets all change the numbers. The software should calculate them, or at least keep the schedules that support them.</p>'),
+   ('Groups and foreign currencies', '<p>Companies with subsidiaries need consolidation with eliminations, and companies that trade abroad need exchange rates and revaluation of foreign balances.</p>'),
+   ('One ledger, more than one framework', '<p>Some companies report under full IFRS, others under IFRS for SMEs, and some also need US GAAP. Keeping one ledger that builds each set avoids keeping separate books.</p>')],
+  'faq': [('What is IFRS financial reporting software?', 'Accounting software that keeps the ledger and produces financial statements and notes that follow IFRS Accounting Standards, so the statements are not assembled by hand.'),
+          ('Does it need an internet connection?', 'Not if it is offline software. Offline systems keep the books on your own computer or server and produce the statements there.'),
+          ('Can the same books produce IFRS for SMEs statements?', 'A good system builds IFRS, IFRS for SMEs and US GAAP statements from one ledger, with the framework chosen when the statements are produced.')],
+  'links': [L('Real IFRS statements', '../sample-reports.html#ifrs-1'), L('Find my system', '../find.html'), L('Shop all systems', '../shop.html')]},
+
+ {'slug': 'all-in-one-erp-accounting-software', 'examples': [], 'title': 'All-in-one ERP accounting software: one system for the whole business',
+  'desc': 'What an all-in-one ERP covers: accounting, invoicing, stock, payroll, projects and reporting in one program, and how to tell whether a small business needs one.',
+  'h1': 'All-in-one ERP accounting software: one system for the whole business',
+  'lead': 'An all-in-one ERP puts accounting, sales, purchasing, stock, payroll and reporting in one program with one set of books. That removes the double entry that creeps in when each job has its own tool.',
+  'parts': [
+   ('What goes in one system', '<p>Accounting and the ledger, quotes and invoices, suppliers and bills, stock, payroll, projects and the financial statements all share one company file. A sale updates stock, the debtors balance and the ledger in one step.</p>'),
+   ('Who needs one', '<p>A business that sells goods and also runs projects, or that makes products and pays staff, gains most. Where one department does all the work, a smaller system for that kind of business can be enough.</p>'),
+   ('One set of books', '<p>With separate tools the figures have to be reconciled by hand. In an all-in-one system the reports agree because they come from the same data.</p>'),
+   ('What to check before choosing', '<ul><li>Does it handle your kind of business, such as stock, projects or fees?</li><li>Can it produce full financial statements, not only summaries?</li><li>Does the price end at purchase, or continue every month?</li><li>Is there a live demo with sample data?</li></ul>'),
+   ('Own it or rent it', '<p>An offline all-in-one ERP can be bought once and kept on your own computer. A web version can be rented by the month for a shorter need.</p>')],
+  'faq': [('What is an all-in-one ERP?', 'A single program that covers a company\'s accounting, sales, purchasing, stock, payroll and reporting from one set of books, instead of separate tools for each.'),
+          ('Is an all-in-one ERP too much for a small business?', 'Not if the business sells, buys, holds stock and pays staff. A smaller business can still use only the parts it needs.'),
+          ('Can I try it first?', 'Yes. Every system opens as a live demo with a sample company before you pay.')],
+  'links': [L('All-in-One ERP', '../product/erp.html'), L('Live demo', '../demo/erp/'), L('Find my system', '../find.html')]},
 ]
 
 # Questions for the guides that were written before the questions were added
