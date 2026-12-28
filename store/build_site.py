@@ -1140,8 +1140,33 @@ SEO = {
 }
 def _clip(t, n=158):
     t = ' '.join(t.split()); return t if len(t) <= n else t[:n - 1].rsplit(' ', 1)[0].rstrip(',;:') + '.'
+
+# Search-phrased titles for the worked examples people actually look up (the page's own words stay as they are)
+APPLIED_KW = {
+ 'owning-a-third-of-another-company': ('Investment in associate: equity method example', 'Worked example of an investment in an associate under the equity method: share of profit, dividends and journal entries under IFRS, IFRS for SMEs and US GAAP.'),
+ 'a-joint-venture-with-a-partner': ('Joint venture accounting: IFRS 11 joint arrangement example', 'How to account for a joint venture or joint operation under IFRS 11, IFRS for SMEs and US GAAP, with worked numbers and journal entries.'),
+ 'what-fair-value-means-in-practice': ('Fair value measurement explained: IFRS 13 example', 'What fair value means in practice under IFRS 13 and US GAAP ASC 820: the three-level hierarchy with a worked example and journal entries.'),
+ 'lease-a-vehicle': ('IFRS 16 lease accounting example with journal entries', 'A five-year vehicle lease worked through under IFRS 16, IFRS for SMEs and US GAAP ASC 842, with the right-of-use asset, lease liability and journal entries.'),
+ 'laying-out-the-income-statement': ('IFRS 18 income statement example and categories', 'A worked IFRS 18 income statement layout showing the operating profit subtotal and the investing, financing and income tax categories.'),
+ 'owning-most-of-another-company': ('Consolidation example: subsidiary under IFRS 10', 'A worked consolidation of an 80% owned subsidiary: goodwill, non-controlling interest and eliminations under IFRS 10 and US GAAP.'),
+ 'buying-a-business': ('Business combination and goodwill example under IFRS 3', 'How to account for buying a business: fair values, goodwill calculation and journal entries under IFRS 3, IFRS for SMEs and US GAAP ASC 805.'),
+ 'slow-paying-customers': ('Expected credit loss example: IFRS 9 bad debt provision', 'A worked provision for doubtful debts using the IFRS 9 expected credit loss approach, with US GAAP CECL compared and journal entries.'),
+ 'where-did-the-cash-go': ('Cash flow statement example: profit versus cash', 'A worked cash flow statement showing why a profitable business can see its bank balance fall, under IFRS, IFRS for SMEs and US GAAP.'),
+ 'a-machine-that-no-longer-earns-its-keep': ('Impairment of assets example: IAS 36 recoverable amount', 'A worked impairment test under IAS 36 with recoverable amount, the loss entry and US GAAP ASC 360 compared.'),
+ 'stock-that-will-not-sell': ('Inventory write-down example: net realisable value under IAS 2', 'A worked inventory write-down to net realisable value under IAS 2, IFRS for SMEs and US GAAP, with journal entries and reversals.'),
+ 'tax-allowances-faster-than-depreciation': ('Deferred tax example: IAS 12 timing difference', 'A worked deferred tax liability under IAS 12 when tax allowances run ahead of depreciation, with US GAAP ASC 740 compared.'),
+ 'government-grant-for-equipment': ('Government grant accounting example under IAS 20', 'How to account for a government grant towards equipment under IAS 20, IFRS for SMEs and US GAAP, with worked journal entries.'),
+ 'earnings-per-share': ('Earnings per share example: basic and diluted EPS under IAS 33', 'A worked calculation of basic and diluted earnings per share under IAS 33 and US GAAP ASC 260.'),
+ 'warranties-and-legal-claims': ('Provisions and contingent liabilities example under IAS 37', 'A worked warranty provision and a legal claim under IAS 37, IFRS for SMEs and US GAAP ASC 450, with journal entries.'),
+ 'shares-or-options-for-staff': ('Share-based payment example: staff share options under IFRS 2', 'A worked share option expense for staff under IFRS 2, IFRS for SMEs and US GAAP ASC 718, with journal entries.'),
+ 'selling-off-part-of-the-business': ('Discontinued operations and held for sale example under IFRS 5', 'A worked disposal group classified as held for sale and a discontinued operation under IFRS 5 and US GAAP.'),
+ 'crops-and-livestock': ('Biological assets example: IAS 41 agriculture accounting', 'A worked herd valuation under IAS 41 showing growth and fair value changes through profit or loss, with IFRS for SMEs and US GAAP compared.'),
+ 'a-building-rented-out': ('Investment property accounting example under IAS 40', 'A worked investment property under IAS 40, IFRS for SMEs and US GAAP, comparing the cost model with fair value.'),
+}
 def seo_for(n):
     if n in SEO: return SEO[n]
+    if n.startswith(AP['dir'] + '/') and n[len(AP['dir'])+1:-5] in APPLIED_KW:
+        return APPLIED_KW[n[len(AP['dir'])+1:-5]]
     if n.startswith('product/'):
         pid = n[8:-5]; p = next((x for x in ALL if x['id'] == pid), None)
         if p:
