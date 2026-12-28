@@ -57,6 +57,14 @@ THEME_BTN = ('<button type="button" class="theme-t" aria-label="Switch to dark m
              '<svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/>'
              '<path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>'
              '<svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2z"/></svg></button>')
+
+NAV_JS = ("<script>(function(){var h=document.querySelector('header.top'),n=h&&h.querySelector('nav');if(!n)return;"
+ "var bt=document.createElement('button');bt.type='button';bt.className='burger';bt.setAttribute('aria-label','Open the menu');bt.setAttribute('aria-expanded','false');"
+ "bt.innerHTML='<span></span><span></span><span></span>';var p=document.createElement('div');p.className='mnav';p.hidden=true;"
+ "[].forEach.call(n.querySelectorAll('a'),function(a){var c=document.createElement('a');c.href=a.getAttribute('href');c.textContent=a.textContent.trim();c.className=(a.className.match(/lay-(all|one)/)||[''])[0];p.appendChild(c)});"
+ "n.appendChild(bt);h.appendChild(p);function set(o){p.hidden=!o;bt.setAttribute('aria-expanded',o);bt.setAttribute('aria-label',o?'Close the menu':'Open the menu')}"
+ "bt.addEventListener('click',function(e){e.stopPropagation();set(p.hidden)});document.addEventListener('click',function(e){if(!p.hidden&&!p.contains(e.target))set(false)});"
+ "document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false)})})();</script>")
 THEME_JS = ("<script>(function(){var r=document.documentElement,b=document.querySelector('.theme-t');if(!b)return;"
             "function set(t,save){r.setAttribute('data-theme',t);if(save){try{localStorage.setItem('accsoft-theme',t)}catch(e){}}"
             "var d=t==='dark',l=d?'Switch to light mode':'Switch to dark mode';b.setAttribute('aria-label',l);b.setAttribute('title',l)}"
@@ -83,7 +91,7 @@ def page(title, desc, body, root='', script='', here='', lean=True):
 <div><b>Buying</b><a href="{root}features.html#how">How buying works</a><a href="{root}features.html#faq">Questions</a><a href="{root}portal.html">Portal</a><a href="{root}support.html">Support</a><a href="{root}refunds.html">Refund policy</a></div>
 <div><b>Contact</b><a href="mailto:{e(ST['email'])}">{e(ST['email'])}</a><span>A store of {e(ST['owner'])}</span></div></div>
 <div class="wrap f-low"><span>Prices are in US dollars: pay once to own the Windows program, or rent the web version by the month. Payments are handled by Paystack.</span><span class="f-legal"><a href="{root}terms.html">Terms of use</a><a href="{root}licence.html">Licence terms</a><a href="{root}privacy.html">Privacy policy</a><a href="{root}cookies.html">Cookie policy</a></span></div></footer>
-</div><script src="{root}config.js"></script><script src="{root}prices.js"></script><script src="{root}track.js" defer></script>{THEME_JS}{script}</body></html>
+</div><script src="{root}config.js"></script><script src="{root}prices.js"></script><script src="{root}track.js" defer></script>{THEME_JS}{NAV_JS}{script}</body></html>
 """
 
 def _join(L): return L[0] if len(L) == 1 else ', '.join(L[:-1]) + ' or ' + L[-1]

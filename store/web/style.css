@@ -911,3 +911,20 @@ html:not([data-lay=one]) .lay-one{display:none!important}
 .one-3 li{display:flex;flex-direction:column;gap:6px;padding:20px;border:2px solid var(--ink);border-radius:3px;background:#fff}.one-3 b{font:800 1.3rem var(--hf);font-stretch:80%}.one-3 span:not(.ic){line-height:1.5;color:#26323D}
 @media(max-width:1000px){.one-g{grid-template-columns:1fr;gap:28px}.one-3{grid-template-columns:1fr}}
 @media(max-width:640px){.one-g .h2-t{padding-left:14px}.one-top .h2-t h1{max-width:none}.one-art{box-shadow:4px 4px 0 var(--ink)}.one-chips{grid-template-columns:1fr 1fr}.one-chip{padding:11px;font-size:.92rem}}
+
+/* ===== Mobile menu (hamburger) ===== */
+.burger{display:none;width:40px;height:40px;border:1px solid var(--rule);border-radius:50%;background:transparent;cursor:pointer;padding:0;flex-direction:column;align-items:center;justify-content:center;gap:4px;flex:none}
+.burger span{display:block;width:16px;height:2px;background:var(--ink);border-radius:2px}
+.burger:focus-visible,.mnav a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.mnav{display:none}
+@media(max-width:760px){
+ .burger{display:flex}
+ header.top{position:relative}
+ .top nav>a:not(.btn){display:none!important}
+ .top nav>a[href$="portal.html"]{display:none!important}
+ .mnav:not([hidden]){display:flex;flex-direction:column;position:absolute;left:0;right:0;top:100%;background:var(--paper);border-bottom:1px solid var(--rule);box-shadow:0 12px 24px rgba(0,0,0,.12);padding:6px 16px 14px;z-index:50}
+ .mnav a{padding:14px 4px;border-bottom:1px solid var(--rule);color:var(--ink);text-decoration:none;font-weight:600;font-size:1.05rem}
+ .mnav a:last-child{border-bottom:0}
+ html[data-lay=one] .mnav a.lay-all{display:none}
+ html:not([data-lay=one]) .mnav a.lay-one{display:none}
+}
