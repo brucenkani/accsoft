@@ -876,7 +876,6 @@ document.getElementById('ex-on').onclick=function(){try{localStorage.setItem('as
 
 def licence():
     body = f'''<section class="blk"><div class="wrap"><h1 style="font-size:clamp(2rem,4vw,3rem)">Licence terms</h1>
-<p class="note" style="margin:22px 0 30px">Draft for the owner's review. These terms should be checked by a lawyer before the store takes real payments.</p>
 <h3>What you buy</h3><p>A licence to use the system you chose, in the version you downloaded. If you own it, you download the Windows program and the licence lasts for as long as you like. If you rent it, you get the web version for the months you have paid for, and there is no installer or licence key.</p>
 <h3>Renting</h3><p>A rental costs {rent_now()} a month ({rent_now(ERPR)} for the All-in-One) and is charged every month through Paystack until you cancel it in the portal. A rental is for the web version only, and holds one company, kept on our server. A second company costs 80% of the rent, a third 75%, and each one after that 5% less, down to 50%. It runs to the end of the month you have paid for, plus 7 days. After that the company opens view only: it can be viewed and downloaded, but nothing can be added or changed until you pay again.</p>
 <h3>Who may use it</h3><p>The licence is made out to the buyer named at checkout. It covers the buyer's own business or organisation, including colleagues who reach the tool on the buyer's own server. It may not be resold, sub-let, or shared with another business.</p>
@@ -892,7 +891,7 @@ def licence():
 def legal_page(key):
     title = dict(LG.PAGES)[key]; d = LG.BUILD[key](ST)
     missing = [l for k, l in (('reg', 'the company registration number'), ('address', 'the registered address')) if not ST.get(k)]
-    note = '<p class="note" style="margin:22px 0 0">Draft for the owner\'s review. It should be checked by a lawyer before the store takes real payments.' + (' Still to add before launch: ' + ' and '.join(missing) + '.' if missing else '') + '</p>'
+    note = ''
     toc = ''.join(f'<a href="#{i}">{e(h)}</a>' for i, h, _ in d['sections'])
     cur = lambda k: ' aria-current="page"' if k == key else ''
     others = ''.join(f'<a href="{k}.html"{cur(k)}>{e(t)}</a>' for k, t in LG.PAGES) + '<a href="licence.html">Licence terms</a>'
