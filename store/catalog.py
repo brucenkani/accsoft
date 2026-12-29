@@ -8,7 +8,7 @@ import json, os
 
 STORE = {'name': 'Accounting Software', 'domain': 'accsoft.store', 'url': 'https://accsoft.store', 'currency': 'USD', 'symbol': '$',
          'owner': 'Nkani Business Solutions (Pty) Ltd', 'email': 'hello@accsoft.store',
-         'reg': '', 'address': ''}   # company registration number and registered address: shown on the legal pages; fill in before launch
+         'reg': '2012/132914/07', 'address': ''}   # company registration number and registered address: shown on the legal pages; fill in before launch
 
 # pages every tool carries (set-up and customisation)
 COMMON = ['setup', 'cfields', 'rbuild']
