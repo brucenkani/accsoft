@@ -363,7 +363,8 @@
     "Requisitions approved before ordering",
     "Purchase orders and goods received notes",
     "Three-way invoice matching and landed costs",
-    "Payment runs and supplier statement reconciliation"
+    "Payment runs and supplier statement reconciliation",
+    "Import supplier invoices from Excel or CSV, with unknown suppliers parked on a suspense supplier until you allocate them"
    ],
    "audience": "Businesses with buying controls",
    "stage": 2,

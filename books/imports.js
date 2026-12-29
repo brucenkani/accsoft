@@ -69,6 +69,7 @@ ACTS['imx-go']=()=>{ const x=IMPX; if(!x) return; const B=BKS(); let n=0;
   else { const arr=B[MCFG[x.kind].arr];
     x.rows.forEach(r=>{ if(r.ex){ Object.assign(r.ex,r.f); } else { const rec=mNew(x.kind); Object.assign(rec,r.f); if(x.kind!=='items'&&!r.f.code) rec.code=MCFG[x.kind].prefix+String(arr.length+1).padStart(3,'0'); if(x.kind==='items'&&!rec.code) rec.code='IT'+String(arr.length+1).padStart(3,'0'); arr.push(rec); } n++; }); }
   IMPX=null; closeModal(); dirty(); rerender(); toast(n+' imported.'); };
+window.IMPU={readRows,mapCols,numv,dateOf,csvC};
 ACTS['imx-start']=a=>start(a.dataset.k);
 ACTS['imx-tpl']=a=>{ const k=a.dataset.k; offer({customers:'customers',suppliers:'suppliers',items:'items',obc:'customer-opening-balances',obs:'supplier-opening-balances'}[k]+'-import-template.csv',TPL[k].map(csvC).join(',')+'\n'); };
 const BTN=k=>`<button class="btn" data-act="imx-start" data-k="${k}" title="Load from an Excel or CSV file">${icon('upload','ic sm')} Import</button><button class="btn" data-act="imx-tpl" data-k="${k}" title="A blank file with the right columns">Template</button>`;

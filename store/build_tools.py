@@ -75,7 +75,7 @@ WEB_HOOKS = [
 
 # layers every tool takes (they only act where the page they wrap exists): import from Excel/CSV, and recurring invoices.
 # They load BEFORE books/edition.js so the edition's menu filter sees their menu entry.
-LAYERS = ('imports', 'recurinv')
+LAYERS = ('imports', 'billimp', 'histimp', 'recurinv')
 
 def engine(p, **extra):
     app = rd('books/app.js')

@@ -44,7 +44,7 @@ PRODUCTS = [
    menu=[{'label': 'Register', 'link': 'registers'}],
    reports=[], quick=[['registers', 'Open the register']], accent='#8A4B08'),
  P('purchases', 'Purchases & Suppliers', 'Control what you buy and what you owe.', 'Requisitions, purchase orders, goods received, three-way invoice matching, payment runs and supplier statement reconciliation.',
-   ['Requisitions approved before ordering', 'Purchase orders and goods received notes', 'Three-way invoice matching and landed costs', 'Payment runs and supplier statement reconciliation'], 'Businesses with buying controls', 2, 1490, 'cart',
+   ['Requisitions approved before ordering', 'Purchase orders and goods received notes', 'Three-way invoice matching and landed costs', 'Payment runs and supplier statement reconciliation', 'Import supplier invoices from Excel or CSV, with unknown suppliers parked on a suspense supplier until you allocate them'], 'Businesses with buying controls', 2, 1490, 'cart',
    ['po', 'grn', 'lcv', 'match', 'sinv', 'sret', 'spay', 'reqs', 'paysupp', 'batchbill', 'suprec', 'suppliers'],
    menu=[{'label': 'Buying', 'cols': [{'h': 'Order and receive', 'items': ['reqs', 'po', 'grn', 'lcv']}, {'h': 'Bills', 'items': ['sinv', 'batchbill', 'match', 'sret', 'snap']}]},
          {'label': 'Paying', 'cols': [{'h': 'Payments', 'items': ['spay', 'paysupp', 'suprec', 'banks']}]},
