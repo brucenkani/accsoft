@@ -7729,7 +7729,7 @@ PVDB.snapshots.push({company_id:c.id,version:c.version,data:c.data,saved_at:now,
 const sm=pvSummary(d); Object.assign(c,{data:JSON.stringify(d),version:c.version+1,name:sm.name,country:sm.country,year_end:sm.year_end,updated_at:now,updated_by:u.id});
 const last=PVDB.activity.find(a=>a.company_id===c.id&&a.user_id===u.id&&a.action==='company.saved'); if(last&&last.created_at>now-600) last.created_at=now; else pvAct(c.id,c.firm_id,'company.saved','changes saved');
 return {version:c.version}; }
-case 'DELETE companies/:id': { const c=pvCompany(s[1],'owner'); const k=v=>String(v||'').trim().replace(/\s+/g,' ').toLowerCase(); if(k(body&&body.confirm)!==k(c.name)) pvErr(400,'Type the company name exactly as shown to confirm.');
+case 'DELETE companies/:id': { const c=pvCompany(s[1],'owner'); const k=v=>String(v||'').trim().replace(/\s+/g,' ').toLowerCase(); if(k(b&&b.confirm)!==k(c.name)) pvErr(400,'Type the company name exactly as shown to confirm.');
 PVDB.companies=PVDB.companies.filter(x=>x.id!==c.id); ['company_members','assign','invites','activity','snapshots','presence','pos_sales'].forEach(t=>{ if(Array.isArray(PVDB[t])) PVDB[t]=PVDB[t].filter(x=>x.company_id!==c.id); }); pvAct(null,c.firm_id,'company.deleted',c.name); return {ok:true}; }
 case 'GET companies/:id/members': { const c=pvCompany(s[1]); const U=id=>{ const u=PVDB.users.find(x=>x.id===id); return u&&{id:u.id,name:u.name,email:u.email}; };
 const firm=c.firm_id?(f=>({id:f.id,name:f.name,people:PVDB.firm_members.filter(m=>m.firm_id===f.id&&(m.role!=='staff'||PVDB.assign.some(a=>a.company_id===c.id&&a.user_id===m.user_id))).map(m=>Object.assign(U(m.user_id),{role:m.role}))}))(PVDB.firms.find(f=>f.id===c.firm_id)):null;
@@ -16996,7 +16996,7 @@ e.preventDefault(); setupPick(all[i].dataset.k); all[i].focus(); });
 { const _st=PAGES.setup; PAGES.setup=function(main,arg){ const r=_st.apply(this,arguments); try{ setupTabsLayout(main); setTimeout(()=>{ try{ if(cur!=='setup') return; const m=$('#main'); if(!m.querySelector('.set-tabs')){ setupTabsLayout(m); return; }
 [...m.querySelectorAll('.card, details.sec')].filter(el=>!el.closest('.set-panel')&&!el.parentElement.closest('.card, details.sec, .modal')&&!el.classList.contains('where-use')).forEach(el=>{ const p=m.querySelector('#set-panel-'+setupTabOf(el))||m.querySelector('#set-panel-more'); if(p) p.appendChild(el); }); setupDots(m); }catch(e){} },0); }catch(e){ console.error(e); } return r; }; }
 if(typeof DESKTOP!=='undefined'&&DESKTOP&&window.desktop&&window.desktop.auth){
-const DAX=window.desktop.auth;
+const DAX=window.desktop.auth; const D=window.desktop;
 const linkState=async()=>{ try{ return ((await DAX.state())||{}).link||null; }catch(e){ return null; } };
 const showKey=async key=>{ if(!key||typeof daKey!=='function') return; const box=document.createElement('div'); box.id='da'; box.className='da-screen'; document.body.appendChild(box); document.body.classList.add('da-open'); await daKey(box,key); box.remove(); document.body.classList.remove('da-open'); };
 const afterLink=async r=>{ try{ const st=await DAX.state(); if(st&&st.me){ DA_ME=st.me; } }catch(e){} if(r&&r.key) await showKey(r.key); try{ renderShell(); }catch(e){} };
@@ -17052,7 +17052,7 @@ try{ window.desktop.onLicence(async()=>{ try{ const st=await DAX.state(); if(st&
 if(lk.owner){ const row=[...main.querySelectorAll('[data-da-role]')].map(x=>x.closest('tr')).find(tr=>tr&&tr.querySelector('[data-da-role="'+CSS.escape(lk.owner.id)+'"]')); const td=row&&row.querySelector('td'); if(td&&!td.querySelector('.acct-pill')) td.querySelector('b').insertAdjacentHTML('afterend',' <span class="pill ok acct-pill" title="The plan and this computer\'s licence are on this account">Holds the licence</span>'); }
 const card=main.querySelector('.card .bd'); if(card&&!main.querySelector('.acct-note')) card.insertAdjacentHTML('beforeend',`<p class="hint acct-note">People with a BizManager account sign in with the same email and password as on bizmanager.co.za, and their name comes from there. Staff logins exist only on this computer.${lk.need==='mismatch'?' <a href="#" data-act="acct-link">Link the licence\'s account</a>':''}</p>`); }catch(e){} return r; }; }
 }
-if(typeof window.licLinkLogin!=='function'){ window.licLinkLogin=(s,e,p)=>D.cloudLogin(s,e,p); window.licLinkRegister=(s,o)=>D.cloudRegister(s,o); }
+if(typeof window.licLinkLogin!=='function'){ window.licLinkLogin=(s,e,p)=>window.desktop.cloudLogin(s,e,p); window.licLinkRegister=(s,o)=>window.desktop.cloudRegister(s,o); }
 if(typeof window.licAccountCard!=='function') window.licAccountCard=cl=>`<div class="card"><div class="hd"><h2>Account</h2></div><div class="bd"><p><b>${esc(cl.user&&cl.user.name||'')}</b><br><span class="muted small">${esc(cl.user&&cl.user.email||'')}</span></p></div></div>`;
 if(typeof CLOUD!=='undefined'){
 const SV={db:null};

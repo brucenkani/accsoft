@@ -36,7 +36,7 @@ const inp=(id,name,val,ph,extra)=>`<input class="inp" id="${id}" name="${name}" 
 const sel=(id,name,opts)=>`<select class="inp" id="${id}" name="${name}">${opts}</select>`;
 const mOpt=(arr,cur,none)=>(none?`<option value="">${esc(none)}</option>`:'')+arr.map(([v,l])=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`).join('');
 const needBooks=()=>!!(S&&S.books&&S.books.enabled);
-const newCustomer=(name,prefix,extra)=>{ const B=BKS(); const n=B.customers.filter(c=>String(c.code||'').startsWith(prefix)).length+1; let code=prefix+String(n).padStart(3,'0'); while(B.customers.some(c=>c.code===code)) code=prefix+String(++n).padStart(3,'0');
+const newCustomer=(name,prefix,extra)=>{ const B=BKS(); let n=B.customers.filter(c=>String(c.code||'').startsWith(prefix)).length+1; let code=prefix+String(n).padStart(3,'0'); while(B.customers.some(c=>c.code===code)) code=prefix+String(++n).padStart(3,'0');
   const c=Object.assign({id:bkNewId('C'),code,name,contact:'',email:'',phone:'',vatNo:'',address:'',terms:0,creditLimit:0,active:true,notes:''},extra||{}); B.customers.push(c); return c; };
 const itemOf=id=>byId(BKS().items,id);
 const sIcon=n=>{ try{ return icon(n,'ic'); }catch(e){ return ''; } };
@@ -74,8 +74,8 @@ PAGES['clinic-settings']=main=>{ const c=CFG();
    ${fld('cs-sh','Practitioner fee shares are charged to',sel('cs-sh','shareAcc',accOpts(c.shareAcc,['cos','opex'])),true)}
    ${fld('cs-wo','Claims the clinic writes off are charged to',sel('cs-wo','woAcc',accOpts(c.woAcc,['cos','opex'])),true)}
    <p class="small muted wide">These are the clinic's own choices. Your fees, taxes, extra fields and reports are set under <b>Customise</b>.</p>
-   </form><div class="actionbar" style="padding:12px 22px"><button class="btn pri" data-act="cs-save">Save settings</button></div></div>`; };
-ACTS['cs-save']=()=>{ const f=$('#cs-f'); const v=fv(f); const c=CFG(); ['payer','prac','reg','dxl'].forEach(k=>{ c[k]=String(v[k]||'').trim()||DEF[k]; });
+   </form><div class="actionbar" style="padding:12px 22px"><button class="btn pri" data-act="clcfg-save">Save settings</button></div></div>`; };
+ACTS['clcfg-save']=()=>{ const f=$('#cs-f'); const v=fv(f); const c=CFG(); ['payer','prac','reg','dxl'].forEach(k=>{ c[k]=String(v[k]||'').trim()||DEF[k]; });
   c.defPct=Math.max(0,Math.min(100,nm(v.defPct))); c.expiryDays=Math.max(0,Math.round(nm(v.expiryDays))); c.basis=v.basis==='billed'?'billed':'collected'; c.bank=v.bank||''; c.shareAcc=v.shareAcc||''; c.woAcc=v.woAcc||'';
   c.payers=c.payer.endsWith('y')?c.payer.slice(0,-1)+'ies':c.payer+'s'; c.pracs=c.prac+'s'; dirty(); toast('Saved.'); };
 

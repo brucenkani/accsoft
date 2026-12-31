@@ -1,0 +1,8 @@
+{ "root": true,
+  "env": { "browser": true, "es2022": true, "node": false },
+  "parserOptions": { "ecmaVersion": 2022, "sourceType": "script" },
+  "globals": { "XLSX": "readonly", "Chart": "readonly", "Tesseract": "readonly", "pdfjsLib": "readonly", "module": "readonly", "require": "readonly", "process": "readonly", "Capacitor": "readonly", "BarcodeDetector": "readonly", "__dirname": "readonly", "Buffer": "readonly", "global": "readonly" },
+  "rules": { "no-undef": "error", "no-dupe-keys": "error", "no-dupe-args": "error", "no-redeclare": ["error", { "builtinGlobals": false }], "no-func-assign": "off", "no-const-assign": "error", "no-dupe-else-if": "error",
+    "no-duplicate-case": "error", "no-unreachable": "error", "no-self-assign": "error", "no-self-compare": "error", "use-isnan": "error", "valid-typeof": "error", "no-obj-calls": "error", "no-unsafe-negation": "error",
+    "no-unsafe-optional-chaining": "error", "no-import-assign": "error", "no-setter-return": "error", "getter-return": "error", "no-compare-neg-zero": "error", "no-unsafe-finally": "error", "no-this-before-super": "error",
+    "no-loss-of-precision": "error", "no-invalid-regexp": "error", "no-irregular-whitespace": "off", "no-sparse-arrays": "error", "no-template-curly-in-string": "warn", "no-unused-private-class-members": "off", "array-callback-return": "off" } }
