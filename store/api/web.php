@@ -80,6 +80,18 @@ if ($METHOD !== 'GET' && !hash_equals($SES['csrf'], (string)($_SERVER['HTTP_X_CS
 $owned = function (string $id) use ($U): array { $q = db()->prepare('SELECT * FROM web_companies WHERE id = ? AND user_id = ? AND deleted = 0'); $q->execute([$id, $U['id']]); $c = $q->fetch(); if (!$c) fail(404, 'That company was not found.'); return $c; };
 $slotOf = function (int $order) use ($U): array { foreach (w_slots($U) as $s) if ($s['order'] === $order) return $s; fail(404, 'That rental was not found.'); };
 
+/* connected apps and automations (api/connect.php): keys, notification addresses, the inbox and the figures the daily emails use */
+function w_tick(): void {
+    try { $l = db()->query("SELECT v FROM settings WHERE k = 'cn_tick'")->fetch(); if ($l && (int)$l['v'] > time() - 1200) return; require_once __DIR__ . '/connect.php'; cn_tick(); } catch (Throwable $e) { }
+}
+if (in_array($A, ['me', 'save'], true)) register_shutdown_function(function () { if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); w_tick(); });
+if ($A === 'connect') {
+    require_once __DIR__ . '/connect.php'; cn_views(); $cid = (string)($_GET['id'] ?? ''); $rest = array_values(array_filter(explode('/', trim((string)($_GET['p'] ?? ''), '/')), 'strlen'));
+    $seg = array_merge(['companies', $cid], $rest); $kk = []; foreach ($seg as $i => $x) $kk[] = ($i >= 1 && preg_match('/^[a-f0-9]{8,40}$/', $x)) ? ':id' : $x;
+    $mm = (string)($_GET['m'] ?? ''); $mm = ($mm === 'DELETE' && $METHOD === 'POST') ? 'DELETE' : $METHOD;
+    if (connect_route($mm . ' ' . implode('/', $kk), fn(int $n) => (string)($seg[$n] ?? ''))) exit;
+    out(['error' => 'Unknown request.'], 404);
+}
 if ($A === 'me') {
     $n = rent_count($U['email']) + 1; $pct = rent_pct($n); $sys = [];
     foreach (catalog()['products'] ?? [] as $p) if (!empty($p['sold']) && $p['id'] !== 'suite') $sys[] = ['id' => $p['id'], 'name' => $p['name'], 'tagline' => (string)($p['tagline'] ?? ''), 'price' => rent_price($p['id'], $pct), 'list' => rent_price($p['id'], 100)];
@@ -115,6 +127,10 @@ if ($METHOD === 'POST' && $A === 'save') {
     $rev = (int)($b['rev'] ?? 0); $now = time(); $name = clean((string)($b['name'] ?? $c['name']), 120) ?: $c['name'];
     $q = db()->prepare('UPDATE web_companies SET data = ?, size = ?, name = ?, rev = rev + 1, updated = ? WHERE id = ? AND rev = ?'); $q->execute([gzcompress($data, 6), strlen($data), $name, $now, $c['id'], $rev]);
     if ($q->rowCount() !== 1) fail(409, 'This company was changed somewhere else (another tab or computer). Reload to see the latest, then make your change again.');
+    try {   // keep the automations' settings and send notifications for what this save changed (only for companies that use them)
+        $uses = false; try { $uses = (bool)db()->query("SELECT 1 FROM auto_feed WHERE company_id = " . db()->quote($c['id']) . " UNION SELECT 1 FROM api_hooks WHERE company_id = " . db()->quote($c['id']) . " LIMIT 1")->fetch(); } catch (Throwable $e) { }
+        if ($uses) { require_once __DIR__ . '/connect.php'; $oldj = json_decode((string)@gzuncompress((string)$c['data']), true) ?: []; $newj = json_decode($data, true) ?: []; connect_after_save($c['id'], $oldj, $newj); }
+    } catch (Throwable $e) { error_log('Accounting Software notifications: ' . $e->getMessage()); }
     out(['ok' => true, 'rev' => $rev + 1, 'updated' => $now]);
 }
 if ($A === 'export') {

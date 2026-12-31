@@ -1,0 +1,109 @@
+<h2 id="getting-started-assistant">The Assistant</h2>
+<p>The <b class="ui">Assistant</b> button at the bottom right of every page opens a helper that is part of the system. It uses no outside service: it works on the device from this guide, the company's own books and the system's own forms and imports, so it also works in the desktop app without internet. It follows plain instructions; it does not hold a conversation.</p>
+<table>
+<thead><tr><th>To</th><th>Type something like</th></tr></thead>
+<tbody>
+<tr><td>Learn how to do something</td><td>how do I record a credit note</td></tr>
+<tr><td>See a figure</td><td>who owes us · what does FreshMart owe · overdue customers · what do we owe suppliers · cash · sales this month · profit last month</td></tr>
+<tr><td>Start a document</td><td>invoice FreshMart 20 x mango juice at 150 · quote Lakeside Cafés 5 x delivery at 80 · purchase order Zambezi Packaging 100 x bottles</td></tr>
+<tr><td>Record money</td><td>received 5,000 from FreshMart · pay Zambezi Packaging 2,000</td></tr>
+<tr><td>Add a record</td><td>add customer Example Stores, 0970 000 000 · add supplier … · add lead …</td></tr>
+<tr><td>Add a task</td><td>remind me to file the VAT return on Friday</td></tr>
+<tr><td>Go somewhere</td><td>open invoices · go to payroll settings · open INV0217 · find mango</td></tr>
+</tbody>
+</table>
+<p>For a document, the Assistant shows what it understood: the customer or supplier, each line, the quantity, the price and the total. <b class="ui">Open the form to check and post</b> opens the normal form filled in. <b class="ui">Save as a draft</b> saves it unposted. The Assistant never posts a document by itself; a person checks it and posts it.</p>
+<h3>Files</h3>
+<p>Drop an Excel or CSV file on the Assistant, or click the attach button. The file does not need the system's own headings. The Assistant reads the columns (a column called Client, Debtor or Business is taken as the name; Cell or Mobile as the phone, and so on), compares the names with the customers, suppliers and items already in the company, and says what the file is about and how each column was read. It then offers what can be done with it:</p>
+<table>
+<thead><tr><th>The file is about</th><th>What is offered</th></tr></thead>
+<tbody>
+<tr><td>Customers</td><td>Add the new ones and update the details of those already there · show what these customers owe · prepare a draft invoice for each row (when there are amounts) · bring the amounts in as opening balances (when the dates are before the books started) · add them to the CRM as leads</td></tr>
+<tr><td>Suppliers</td><td>Add or update them · show what is owed to them · put the rows into Batch supplier bills to check and post · opening balances</td></tr>
+<tr><td>Items</td><td>Add new items and update prices · start an invoice, a quote or a purchase order with the rows as its lines</td></tr>
+<tr><td>A bank statement, a ledger listing or a trial balance</td><td>The import that exists for it</td></tr>
+</tbody>
+</table>
+<p>After a choice is made, the Assistant moves the information into the right template or form and shows what will be created. Nothing is saved until that is confirmed, and invoices are saved as drafts for a person to post. When it cannot tell what a file is about, it asks.</p>
+<h3>Documents: PDF, Word and photos</h3>
+<p>Attach a PDF, a Word file (.docx) or a photo. The Assistant reads it on the device, with the PDF reader and text recognition that are part of the system, works out what kind of document it is, and offers what can be done with it. When it cannot tell, it asks; and every answer has <b class="ui">It is something else</b> for when it is wrong.</p>
+<table>
+<thead><tr><th>The document is</th><th>What is offered</th></tr></thead>
+<tbody>
+<tr><td>A supplier's invoice</td><td>The supplier invoice form filled in (supplier, TPIN, number, dates, lines, VAT), or a draft</td></tr>
+<tr><td>A supplier's quotation or credit note</td><td>A purchase order, or a supplier return, filled in</td></tr>
+<tr><td>A bank statement</td><td>Import bank statements, where it is checked against its own balances before any line is imported</td></tr>
+<tr><td>A statement from a supplier</td><td>Its balance compared with what the books owe that supplier, and Statement reconciliation opened with the supplier, date and balance filled in</td></tr>
+<tr><td>Proof of a payment or a remittance advice</td><td>The customer receipt (or supplier payment) form with the amount, date and reference, set against the oldest invoices</td></tr>
+<tr><td>A customer's purchase order</td><td>A sales order, invoice or quote for that customer with the lines</td></tr>
+<tr><td>A list or table: customers, suppliers, items, prices</td><td>The same choices as for an Excel file</td></tr>
+</tbody>
+</table>
+<p>For a supplier's invoice in a company registered for VAT, the Assistant checks the VAT before offering anything: that net plus VAT equals the total, and that the VAT is the standard rate of the net amount. When VAT applies to some lines only, it works out which lines and gives the others the no-VAT code. When the figures do not agree, or no supplier TPIN is on the document, it says so. An invoice number the supplier already has in the books is flagged as probably entered already. A supplier not in the list is shown as new and is added only when the invoice is taken in.</p>
+<p>Nothing is posted by the Assistant: each form opens for a person to check and post. A scanned page or photo is marked as a scan, because scans do not always read cleanly: check the figures against the paper. An older Word file (.doc) must be saved as .docx or PDF first.</p>
+<h3>Lists, records and suggestions</h3>
+<p>Type "unpaid invoices", "overdue invoices for FreshMart", "draft quotes" or "invoices this month" to see the list with its total. Type a customer, supplier or item name on its own to see the record with what can be done next, such as New invoice or Receive a payment. When a request is not clear, the Assistant searches the pages, customers, suppliers, items and documents and suggests what was probably meant.</p>
+<div class="note"><p>The Assistant only does what the person's permissions allow, and every lock date and check applies as usual, because it drives the same forms and imports a person would use.</p></div>
+
+<h2 id="company-setup-automations">Automations</h2>
+<p>An automation is a job BizFin does without being asked. The page is <span class="path">Accounting › Automations</span>. Each one has a switch: tick it to switch the job on, untick it to stop. Only someone who can change company settings can switch them.</p>
+<ul>
+<li><b>Payment reminders to customers.</b> When an invoice is overdue by the numbers of days entered (7, 14 and 30 to start with), the customer is emailed a reminder listing every overdue invoice and how to pay. Each invoice is reminded once at each number of days, and a customer gets one email for all of them.</li>
+<li><b>Monthly statements to customers.</b> On the chosen day of the month, every customer who owes something is emailed a statement with each unpaid invoice and the ageing.</li>
+<li><b>Business summary by email.</b> The owner and administrators are emailed the figures every morning, or on Mondays: sales, money in and out, bank and cash, what customers owe and what is owed to suppliers.</li>
+<li><b>Payslips when a pay run is finalised.</b> Each employee with an email address is sent their payslip as a PDF as soon as the pay run is finalised.</li>
+<li><b>Month-end checklist.</b> Five days before each month end, the closing tasks are added to <span class="path">Tasks</span> with due dates. They are added the next time someone opens the company on or after that day.</li>
+</ul>
+<p>Reminders, statements and the summary go out once a day after 7 in the morning, from the figures as the books were last saved. Customers and employees with no email address are left out, and the page says how many. Replies to a reminder or statement go to the company's email address. <b class="ui">What was sent</b> at the foot of the page lists each run.</p>
+<div class="note"><p>These emails are sent from the online version of BizFin. For a company kept only on a computer, the month-end checklist works and the others do not.</p></div>
+
+<h2 id="company-setup-connect">Connected apps</h2>
+<p>Connected apps let other programs work with the company: an online shop that sends its orders in, a flow in n8n, Zapier or Make, or a spreadsheet that reads what customers owe. The page is <span class="path">Accounting › Connected apps</span>, for the owner and administrators of a company kept online.</p>
+<p>A connected program can <b>read</b> customers, suppliers, items, invoices and supplier invoices, and can <b>hand in</b> customers, suppliers, invoices and supplier invoices. An invoice handed in arrives as a <b>draft</b> with the next number, under <span class="path">Sales › Invoices</span> or <span class="path">Purchases › Supplier invoices</span>, for a person to check and post. A connected program can never post, change or delete anything.</p>
+<ol class="steps">
+<li>Click <b class="ui">New key</b>, name the program that will use it, and click <b class="ui">Create key</b>.</li>
+<li>Copy the key into the other program straight away. It is shown once. Treat it like a password.</li>
+<li>To be told when something happens, click <b class="ui">New address</b>, paste the address the other program gives (it starts with https://), and tick the events, such as an invoice posted or paid. <b class="ui">Send a test</b> checks the address.</li>
+<li><b class="ui">How to connect</b> opens the step-by-step page for the person setting up the other program.</li>
+</ol>
+<p><b class="ui">What came in</b> lists everything handed in and what happened to it. Something not taken in shows the reason, for example a date in a locked period. Give each program its own key, and click <b class="ui">Remove</b> beside a key to stop that program at once.</p>
+<tr><td><b>CRM</b></td><td>Leads, deals, the pipeline, activities and sales targets</td></tr>
+
+<h2 id="sales-crm">CRM: leads, deals and follow-ups</h2>
+<p>The CRM keeps track of selling before there is an invoice: who has enquired, which deals are open, what each is worth and who must do what next. It has its own menu, <span class="path">CRM</span>, beside Sales, and it is part of the books: a lead becomes a normal customer, a deal makes a normal quote, and the customer view shows real invoices, payments and balances.</p>
+<table>
+<thead><tr><th>Page</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td>Sales today</td><td>The follow-ups due in the next 7 days, deals expected to close in 30 days, and new leads waiting for an answer.</td></tr>
+<tr><td>Pipeline</td><td>Open deals as cards under each stage. Drag a card to another stage, or use its arrows. The weighted forecast is each deal's value multiplied by the chance of winning at its stage.</td></tr>
+<tr><td>Leads</td><td>People and businesses who have enquired but are not yet customers.</td></tr>
+<tr><td>Deals</td><td>Every deal, open, won or lost, as a list.</td></tr>
+<tr><td>Activities</td><td>Calls, meetings, emails, WhatsApp messages and tasks: planned ones and those already done.</td></tr>
+<tr><td>Customers</td><td>Each customer in one view: what they owe, what they bought in the last 12 months, how long they take to pay, open quotes, latest invoices, deals and activities.</td></tr>
+<tr><td>Sales reports</td><td>Pipeline by stage, forecast by month, won and lost with the win rate, results by person against target, where leads come from and why deals are lost.</td></tr>
+<tr><td>CRM settings</td><td>Stages and their chance of winning, the lists to choose from, monthly targets and what the CRM does by itself.</td></tr>
+</tbody>
+</table>
+<h3>From a lead to a paid invoice</h3>
+<ol class="steps">
+<li>On <span class="path">CRM › Leads</span> click <b class="ui">New lead</b> and enter the person or the business, the phone number or email, and where the lead came from. A list of leads can be brought in from Excel with <b class="ui">Import</b>.</li>
+<li>Open the lead and use <b class="ui">Call</b>, <b class="ui">WhatsApp</b> or <b class="ui">Email</b>. Each is noted on the lead. <b class="ui">Log activity</b> records a meeting or plans the next follow-up.</li>
+<li>When the lead is serious, click <b class="ui">Convert to a deal</b>. The business is added as a customer (or matched to an existing one) and a deal opens in the first stage.</li>
+<li>On the deal click <b class="ui">New quote</b>. A normal quote opens for that customer, tied to the deal. Saving it moves the deal to the proposal stage.</li>
+<li>When the customer accepts, convert the quote to an invoice in the usual way and post it. The deal is marked as won at the invoiced amount.</li>
+</ol>
+<p>A deal that does not go ahead is closed with <b class="ui">Lost</b> and a reason, so the reports show why deals are lost.</p>
+<h3>What the CRM does by itself</h3>
+<p>These are switched on and off under <span class="path">CRM › CRM settings</span>:</p>
+<ul>
+<li><b>Follow up a new lead.</b> Every new lead gets a "First contact" follow-up for its owner.</li>
+<li><b>Follow up a quote.</b> A quote made for a deal moves the deal to the proposal stage and plans a follow-up a few days later.</li>
+<li><b>Mark a deal as won when it is invoiced.</b></li>
+<li><b>Flag a deal that has gone quiet.</b> An open deal with no activity for the chosen number of days gets a follow-up.</li>
+<li><b>Check in with customers who stopped buying.</b> A customer who used to buy and has had no invoice for a while gets a check-in follow-up.</li>
+<li><b>Morning email of follow-ups</b> and <b>weekly pipeline email.</b> These two need the company kept online.</li>
+</ul>
+<p>Leads can also arrive from a website form or another program through <span class="path">Accounting › Connected apps</span>.</p>
+<h3>Who may use the CRM</h3>
+<p>On <span class="path">Users and permissions</span> the CRM is its own area, with No access, View only or View and edit for each person. The <b>Sales rep</b> profile gives a person the CRM and sales documents and nothing else: no purchases, banking, payroll or accounting. Each lead, deal and activity has an owner, and the pipeline and reports can be shown for one person.</p>
+<div class="note"><p>Deal values are estimates and never reach the ledger. Only posted invoices count as sales in the financial reports.</p></div>

@@ -76,6 +76,7 @@ WEB_HOOKS = [
 # layers every tool takes (they only act where the page they wrap exists): import from Excel/CSV, and recurring invoices.
 # They load BEFORE books/edition.js so the edition's menu filter sees their menu entry.
 LAYERS = ('imports', 'billimp', 'histimp', 'recurinv')
+NEWLAYERS = ('automate', 'connect', 'crm', 'sidenav', 'assistant')
 
 def engine(p, **extra):
     app = rd('books/app.js')
@@ -99,11 +100,12 @@ def engine(p, **extra):
     app = app.replace('hello@bizmanager.co.za', CAT['store']['email']).replace('Virtual Business Managers', CAT['store']['name'])
     app = re.sub(r"(?<![@/.A-Za-z])bizmanager\.co\.za(?![/A-Za-z])", CAT['store']['domain'], app)
     webjs = ("if(window.AFS_WEB&&window.AFS_WEB.basis) window.AFS_EDITION.basis=window.AFS_WEB.basis;\n" if extra.get('web') else '')
-    return pack('window.AFS_EDITION=' + json.dumps(edition(p, **extra), ensure_ascii=False) + ';\n' + webjs + app + ''.join('\n' + rd('books/' + v + '.js') for v in LAYERS) + '\n' + rd('books/edition.js') + ''.join('\n' + rd('books/' + v + '.js') for v in ('clinic', 'trust', 'hotel', 'school') if p['id'] in (v, 'erp')) + ('\n' + rd('books/verticals.js') if p['id'] == 'erp' else '') + ('\n' + rd('books/web.js') if extra.get('web') else ''))   # the All-in-One carries every specialist layer, switched on company by company
+    return pack('window.AFS_EDITION=' + json.dumps(edition(p, **extra), ensure_ascii=False) + ';\n' + webjs + app + ''.join('\n' + rd('books/' + v + '.js') for v in LAYERS) + '\n' + rd('books/edition.js') + ''.join('\n' + rd('books/' + v + '.js') for v in ('clinic', 'trust', 'hotel', 'school') if p['id'] in (v, 'erp')) + ('\n' + rd('books/verticals.js') if p['id'] == 'erp' else '') + ''.join('\n' + rd('books/' + v + '.js') for v in NEWLAYERS) + ('\n' + rd('books/web.js') if extra.get('web') else ''))   # the All-in-One carries every specialist layer, switched on company by company
 
 def web(out):
     css = rd('books/styles.css'); A = os.path.join(ROOT, 'site_static', 'assets')
     lib = os.path.join(out, 'demo', '_lib'); os.makedirs(lib, exist_ok=True)
+    import guide_ai; open(os.path.join(lib, 'guide-index.json'), 'w', encoding='utf-8').write(guide_ai.build())   # the Assistant's copy of the guide
     for f in ('xlsx.full.min.js', 'chart.umd.js', 'jspdf.umd.min.js', 'html2canvas.min.js'): shutil.copy(os.path.join(A, f), lib)
     if os.path.isdir(os.path.join(A, 'fonts')): shutil.copytree(os.path.join(A, 'fonts'), os.path.join(lib, 'fonts'), dirs_exist_ok=True)
     fonts = re.search(r'<style>(@font-face.*?)</style>', rd('books/templates/desk.html'), re.S)
@@ -129,6 +131,7 @@ def web(out):
 def webapp(out):
     """The web version: the sign-in page, the All-in-One engine with server storage, and the small files it needs, in <out>/web/."""
     css = rd('books/styles.css'); A = os.path.join(ROOT, 'site_static', 'assets'); d = os.path.join(out, 'web'); lib = os.path.join(d, '_lib'); os.makedirs(lib, exist_ok=True)
+    import guide_ai; open(os.path.join(lib, 'guide-index.json'), 'w', encoding='utf-8').write(guide_ai.build())
     for f in ('xlsx.full.min.js', 'chart.umd.js', 'jspdf.umd.min.js', 'html2canvas.min.js'): shutil.copy(os.path.join(A, f), lib)
     if os.path.isdir(os.path.join(A, 'fonts')): shutil.copytree(os.path.join(A, 'fonts'), os.path.join(lib, 'fonts'), dirs_exist_ok=True)
     shutil.copytree(os.path.join(HERE, 'web', 'fonts'), os.path.join(d, 'fonts'), dirs_exist_ok=True); shutil.copy(os.path.join(HERE, 'web', 'logo.png'), d)

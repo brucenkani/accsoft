@@ -70,6 +70,17 @@ try:
         pg.click('[data-open]'); pg.wait_for_function("typeof S!=='undefined'&&S&&S.company&&!S.isSample", timeout=60000); pg.wait_for_timeout(1200)
         pg.click('#web-strip [data-a]'); pg.wait_for_selector('#f-a'); ok('Add a company' in pg.inner_text('h1'), 'Add a company in the bar opens the add-a-company screen directly')
         pg.click('#b-b'); pg.wait_for_selector('[data-open]'); pg.click('[data-open]'); pg.wait_for_function("typeof S!=='undefined'&&S&&S.company&&!S.isSample", timeout=60000); pg.wait_for_timeout(1200)
+        # Connected apps and Automations work in the web version, against the real service
+        pg.evaluate("location.hash='#connect'"); pg.wait_for_timeout(2500); ct = pg.inner_text('#main')
+        ok('New key' in ct, 'Connected apps opens in the web version with its keys section')
+        pg.click('[data-act=cn-key-new]'); pg.fill('#cnk-n', 'My shop'); pg.click('[data-act=cn-key-go]'); pg.wait_for_timeout(2000); kt = pg.input_value('#cnk-v') if pg.locator('#cnk-v').count() else ''
+        km = re.search(r'as_[a-f0-9]{48}', kt); ok(bool(km), 'a key is made from the page and shown once')
+        if km:
+            import urllib.request as _u; rq = _u.Request(BASE + '/api/v1.php/company', headers={'X-API-Key': km.group(0)})
+            try: ok(json.loads(_u.urlopen(rq).read()).get('name') is not None, 'and that key reads the company through the public address')
+            except Exception as e: ok(False, 'the public address answered: %s' % e)
+        pg.click('[data-act=cn-key-done]'); pg.evaluate("location.hash='#automate'"); pg.wait_for_timeout(2000); at = pg.inner_text('#main')
+        ok('Automations' in at and 'only' not in at.lower()[:300], 'Automations opens in the web version: ' + at[:100].replace('\n', ' '))
         pg.wait_for_timeout(1500); 
         nav = pg.inner_text('header, nav, .topnav') if pg.locator('header, nav, .topnav').count() else pg.inner_text('body'); ok('Point of sale' in nav or 'Sales' in nav, 'the Trading system shows its sales menus: %s' % nav[:150].replace(chr(10),' | '))
         ok('US GAAP' in nav and 'IFRS' not in nav, 'a US GAAP company shows US GAAP in its menu, not IFRS')
