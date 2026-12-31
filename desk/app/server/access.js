@@ -4,16 +4,16 @@
 // details, and what they send back keeps those details as they were.
 'use strict';
 const PRESETS = {
-  accountant: { sales: 'edit', purchases: 'edit', banking: 'edit', inventory: 'edit', payroll: 'edit', pos: 'edit', accounting: 'edit', reports: 'view', settings: 'edit' },
-  bookkeeper: { sales: 'edit', purchases: 'edit', banking: 'edit', inventory: 'edit', payroll: 'none', pos: 'edit', accounting: 'view', reports: 'view', settings: 'none' },
-  viewer: { sales: 'view', purchases: 'view', banking: 'view', inventory: 'view', payroll: 'none', pos: 'view', accounting: 'view', reports: 'view', settings: 'none' }
+  accountant: { crm: 'edit', sales: 'edit', purchases: 'edit', banking: 'edit', inventory: 'edit', payroll: 'edit', pos: 'edit', accounting: 'edit', reports: 'view', settings: 'edit' },
+  bookkeeper: { crm: 'view', sales: 'edit', purchases: 'edit', banking: 'edit', inventory: 'edit', payroll: 'none', pos: 'edit', accounting: 'view', reports: 'view', settings: 'none' },
+  viewer: { crm: 'view', sales: 'view', purchases: 'view', banking: 'view', inventory: 'view', payroll: 'none', pos: 'view', accounting: 'view', reports: 'view', settings: 'none' }
 };
-const NAMES = { sales: 'sales', purchases: 'purchases', banking: 'banking', inventory: 'inventory and manufacturing', payroll: 'payroll and leave', pos: 'point of sale', accounting: 'accounting and IFRS', settings: 'company settings', reports: 'reports' };
+const NAMES = { crm: 'the CRM', sales: 'sales', purchases: 'purchases', banking: 'banking', inventory: 'inventory and manufacturing', payroll: 'payroll and leave', pos: 'point of sale', accounting: 'accounting and IFRS', settings: 'company settings', reports: 'reports' };
 const DOC_AREA = { quote: 'sales', so: 'sales', inv: 'sales', crn: 'sales', rcp: 'sales', obc: 'sales', po: 'purchases', sinv: 'purchases', sret: 'purchases', spay: 'purchases', obs: 'purchases',
   bank: 'banking', trf: 'banking', adj: 'inventory', wo: 'inventory', mi: 'inventory', prd: 'inventory', ncr: 'inventory', stt: 'inventory', payrun: 'payroll', jnl: 'accounting' };
 const TOP_AREA = { company: 'settings', settings: 'settings', classes: 'accounting', accounts: 'accounting', tb: 'accounting', monthly: 'accounting', supp: 'accounting', narr: 'accounting',
   v: 'shared', moved: 'shared', movedFrom: 'shared', movedUndo: 'shared', movePos: 'shared', access: 'admin' };
-const BOOKS_AREA = { customers: 'sales', suppliers: 'purchases', banks: 'banking', recs: 'banking', rules: 'banking', feed: 'banking', items: 'inventory', whs: 'inventory', whDefault: 'inventory', mfg: 'inventory',
+const BOOKS_AREA = { crm: 'crm', customers: 'sales', suppliers: 'purchases', banks: 'banking', recs: 'banking', rules: 'banking', feed: 'banking', items: 'inventory', whs: 'inventory', whDefault: 'inventory', mfg: 'inventory',
   employees: 'payroll', payroll: 'payroll', leaveTypes: 'payroll', obTargets: 'accounting', vatReturns: 'accounting', vatOffset: 'accounting', exHide: 'accounting', seq: 'shared', numbering: 'shared', audit: 'shared' };
 const POS_DOCS = ['inv', 'crn', 'rcp', 'bank', 'trf'];
 const EMP_KEEP = ['id', 'code', 'first', 'last', 'title', 'costAcc', 'active', 'start', 'end', 'dept', 'division', 'div'];

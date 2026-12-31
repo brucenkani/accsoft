@@ -87,6 +87,8 @@ def app(p, W):
     web = os.path.join(A, 'server', 'web')
     wr(os.path.join(web, 'assets', 'app.js'), "window.AFS_ASSETS='assets/';window.AFS_API='/api/';window.AFS_SELFHOST=true;\n" + eng)
     wr(os.path.join(web, 'index.html'), rd(os.path.join(ROOT, 'books', 'templates', 'server.html')).replace('{{CSS}}', rd(os.path.join(ROOT, 'books', 'styles.css'))).replace('<title>BizManager</title>', '<title>' + p['name'].replace('&', '&amp;') + '</title>'))
+    import guide_ai; gj = guide_ai.build()   # the Assistant's copy of the guide: in the window and in the company server's pages
+    for gd in (os.path.join(A, 'renderer', 'lib'), os.path.join(web, 'assets')): os.makedirs(gd, exist_ok=True); wr(os.path.join(gd, 'guide-index.json'), gj)
     # the program itself: its own name (so it installs beside the other tools, with its own settings folder)
     for dp, _, fs in os.walk(A):
         if os.sep + 'renderer' in dp or os.sep + 'web' in dp: continue

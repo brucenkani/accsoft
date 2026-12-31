@@ -88,7 +88,7 @@ def page(title, desc, body, root='', script='', here='', lean=True):
 {body}
 <footer><div class="wrap"><div class="f-brand"><a class="logo" href="{root}index.html">{LOGO}{e(ST['name'])}</a><p>Accounting software to own for good on Windows, or to use in your browser by the month.</p></div>
 <div><b>Store</b><a href="{root}shop.html">Shop all products</a><a href="{root}find.html">Find my system</a><a href="{root}product/erp.html">All-in-One ERP</a><a href="{root}features.html">Features</a><a href="{root}applied.html">IFRS &amp; US GAAP</a><a href="{root}learn.html">Learn</a><a href="{root}online.html">Web version</a><a href="{WEBURL}/">Sign in to the web version</a></div>
-<div><b>Buying</b><a href="{root}features.html#how">How buying works</a><a href="{root}features.html#faq">Questions</a><a href="{root}portal.html">Portal</a><a href="{root}support.html">Support</a><a href="{root}refunds.html">Refund policy</a></div>
+<div><b>Buying</b><a href="{root}features.html#how">How buying works</a><a href="{root}features.html#faq">Questions</a><a href="{root}portal.html">Portal</a><a href="{root}support.html">Support</a><a href="{root}developers.html">Connect other programs</a><a href="{root}refunds.html">Refund policy</a></div>
 <div><b>Contact</b><a href="mailto:{e(ST['email'])}">{e(ST['email'])}</a><span>A store of {e(ST['owner'])}</span></div></div>
 <div class="wrap f-low"><span>Prices are in US dollars: pay once to own the Windows program, or rent the web version by the month. Payments are handled by Paystack.</span><span class="f-legal"><a href="{root}terms.html">Terms of use</a><a href="{root}licence.html">Licence terms</a><a href="{root}privacy.html">Privacy policy</a><a href="{root}cookies.html">Cookie policy</a></span></div></footer>
 </div><script src="{root}config.js"></script><script src="{root}prices.js"></script><script src="{root}track.js" defer></script>{THEME_JS}{NAV_JS}{script}</body></html>
@@ -684,6 +684,9 @@ def checkout():
     script = '<script>window.STORE_PRODUCTS=' + json.dumps(data) + ';window.STORE_SUITE=' + json.dumps(suite_data()) + ';window.STORE_CUR=' + json.dumps({'code': ST['currency'], 'symbol': ST['symbol']}) + ';window.STORE_RENT=' + json.dumps({'price': RT['price'], 'list': RT['list'], 'by': RT.get('by', {})}) + ';</script><script src="store.js"></script>'
     return page('Checkout · ' + ST['name'], 'Checkout page of Accounting Software. The buyer enters the name the licence is for and an email address, then pays once, or starts a monthly rental, with Paystack and receives a download link and licence key.', body, script=script)
 
+def developers_page():
+    import developers
+    return page(developers.TITLE + ' | ' + ST['name'], developers.DESC, developers.BODY)
 def support():
     body = f'''<section class="blk"><div class="wrap"><h1 style="font-size:clamp(2rem,4vw,3rem)">Support</h1>
 <p style="margin:18px 0 0;max-width:62ch">Report a problem with a tool you bought. You need your licence key, from your purchase email or the Licence page of the tool. There is no account to create: we reply by email, and you follow the request with a private link.</p>
@@ -1253,6 +1256,7 @@ def main(out, shots=None):
         if os.path.exists(os.path.join(shots, 'hero_dash.png')): SHOTS.add('hero')
     w('store.js', STORE_JS); w('track.js', TRACK_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index2()); w('online.html', web_online()); w('about-web.html', web_about()); w('sample-reports.html', sample_reports()); shutil.copytree(os.path.join(HERE, 'web', 'real'), os.path.join(out, 'real'), dirs_exist_ok=True); [os.remove(os.path.join(out, 'real', x)) for x in ('pages.json',) if os.path.exists(os.path.join(out, 'real', x))]; shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('learn.html', learn_index()); [w('learn/' + a['slug'] + '.html', learn_article(a)) for a in __import__('learn').ARTICLES]; w('shop.html', shop()); w('find.html', find()); w('finder.js', open(os.path.join(HERE, 'web', 'finder.js'), encoding='utf-8').read()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('exclude.html', exclude_page()); w('home-classic.html', index()); w('support.html', support()); w('portal.html', portal())
     for k, _ in LG.PAGES: w(k + '.html', legal_page(k))
+    w('developers.html', developers_page())
     fd = os.path.join(out, 'fonts'); shutil.rmtree(fd, ignore_errors=True); shutil.copytree(os.path.join(HERE, 'web', 'fonts'), fd)
     w(AP['index'], guide_index()); os.makedirs(os.path.join(out, AP['dir']), exist_ok=True)
     for t in IF.TOPICS: w(AP['dir'] + '/' + t['slug'] + '.html', guide_topic(t))
