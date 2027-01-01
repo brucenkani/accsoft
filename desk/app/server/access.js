@@ -13,7 +13,7 @@ const DOC_AREA = { quote: 'sales', so: 'sales', inv: 'sales', crn: 'sales', rcp:
   bank: 'banking', trf: 'banking', adj: 'inventory', wo: 'inventory', mi: 'inventory', prd: 'inventory', ncr: 'inventory', stt: 'inventory', payrun: 'payroll', jnl: 'accounting' };
 const TOP_AREA = { company: 'settings', settings: 'settings', classes: 'accounting', accounts: 'accounting', tb: 'accounting', monthly: 'accounting', supp: 'accounting', narr: 'accounting',
   v: 'shared', moved: 'shared', movedFrom: 'shared', movedUndo: 'shared', movePos: 'shared', access: 'admin' };
-const BOOKS_AREA = { crm: 'crm', customers: 'sales', suppliers: 'purchases', banks: 'banking', recs: 'banking', rules: 'banking', feed: 'banking', items: 'inventory', whs: 'inventory', whDefault: 'inventory', mfg: 'inventory',
+const BOOKS_AREA = { crm: 'crm', customers: 'sales', suppliers: 'purchases', banks: 'banking', recs: 'banking', rules: 'banking', feed: 'banking', items: 'inventory', whs: 'inventory', whDefault: 'inventory', mfg: 'inventory', pricing: 'sales', kits: 'sales', cgroups: 'sales', rfqs: 'purchases', trace: 'inventory', credapps: 'sales', service: 'sales', packs: 'inventory', edi: 'purchases',
   employees: 'payroll', payroll: 'payroll', leaveTypes: 'payroll', obTargets: 'accounting', vatReturns: 'accounting', vatOffset: 'accounting', exHide: 'accounting', seq: 'shared', numbering: 'shared', audit: 'shared' };
 const POS_DOCS = ['inv', 'crn', 'rcp', 'bank', 'trf'];
 const EMP_KEEP = ['id', 'code', 'first', 'last', 'title', 'costAcc', 'active', 'start', 'end', 'dept', 'division', 'div'];
@@ -40,6 +40,7 @@ function changes(old, neu) {
   const ob = isObj(old.books) ? old.books : {}, nb = isObj(neu.books) ? neu.books : {};
   for (const k of keys(ob, nb)) {
     const x = ob[k], y = nb[k]; if (same(x, y)) continue;
+    if (k === 'taxCodes' && same(taxNorm(x, nb.country), taxNorm(y, nb.country))) continue;
     if (k === 'docs') {
       for (const t of keys(x, y)) {
         const a = {}, b = {}; (Array.isArray((x || {})[t]) ? x[t] : []).forEach(d => { if (isObj(d)) a[String(d.id || '')] = d; }); (Array.isArray((y || {})[t]) ? y[t] : []).forEach(d => { if (isObj(d)) b[String(d.id || '')] = d; });
@@ -82,4 +83,15 @@ function restore(old, neu) {
   neu.books.employees = ne.map(e => { if (!isObj(e) || !e.redacted) return e; const o = byId.get(String(e.id)); if (!o) { const c = Object.assign({}, e); delete c.redacted; return c; } const c = Object.assign({}, o); EMP_KEEP.forEach(k => { if (e[k] !== undefined) c[k] = e[k]; }); return c; });
   return neu;
 }
-module.exports = { PRESETS, NAMES, levels, hasRule, changes, checkSave, level, redact, restore };
+/* VAT codes carry dated rates. One published by BizFin is applied by whoever saves next, so it is not a change of settings: an entry marked pub is
+   left out when it is exactly the published rate for its date (the figures this server received from bizfin.co.zm). */
+let PUB = { items: {} };
+const setPub = j => { PUB = j && j.items ? j : { items: {} }; };
+function pubRate(c, iso) { let best = null; for (const x of (PUB.items || {})[(c || 'ZM') + '|vat.std'] || []) { const f = x.from || ''; if (f > iso) continue; if (!best || f >= (best.from || '')) best = x; } return best ? +best.v : 16; }
+function taxNorm(codes, country) {
+  if (!Array.isArray(codes)) return codes;
+  return codes.map(t => { if (!t || typeof t !== 'object') return t; const o = Object.assign({}, t); if (Array.isArray(o.rates) && o.rates.length) {
+    const keep = o.rates.filter(e => !(e && e.pub && e.from && Math.abs(+e.rate - pubRate(country, e.from)) < 0.0001)); if (keep.length === 1 && !keep[0].from) { o.rate = +keep[0].rate; delete o.rates; } else { o.rates = keep; delete o.rate; } }
+    if (o.rate !== undefined) o.rate = +o.rate; return o; });
+}
+module.exports = { taxNorm, setPub, PRESETS, NAMES, levels, hasRule, changes, checkSave, level, redact, restore };

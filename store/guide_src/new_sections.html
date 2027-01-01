@@ -107,3 +107,132 @@
 <h3>Who may use the CRM</h3>
 <p>On <span class="path">Users and permissions</span> the CRM is its own area, with No access, View only or View and edit for each person. The <b>Sales rep</b> profile gives a person the CRM and sales documents and nothing else: no purchases, banking, payroll or accounting. Each lead, deal and activity has an owner, and the pipeline and reports can be shown for one person.</p>
 <div class="note"><p>Deal values are estimates and never reach the ledger. Only posted invoices count as sales in the financial reports.</p></div>
+<h2 id="company-setup-ratedates">When a tax rate changes</h2>
+<p>To enter a change:</p>
+<ol class="steps">
+<li>Open <span class="path">Company menu › Company settings › Accounting &amp; tax</span>.</li>
+<li>In the tax codes table, click <b class="ui">Change…</b> beside the rate.</li>
+<li>Type the <b>New rate %</b> and the date it <b>Takes effect from</b>.</li>
+<li>Click <b class="ui">Add the new rate</b>. The window lists every rate of the code with its dates; a change that nothing uses yet can be removed there.</li>
+</ol>
+<ul>
+<li><b>Posted documents never change.</b> If a change is entered late, documents already posted after its date keep the rate they were issued at. The window lists them, so they can be corrected with a credit note where needed.</li>
+<li><b>Credit notes and supplier returns</b> linked to an invoice use the rate of that invoice.</li>
+<li><b>Supplied earlier, invoiced later.</b> Once a code has more than one rate, documents show <b>VAT rates as on</b>. It follows the document date; change it only if the goods or service were supplied on an earlier date.</li>
+<h2 id="sales-plists">Price lists</h2>
+<p>Every customer pays the selling price on the item unless they are on a price list. Use <span class="path">Sales › Price lists</span> for customers who get different prices: wholesalers, staff, a tender price, or an offer that runs between two dates.</p>
+<ol class="steps"><li>Click <b class="ui">New price list</b> and give it a name.</li><li>Optionally enter a <b class="ui">Discount on every other item %</b>. It applies to every item that has no line of its own.</li><li>Under <b class="ui">Items with their own price</b>, choose an item and enter either a <b class="ui">Price</b> or a <b class="ui">% off</b> its selling price.</li><li>For a quantity break, add a second line for the same item with a higher <b class="ui">From quantity</b> and a lower price.</li><li>For an offer, enter the <b class="ui">From</b> and <b class="ui">To</b> dates. Outside those dates the line is ignored.</li><li>Under <b class="ui">Customers on this list</b>, add the customers. A customer can be on one price list at a time; adding them to a second list moves them.</li><li>Click <b class="ui">Save</b>.</li></ol>
+<p>On a quote, sales order, delivery note or invoice, choosing the item fills in the customer's price. Changing the quantity moves the line to the right quantity break, and changing the customer reprices the lines. A price typed by hand is left alone. Prices exclude VAT. Credit notes keep the price of the invoice they correct. At the point of sale, choosing an account customer who is on a price list applies the list price, VAT included, to the items in the cart; walk-in sales keep the till prices.</p>
+
+<h2 id="sales-kits">Kits</h2>
+<p>A kit is a set of items sold together under one code, for example a starter pack. Open <span class="path">Sales › Kits</span>, click <b class="ui">New kit</b>, enter a code and a name, list the items with the quantity of each in one kit, and click <b class="ui">Save</b>.</p>
+<p>On a quote, sales order or invoice, click <b class="ui">+ Add a kit</b>, choose the kit and how many, and click <b class="ui">Add the items</b>. Each item is added as its own line, so stock and cost of sales follow each item. With a <b class="ui">Kit price</b>, the line prices are scaled so that the lines add up to the kit price; without one, each item keeps its own price, including the customer's price list.</p>
+<aside class="note"><b>Note</b> A kit does not create a new stock item. For something that is assembled into a new item that is held in stock, use a bill of materials under Manufacturing.</aside>
+
+<h2 id="sales-cgroups">Customer groups and the group statement</h2>
+<p>Use <span class="path">Sales › Customer groups</span> for a customer with branches that are invoiced separately but paid by one head office. Each branch keeps its own customer account, invoices and statement.</p>
+<ol class="steps"><li>Click <b class="ui">New group</b> and give it a name.</li><li>Choose the <b class="ui">Head office account</b>.</li><li>Add each branch account and click <b class="ui">Save</b>. An account can be in one group.</li></ol>
+<p>The list shows what each group owes and how much is overdue. <b class="ui">Group statement</b> prints one statement for the head office that lists the open documents of every account in the group, with a total for each account, the group total, the overdue amount and the ageing.</p>
+
+<h2 id="sales-letters">Collection letters</h2>
+<p>On <span class="path">Sales › Collections</span>, each overdue customer has a <b class="ui">Letter</b> button next to <b class="ui">Remind</b>. Choose the letter (<b class="ui">Friendly reminder</b>, <b class="ui">Second reminder</b> or <b class="ui">Final demand</b>), the days allowed to pay and who signs, then click <b class="ui">Preview and print</b>. The letter lists the overdue invoices with their due dates and the total, and the date and kind of letter are recorded against the customer, so the next letter offered is the next step.</p>
+<aside class="warn"><b>Important</b> Read each letter before it goes out. The wording is a starting point and is not legal advice.</aside>
+
+
+<h2 id="sales-credapp">Credit applications</h2>
+<p><span class="path">Sales › Credit applications</span> records the checks made before a customer is given credit, and turns them into a score out of 100.</p>
+<ol class="steps"><li><b class="ui">Print a blank form</b> gives a form for the applicant to complete and sign.</li><li>Click <b class="ui">New application</b>. Choose an existing customer or type the applicant's name, and enter the credit limit and the payment terms asked for.</li><li>Under <b class="ui">What was checked</b>, answer the seven questions: years in business, trade references, bank reference, payment history, financial statements or tax clearance, security offered, and court judgments or defaults.</li><li>Read the score and the suggestion. 70 and above: grant the credit asked for. 50 to 69: a lower limit or security. Below 50: cash terms only.</li><li>Click <b class="ui">Approve…</b>, enter the limit and terms to give and who decided, or click <b class="ui">Decline</b> and enter the reason.</li></ol>
+<p>Approving writes the credit limit and payment terms to the customer; for an applicant who is not yet a customer, the customer record is created. Giving credit to an applicant who scored below 50 needs a reason, which is kept on the application. Declining changes nothing on the customer.</p>
+<aside class="note"><b>Note</b> The score is a guide to support the decision. It does not replace a credit bureau report.</aside>
+
+<h2 id="sales-service">Service: equipment, visits and meter billing</h2>
+<p><span class="path">Sales › Service</span> is for equipment that is looked after for customers: machines sold with a warranty, rented printers, generators under a maintenance agreement.</p>
+<ol class="steps"><li>Click <b class="ui">Add equipment</b>. Say what it is, enter the serial number, the date installed, the warranty end date and the customer.</li><li>For regular maintenance, enter <b class="ui">Service every, months</b>.</li><li>For equipment billed by use, enter the <b class="ui">Meter unit</b> (copies, hours, km), the <b class="ui">Price per meter unit</b> and the <b class="ui">Meter reading now</b>.</li></ol>
+<p><b class="ui">Due for service</b> lists equipment whose next service falls within 30 days or is overdue, and notes warranties ending within 60 days. <b class="ui">Log a visit</b> records the date, the technician, the work done and the meter reading; ticking <b class="ui">This was the scheduled service</b> counts the next service from that date. <b class="ui">Bill the meter</b> opens a new invoice for the customer for the units used since the last invoice, at the price per unit. The same units cannot be billed twice.</p>
+<p>For a fixed monthly maintenance fee, use a recurring invoice. For a repair with parts and labour, use a job.</p>
+
+
+<h3 id="sales-cases">Cases: queries, complaints, returns and warranty claims</h3>
+<p><span class="path">CRM › Cases</span> follows anything a customer raises until it is closed. Click <b class="ui">New case</b>, enter the subject, the kind, the priority, the owner, what happened and the customer. The priority sets the due date: urgent in 1 day, high in 2, normal in 5 and low in 10.</p>
+<p>Open a case to add notes of calls and visits, mark it <b class="ui">Waiting on the customer</b>, and <b class="ui">Resolve…</b> it with the outcome. The list has filters for <b class="ui">Open</b>, <b class="ui">Late</b>, <b class="ui">Mine</b> and <b class="ui">All</b>; a case past its due date is marked <b class="ui">Late</b> and sorted to the top. Cases are records only and post nothing to the books.</p>
+
+<h2 id="purchases-rfq">Requests for quotation</h2>
+<p>Use <span class="path">Purchases › Requests for quotation</span> when a purchase should be quoted by more than one supplier before it is ordered.</p>
+<ol class="steps"><li>Click <b class="ui">New request</b>, say what it is for and when the quotes are due.</li><li>List what is needed. A line can be a stock item or just a description.</li><li>Add the suppliers to ask with <b class="ui">Add a supplier to ask…</b>, and click <b class="ui">Save</b>.</li><li><b class="ui">Print the requests</b> prints one page per supplier, with space for their prices. No supplier sees another's prices.</li><li>As the quotes come in, enter each supplier's price for each line, the delivery time in days and their quote number.</li></ol>
+<p>The lowest price on each line and the lowest complete total are highlighted. A supplier who has not priced every line is marked <b class="ui">incomplete</b>.</p>
+<table><thead><tr><th>Button</th><th>What it does</th></tr></thead><tbody>
+<tr><td><b class="ui">Order from this supplier</b></td><td>Makes one purchase order from that supplier's quote. If it is not the lowest quote, a reason must be entered, and it is kept on the request.</td></tr>
+<tr><td><b class="ui">Order each line from the lowest quote</b></td><td>Makes one purchase order per supplier, each with the lines that supplier quoted lowest.</td></tr></tbody></table>
+<p>The request is then marked <b class="ui">Ordered</b> and lists its purchase orders. Check each order, then send it.</p>
+
+
+<h2 id="inventory-trace">Serial and lot numbers</h2>
+<p><span class="path">Inventory › Serial and lot numbers</span> follows chosen items from the supplier they came from to the customer they went to. Track an item by <b class="ui">Serial number</b> when every unit has its own number (laptops, phones, machines), or by <b class="ui">Lot or batch, with expiry</b> when units share a batch number (food, medicines, chemicals).</p>
+<p>The numbers are recorded against the stock movements that posted documents already make. Recording them does not change a document, the stock quantity or the books.</p>
+<ol class="steps"><li>On the <b class="ui">Tracked items</b> tab, choose how each item is tracked. Tracking starts that day; stock already on hand appears once under <b class="ui">Waiting for numbers</b> so that its numbers can be entered.</li><li>Post documents as usual: supplier invoices, goods received notes, invoices, delivery notes, credit notes, returns, stock adjustments and production.</li><li>Open the <b class="ui">Waiting for numbers</b> tab. Each row is stock of a tracked item that a document moved in or out. Click <b class="ui">Enter serial numbers</b> or <b class="ui">Enter lots</b>.</li></ol>
+<table><thead><tr><th>Movement</th><th>What to enter</th></tr></thead><tbody>
+<tr><td>Serial numbers coming in</td><td>One number on each line; type, paste or scan them. A number that is already in stock is refused.</td></tr>
+<tr><td>Serial numbers going out</td><td>Tick the numbers, or type or scan them. Only numbers in stock can go out.</td></tr>
+<tr><td>Lots coming in</td><td>The lot number, the expiry date and the quantity. Split a delivery over several lines when it has more than one lot. For production output, the batch number and expiry date of the output are filled in.</td></tr>
+<tr><td>Lots going out</td><td>The quantity from each lot. The lots that expire first are filled in first. A lot that had expired on the date of a sale cannot be used.</td></tr></tbody></table>
+<p><b class="ui">In stock</b> lists every number in stock. <b class="ui">Expiring</b> lists lots in stock that have expired or expire within 60 days. <b class="ui">Find a number</b> shows the full history of a serial or lot number: the supplier and document it came in on, and the customer and document it went out on. Use it for a warranty claim or a recall. <span class="path">Reports › Serial and lot numbers in stock</span> exports the list.</p>
+<p>The serial and lot numbers recorded for an invoice, delivery note, credit note or goods received note print on that document, under the totals. Sales at the point of sale appear under <b class="ui">Waiting for numbers</b> once the shift is closed, because that is when the till sales become invoices.</p>
+<aside class="note"><b>Note</b> The way an item is tracked cannot be changed once numbers are recorded for it.</aside>
+
+
+<h2 id="inventory-packs">Packs</h2>
+<p>Use <span class="path">Inventory › Packs</span> for items bought or sold by the box, case, bag or pallet. Stock, cost and prices stay in the item's own unit; a pack only says how many units it holds.</p>
+<ol class="steps"><li>Click <b class="ui">New pack</b>.</li><li>Enter the <b class="ui">Pack name</b> (for example Box of 12) and the <b class="ui">Units in one pack</b>.</li><li>Choose the item and click <b class="ui">Save</b>. An item can have several packs.</li></ol>
+<p>On any sales or purchase document, once a line has an item with a pack, <b class="ui">Enter in packs</b> appears next to <b class="ui">+ Add line</b>. Choose the line and the pack, enter the <b class="ui">Number of packs</b> and, if known, the <b class="ui">Price per pack</b>. The line is changed to single units: 5 boxes of 12 at 240.00 a box become 60 units at 20.00 each, and the line description notes the packs.</p>
+
+
+<h2 id="manufacturing-byproducts">By-products and work sent out</h2>
+<p>A bill of materials has two more cards below the routing.</p>
+<p><b>Work sent out (subcontract)</b> is for a step done by another business, for example printing, plating or heat treatment. Click <b class="ui">+ Add subcontract work</b>, describe the work, choose the supplier and enter the <b class="ui">Cost per unit made</b>. The cost is part of the overheads in the standard cost, so it is absorbed into work in progress when output is recorded. On a released work order, <b class="ui">Order the subcontract work</b> makes a purchase order to each supplier for the order quantity, as a non-stock line. The supplier's invoice is then entered as usual against that order.</p>
+<p><b>By-products from one batch</b> is for other stock items that the batch also gives, for example pulp, offcuts or bran. Click <b class="ui">+ Add by-product</b>, choose the stock item and enter the quantity one batch gives. The standard cost card shows <b class="ui">Less by-products</b>: the by-product's stock cost is taken off the cost of the product.</p>
+<p>When output is recorded, the by-products for the good units go into stock automatically and are listed on the output. In the books: debit the by-product's stock account, credit Work in progress, at the by-product's stock cost when the order was released. Voiding the output takes them out again.</p>
+<aside class="note"><b>Note</b> An item cannot be both a component and a by-product of the same bill, and the product cannot be its own by-product.</aside>
+
+<p><span class="path">Manufacturing › Planning</span> works out what your confirmed sales orders, sales forecasts, stock builds, open work orders and minimum stock levels need, level by level through the bills of materials.</p>
+<tr><td>Forecasts and stock builds</td><td>What is still needed from open sales forecasts and stock builds.</td></tr>
+
+<h2 id="manufacturing-demand">Forecasts and stock builds</h2>
+<p><span class="path">Manufacturing › Forecasts and stock builds</span> holds two kinds of demand that are not yet sales orders. Planning adds what is still needed from them to the sales orders, and shows it in the <b class="ui">Forecasts and stock builds</b> column.</p>
+<table><thead><tr><th>Kind</th><th>Use it for</th><th>How it counts down</th></tr></thead><tbody>
+<tr><td>Sales forecast</td><td>The quantity of an item expected to sell in a period, for example a month.</td><td>By what has been invoiced in the period (less credit notes) and by confirmed sales orders due in the period. An order is therefore never planned twice.</td></tr>
+<tr><td>Stock build</td><td>A quantity of a made item wanted in stock by a date, for example before a busy season.</td><td>By the good output recorded for the item from the day the stock build was entered.</td></tr></tbody></table>
+<ol class="steps"><li>Click <b class="ui">New forecast</b> or <b class="ui">New stock build</b>.</li><li>Choose the item and enter the quantity.</li><li>For a forecast, enter the period with <b class="ui">From</b> and <b class="ui">To</b>. For a stock build, enter <b class="ui">Needed in stock by</b>.</li><li>Click <b class="ui">Save</b>.</li></ol>
+<p>The list shows, for each line, the quantity, what has been sold or made, what is still needed and a status: <b class="ui">Planned for</b>, <b class="ui">Met</b>, <b class="ui">Period over</b>, <b class="ui">Later</b> or <b class="ui">Closed</b>. Tick <b class="ui">Closed</b> on a line to take it out of planning without deleting it.</p>
+<p><b class="ui">Change how far ahead planning looks</b> sets the number of days (90 to start with). A forecast that starts, or a stock build that is due, later than that is left out until it comes closer.</p>
+
+<h2 id="manufacturing-kitting">Trial kitting</h2>
+<p><span class="path">Manufacturing › Trial kitting</span> answers one question before an order is promised: can this quantity be built from the stock on hand? Nothing is posted and nothing is reserved.</p>
+<ol class="steps"><li>Choose the <b class="ui">Product</b> and enter the <b class="ui">Quantity to build</b>.</li><li>Click <b class="ui">Check</b>.</li></ol>
+<p>The page shows the most that can be built now, and a line for each component: the quantity needed, on hand, kept for open work orders, free, on order or being made, and the shortage. Free stock is what is on hand less what released work orders still need. With <b class="ui">Open up sub-assemblies that are short</b> ticked, a sub-assembly that is short is opened up into its own components.</p>
+<p><b class="ui">Make a work order</b> makes a draft work order for the quantity. <b class="ui">Purchase orders for what is short</b> makes one purchase order per supplier for the bought-in components that are short.</p>
+
+
+<h2 id="manufacturing-planner">Planner</h2>
+<p><span class="path">Manufacturing › Planner</span> shows every open work order as a bar on a timeline, from its start date to its due date. Green is in progress, blue is released, grey is a draft and red is past its due date; the shaded part of a bar is the share already made.</p>
+<p>Drag a bar to move an order, or use the <b class="ui">◀</b> and <b class="ui">▶</b> buttons at the end of its row to move it a day at a time. With the keyboard, select a bar and press the left or right arrow key. Moving an order keeps its length, and the work-centre load on <span class="path">Calendar and capacity</span> follows. <b class="ui">Earlier</b>, <b class="ui">Today</b> and <b class="ui">Later</b> move the six-week window.</p>
+
+<h2 id="manufacturing-estimates">Estimates for one-off jobs</h2>
+<p>An estimate costs and prices work made to a customer's own specification, where no bill of materials exists yet. Open <span class="path">Manufacturing › Estimates</span> and click <b class="ui">New estimate</b>.</p>
+<ol class="steps"><li>Choose the <b class="ui">Customer</b>, or type the name of a prospect who is not yet a customer.</li><li>Say what the <b class="ui">Job</b> is and enter the <b class="ui">Quantity</b>.</li><li>Add the costs for the whole quantity with <b class="ui">+ Material</b>, <b class="ui">+ Time</b>, <b class="ui">+ Subcontract</b> and <b class="ui">+ Other cost</b>. Leave <b class="ui">Cost each</b> empty on a material to use the item's stock cost, and on time to use the work centre's labour and overhead rates per hour.</li><li>Enter the <b class="ui">Markup on cost %</b>, or type a fixed price.</li><li>Click <b class="ui">Save</b>.</li></ol>
+<p>The card on the right shows the cost by kind, the cost per unit, the price, the price per unit and the margin.</p>
+<table><thead><tr><th>Button</th><th>What it does</th></tr></thead><tbody>
+<tr><td><b class="ui">Print</b></td><td>Prints the estimate for the customer: the job, the quantity and the price. The cost lines are not shown.</td></tr>
+<tr><td><b class="ui">Make a quote</b></td><td>Opens a new quote for the customer with the job and its price per unit. A prospect must first be added as a customer.</td></tr>
+<tr><td><b class="ui">Make the product and a work order</b></td><td>Creates a finished-good item for the job, its bill of materials from the estimate, and a draft work order, and marks the estimate as won. Material lines with a stock item become components, time at a work centre becomes the routing, and every other cost goes into <b class="ui">Other overheads per batch</b>, so the standard cost of the new bill equals the estimated cost.</td></tr></tbody></table>
+
+<h2 id="manufacturing-times">Operation times and labour efficiency</h2>
+<p><span class="path">Manufacturing › Operation times</span> records the hours people actually spent on each step of a released work order. Click <b class="ui">Book time</b>, choose the work order and the step, enter who did the work, the date and the hours, and click <b class="ui">Save</b>.</p>
+<p>The bookings are records only: labour is still absorbed into work in progress at standard when output is recorded. <span class="path">Reports › Labour efficiency</span> compares, for each work order, the standard hours for the units made with the hours booked in the period. Efficiency above 100% means the work took less time than the standard.</p>
+<p><span class="path">Reports › Where used</span> lists, for each component, the products whose active bill of materials uses it, with the quantity and cost per unit made. Use it before a component is changed or discontinued.</p>
+
+<h2 id="manufacturing-coc">Certificate of conformity</h2>
+<p>A posted production output has a <b class="ui">Certificate of conformity</b> button. Enter the specification or standard the goods meet, adjust the statement if needed, enter who signs, optionally choose the customer, and click <b class="ui">Preview and print</b>. The certificate shows the product, the batch number, the quantity, the date made, the expiry date if there is one, the work order and the quality check result. An output that failed its quality check cannot have a certificate.</p>
+
+
+<h2 id="manufacturing-labels">Labels for a batch</h2>
+<p>A posted production output has a <b class="ui">Labels</b> button. Enter how many labels and, optionally, the quantity to show on each, and click <b class="ui">Preview and print</b>. The labels print three across an A4 page and show the company, the product, the batch number, the date made and the use-by date.</p>

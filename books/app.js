@@ -1002,13 +1002,13 @@ whtPay:'BS-1337', whtRec:'BS-1506', totPay:'BS-1338', totExp:'IS-0398', fxDiff:'
 function bkLinkLive(B,t,id){ if(!id) return false; const d=(B.docs[t]||[]).find(x=>x.id===id); return !!(d&&d.status!=='draft'&&d.status!=='void'); }
 /* Landed cost: freight, duty and clearing costs spread over the stock on goods received notes. Returns the amount for each stock line. */
 function bkLcvAlloc(B,d){ const live=x=>x&&x.status!=='draft'&&x.status!=='void'; const costs=(d.costs||[]).map(c=>r2(bkNum(c.amount))); const total=r2(costs.reduce((a,b)=>a+b,0)); const rows=[];
-(d.grns||[]).forEach(id=>{ const g=(B.docs.grn||[]).find(x=>x.id===id); if(!live(g)) return; const f=g.ccy?(bkNum(g.rate)||1):1; (g.lines||[]).forEach((l,i)=>{ const it=(B.items||[]).find(x=>x.id===l.item); if(!it||it.type!=='stock') return; const q=bkNum(l.qty===undefined?1:l.qty); if(q<=0) return; const net=r2(bkLineCalc(B,l,g.incl).net*f); rows.push({grn:g.id,grnNo:g.no,i,item:it.id,qty:q,base:net,w:(d.method==='qty'?q:net),alloc:0}); }); });
+(d.grns||[]).forEach(id=>{ const g=(B.docs.grn||[]).find(x=>x.id===id); if(!live(g)) return; const f=g.ccy?(bkNum(g.rate)||1):1; (g.lines||[]).forEach((l,i)=>{ const it=(B.items||[]).find(x=>x.id===l.item); if(!it||it.type!=='stock') return; const q=bkNum(l.qty===undefined?1:l.qty); if(q<=0) return; const net=r2(bkLineCalc(B,l,g.incl,g).net*f); rows.push({grn:g.id,grnNo:g.no,i,item:it.id,qty:q,base:net,w:(d.method==='qty'?q:net),alloc:0}); }); });
 const W=rows.reduce((a,r)=>a+r.w,0); let left=total; rows.forEach((r,k)=>{ r.alloc=k===rows.length-1?left:r2(W>0?total*r.w/W:total/rows.length); left=r2(left-r.alloc); });
 return {total,rows,baseTotal:rows.reduce((a,r)=>a+r.base,0)}; }
 function bkLineLinked(B,t,l){ return t==='inv'?bkLinkLive(B,'dn',l.dn):t==='sinv'?bkLinkLive(B,'grn',l.grn):false; }
 /* quantity per source line taken by live documents of type t whose lines point back with field k (k+'I' is the line index) */
 function bkLinkedQty(B,t,k,id){ const out={}; (B.docs[t]||[]).filter(d=>d.status!=='draft'&&d.status!=='void').forEach(d=>(d.lines||[]).forEach(l=>{ if(l[k]===id){ const i=+l[k+'I']; out[i]=(out[i]||0)+bkNum(l.qty===undefined?1:l.qty); } })); return out; }
-function bkGrnUnit(B,grnId,idx){ const d=(B.docs.grn||[]).find(x=>x.id===grnId); const l=d&&(d.lines||[])[idx]; if(!l) return 0; const q=bkNum(l.qty===undefined?1:l.qty); if(!q) return 0; const c=bkLineCalc(B,l,d.incl); const f=d.ccy?(bkNum(d.rate)||1):1; return c.net*f/q; }
+function bkGrnUnit(B,grnId,idx){ const d=(B.docs.grn||[]).find(x=>x.id===grnId); const l=d&&(d.lines||[])[idx]; if(!l) return 0; const q=bkNum(l.qty===undefined?1:l.qty); if(!q) return 0; const c=bkLineCalc(B,l,d.incl,d); const f=d.ccy?(bkNum(d.rate)||1):1; return c.net*f/q; }
 function bkGrniAcc(S){ const B=S.books, C=B.controls; if(C.grni&&S.accounts.some(a=>a.acc===C.grni)) return C.grni; const ex=S.accounts.find(a=>/goods received not invoiced/i.test(a.desc||'')); if(ex){ C.grni=ex.acc; return ex.acc; }
   const cls=(S.classes||[]).some(c=>c.code==='B-13G')?'B-13G':((S.accounts.find(a=>a.acc===C.creditors)||{}).cls||''); let n=1306; while(S.accounts.some(a=>a.acc==='BS-'+n)) n++; S.accounts.push({acc:'BS-'+n,desc:'Goods received not invoiced',cls}); C.grni='BS-'+n; return C.grni; }
 const BK_DOCTYPES = {
@@ -1062,17 +1062,23 @@ let endY = d.m>ye.m ? d.y+1 : d.y;
 const end=monthEnd(endY,ye.m); const sm=ye.m%12+1; const sy= ye.m===12? endY : endY-1;
 return {start:`${sy}-${String(sm).padStart(2,'0')}-01`, end};
 }
-function bkTax(B,code){ return (B.taxCodes||[]).find(t=>t.code===code) || {code:code||'',rate:0,kind:'none'}; }
-function bkLineCalc(B,line,incl){
+/* A VAT code can hold dated rates: rates:[{from:'',rate},{from:'2027-01-01',rate,keep:[ids]}]. A document takes the rate in force on its own
+   date; a credit or return linked to an invoice takes that invoice's rate. "keep" lists documents that were already posted when a change was
+   entered late: they stay at the rate they were issued at. "at" is a date or the document itself; without it, today. */
+function bkTaxAt(B,at){ let d=at, n=0; while(d&&typeof d==='object'&&!d.rateDate&&d.orig&&n++<4){ const D=B.docs||{}; const o=(D.inv||[]).find(x=>x.id===d.orig)||(D.sinv||[]).find(x=>x.id===d.orig); if(!o) break; d=o; }
+return d&&typeof d==='object'?{iso:d.rateDate||d.date||todayISO(),id:d.rateDate?'':(d.id||'')}:{iso:d||todayISO(),id:''}; }
+function bkRateOn(B,t,at){ const R=t&&t.rates; if(!Array.isArray(R)||!R.length) return bkNum(t&&t.rate); const a=bkTaxAt(B,at); for(let i=R.length-1;i>=0;i--){ const e=R[i]; if((e.from||'')<=a.iso&&!(a.id&&Array.isArray(e.keep)&&e.keep.includes(a.id))) return bkNum(e.rate); } return bkNum(R[0].rate); }
+function bkTax(B,code,at){ const t=(B.taxCodes||[]).find(t=>t.code===code); if(!t) return {code:code||'',rate:0,kind:'none'}; if(!Array.isArray(t.rates)||!t.rates.length) return t; const r=bkRateOn(B,t,at); return r===t.rate?t:Object.assign({},t,{rate:r}); }
+function bkLineCalc(B,line,incl,at){
 const qty=bkNum(line.qty===undefined?1:line.qty), price=bkNum(line.price), disc=bkNum(line.disc);
-const tc=bkTax(B,line.tax); const rate=B.vatRegistered===false?0:bkNum(tc.rate);
+const tc=bkTax(B,line.tax,at); const rate=B.vatRegistered===false?0:bkNum(tc.rate);
 let amt=r2(qty*price*(1-disc/100)), net, tax;
 if(incl&&line.vat!==undefined&&line.vat!==null&&line.vat!==''){ tax=r2(bkNum(line.vat)); net=r2(amt-tax); }
 else if(incl){ tax=r2(amt*rate/(100+rate)); net=r2(amt-tax); } else { net=amt; tax=r2(net*rate/100); }
 return {net,tax,gross:r2(net+tax),rate};
 }
 function bkDocTotals(B,doc){
-const lines=(doc.lines||[]).map(l=>bkLineCalc(B,l,doc.incl));
+const lines=(doc.lines||[]).map(l=>bkLineCalc(B,l,doc.incl,doc));
 let net=0,tax=0; lines.forEach(c=>{ net+=c.net; tax+=c.tax; });
 return {net:r2(net),tax:r2(tax),gross:r2(net+tax),lines};
 }
@@ -1097,7 +1103,7 @@ const live=d=>d.status!=='draft'&&d.status!=='void';
 const clsRole={}; (S.classes||[]).forEach(c=>{ clsRole[c.code]=c.role; }); const accCl={}; S.accounts.forEach(a=>{ accCl[a.acc]=clsRole[a.cls]; });
 const accRole=acc=>{ const r=accCl[acc]; return ['revenue','opinc','invinc'].includes(r)?'inc':['cos','opex','fincost','tax'].includes(r)?'exp':''; };
 const moves=[];
-const pushMoves=(type,sign,valueFrom)=>(B.docs[type]||[]).filter(live).forEach(d=>{ if(type==='crn'&&d.noStock) return; (d.lines||[]).forEach((l,i)=>{ const it=itemBy(l.item); if(!it||it.type!=='stock') return; const c=bkLineCalc(B,l,d.incl); const f=d.ccy?(bkNum(d.rate)||1):1;
+const pushMoves=(type,sign,valueFrom)=>(B.docs[type]||[]).filter(live).forEach(d=>{ if(type==='crn'&&d.noStock) return; (d.lines||[]).forEach((l,i)=>{ const it=itemBy(l.item); if(!it||it.type!=='stock') return; const c=bkLineCalc(B,l,d.incl,d); const f=d.ccy?(bkNum(d.rate)||1):1;
  if(type==='inv'&&bkLineLinked(B,'inv',l)) return;   /* delivered on a delivery note: the stock left then */
  if(type==='sinv'&&bkLineLinked(B,'sinv',l)){ const diff=r2(sign*c.net*f-bkGrnUnit(B,l.grn,l.grnI)*bkNum(l.qty===undefined?1:l.qty)); if(diff) moves.push({date:d.date,ord:type,doc:d,i,item:it.id,qty:0,value:diff}); return; }   /* received on a goods received note: only a price difference changes the stock value */
  moves.push({date:d.date,ord:type,doc:d,i,item:it.id,qty:sign*bkNum(l.qty===undefined?1:l.qty),value:valueFrom==='net'?sign*r2(c.net*f):null}); }); });
@@ -1137,7 +1143,7 @@ const salesDoc=(type,sign)=>(B.docs[type]||[]).filter(live).forEach(d=>{
 const t=bkFxTotals(B,d); const o={contact:d.cust,cside:'c'};
 post(d,type,C.debtors,sign*t.gross,Object.assign({desc:'Customer: '+custName(B,d.cust)},o));
 (d.lines||[]).forEach((l,i)=>{ const c=t.lines[i]; const it=itemBy(l.item); const acc=l.acc||(it&&it.salesAcc)||C.sales;
-post(d,type,acc,-sign*c.net,{desc:l.desc||(it&&it.desc)||'',tax:l.tax,taxBase:-sign*c.net,taxAmt:-sign*c.tax,vside:'out',contact:d.cust});
+post(d,type,acc,-sign*c.net,{desc:l.desc||(it&&it.desc)||'',tax:l.tax,taxBase:-sign*c.net,taxAmt:-sign*c.tax,taxRate:c.rate,vside:'out',contact:d.cust});
 if(it&&it.type==='stock'&&!(type==='crn'&&d.noStock)&&!(type==='inv'&&bkLineLinked(B,'inv',l))){ const cv=cost[type+':'+d.id+':'+i]||0; post(d,type,it.cosAcc||C.cos,sign*cv,{desc:'Cost of sales: '+it.code}); post(d,type,it.invAcc||C.inventory,-sign*cv,{desc:'Stock: '+it.code}); } });
 if(t.tax) post(d,type,C.vat,-sign*t.tax,{desc:'VAT output'});
 });
@@ -1147,12 +1153,12 @@ const purchDoc=(type,sign)=>(B.docs[type]||[]).filter(live).forEach(d=>{
 const t=bkFxTotals(B,d);
 post(d,type,C.creditors,-sign*t.gross,{desc:'Supplier: '+suppName(B,d.supp),contact:d.supp,cside:'s'});
 (d.lines||[]).forEach((l,i)=>{ const c=t.lines[i]; const it=itemBy(l.item); const acc = it&&it.type==='stock' ? (it.invAcc||C.inventory) : (l.acc||(it&&it.purchAcc)||C.purchases);
-if(type==='sinv'&&it&&it.type==='stock'&&bkLineLinked(B,'sinv',l)){ const part=r2(sign*bkGrnUnit(B,l.grn,l.grnI)*bkNum(l.qty===undefined?1:l.qty)); post(d,type,bkGrniAcc(S),part,{desc:'Goods received not invoiced: '+it.code,tax:l.tax,taxBase:sign*c.net,taxAmt:sign*c.tax,vside:'in'}); const diff=r2(sign*c.net-part); if(diff) post(d,type,acc,diff,{desc:'Price difference: '+it.code}); return; }
-post(d,type,acc,sign*c.net,{desc:l.desc||(it&&it.desc)||'',tax:l.tax,taxBase:sign*c.net,taxAmt:sign*c.tax,vside:'in',contact:d.supp}); });
+if(type==='sinv'&&it&&it.type==='stock'&&bkLineLinked(B,'sinv',l)){ const part=r2(sign*bkGrnUnit(B,l.grn,l.grnI)*bkNum(l.qty===undefined?1:l.qty)); post(d,type,bkGrniAcc(S),part,{desc:'Goods received not invoiced: '+it.code,tax:l.tax,taxBase:sign*c.net,taxAmt:sign*c.tax,taxRate:c.rate,vside:'in'}); const diff=r2(sign*c.net-part); if(diff) post(d,type,acc,diff,{desc:'Price difference: '+it.code}); return; }
+post(d,type,acc,sign*c.net,{desc:l.desc||(it&&it.desc)||'',tax:l.tax,taxBase:sign*c.net,taxAmt:sign*c.tax,taxRate:c.rate,vside:'in',contact:d.supp}); });
 if(t.tax) post(d,type,C.vat,sign*t.tax,{desc:'VAT input'});
 });
 purchDoc('sinv',1); purchDoc('sret',-1);
-(B.docs.grn||[]).filter(live).forEach(d=>{ const f=d.ccy?(bkNum(d.rate)||1):1; (d.lines||[]).forEach((l,i)=>{ const it=itemBy(l.item); if(!it||it.type!=='stock') return; const v=r2(bkLineCalc(B,l,d.incl).net*f); post(d,'grn',it.invAcc||C.inventory,v,{desc:'Received: '+it.code}); post(d,'grn',bkGrniAcc(S),-v,{desc:'Goods received not invoiced: '+it.code}); }); });
+(B.docs.grn||[]).filter(live).forEach(d=>{ const f=d.ccy?(bkNum(d.rate)||1):1; (d.lines||[]).forEach((l,i)=>{ const it=itemBy(l.item); if(!it||it.type!=='stock') return; const v=r2(bkLineCalc(B,l,d.incl,d).net*f); post(d,'grn',it.invAcc||C.inventory,v,{desc:'Received: '+it.code}); post(d,'grn',bkGrniAcc(S),-v,{desc:'Goods received not invoiced: '+it.code}); }); });
 (B.lcv||[]).filter(live).forEach(d=>{ const A=bkLcvAlloc(B,d); A.rows.forEach(r=>{ const it=itemBy(r.item); post(d,'lcv',it.invAcc||C.inventory,r.alloc,{desc:'Landed cost: '+it.code}); }); (d.costs||[]).forEach(c=>post(d,'lcv',c.acc,-r2(bkNum(c.amount)),{desc:'Landed cost: '+(c.desc||d.ref||'')})); if(!A.rows.length&&A.total) issues.push({lvl:'err',msg:'Landed cost '+(d.no||'')+' has no stock lines to spread over.'}); });
 (B.docs.obc||[]).filter(live).forEach(d=>{ const f=d.ccy?(bkNum(d.rate)||1):1; post(d,'obc',C.debtors,r2(bkNum(d.amount)*f),{contact:d.cust,cside:'c',desc:'Opening balance'}); post(d,'obc',C.obClearing,-r2(bkNum(d.amount)*f),{desc:'Opening balance: '+custName(B,d.cust)}); });
 (B.docs.obs||[]).filter(live).forEach(d=>{ const f=d.ccy?(bkNum(d.rate)||1):1; post(d,'obs',C.creditors,-r2(bkNum(d.amount)*f),{contact:d.supp,cside:'s',desc:'Opening balance'}); post(d,'obs',C.obClearing,r2(bkNum(d.amount)*f),{desc:'Opening balance: '+suppName(B,d.supp)}); });
@@ -1161,14 +1167,14 @@ purchDoc('sinv',1); purchDoc('sret',-1);
 (B.docs.bank||[]).filter(live).forEach(d=>{ const s=d.dir==='in'?1:-1; const t=bkDocTotals(B,Object.assign({},d,{incl:true,lines:(d.lines||[]).map(l=>({qty:1,price:l.amount,tax:l.tax}))}));
 post(d,'bank',bankAcc(d.bank),s*t.gross,{bank:d.bank,desc:d.payee||d.ref||'Bank'});
 (d.lines||[]).forEach((l,i)=>{ const c=t.lines[i]; const vatPay=l.acc===C.vat; const tc=bkTax(B,l.tax); const role=accRole(l.acc); const side=tc.sales&&!tc.purchases?'out':tc.purchases&&!tc.sales?'in':role==='inc'?'out':role==='exp'?'in':(s>0?'out':'in');
-post(d,'bank',l.acc,-s*c.net,vatPay?{desc:l.desc||d.payee||''}:{desc:l.desc||d.payee||'',tax:l.tax,taxBase:-s*c.net,taxAmt:-s*c.tax,vside:side}); });
+post(d,'bank',l.acc,-s*c.net,vatPay?{desc:l.desc||d.payee||''}:{desc:l.desc||d.payee||'',tax:l.tax,taxBase:-s*c.net,taxAmt:-s*c.tax,taxRate:c.rate,vside:side}); });
 if(t.tax) post(d,'bank',C.vat,-s*t.tax,{desc:s>0?'VAT output':'VAT input'});
 });
 (B.docs.trf||[]).filter(live).forEach(d=>{ const a=bkNum(d.amount); const rv=d.recv!==undefined&&d.recv!==''&&d.recv!==null?bkNum(d.recv):a; const diff=Math.round((a-rv)*100)/100;
 post(d,'trf',bankAcc(d.to),rv,{bank:d.to,desc:'Transfer from '+bankName(B,d.from)}); post(d,'trf',bankAcc(d.from),-a,{bank:d.from,desc:'Transfer to '+bankName(B,d.to)});
 if(Math.abs(diff)>0.004) post(d,'trf',d.diffAcc||(B.controls&&B.controls.suspense)||'BS-9999',diff,{desc:'Transfer difference '+bankName(B,d.from)+' to '+bankName(B,d.to)}); });
-(B.docs.jnl||[]).filter(live).forEach(d=>(d.lines||[]).forEach(l=>{ const amt=r2(bkNum(l.dr)-bkNum(l.cr)); if(!amt) return; const tc=bkTax(B,l.tax); const rate=B.vatRegistered===false?0:bkNum(tc.rate);
-if(l.tax&&rate){ const tax=r2(amt*rate/(100+rate)); const net=r2(amt-tax); post(d,'jnl',l.acc,net,{desc:l.desc||d.ref,tax:l.tax,taxBase:net,taxAmt:tax,vside:amt>0?'in':'out'}); post(d,'jnl',C.vat,tax,{desc:'VAT on journal'}); }
+(B.docs.jnl||[]).filter(live).forEach(d=>(d.lines||[]).forEach(l=>{ const amt=r2(bkNum(l.dr)-bkNum(l.cr)); if(!amt) return; const tc=bkTax(B,l.tax,d); const rate=B.vatRegistered===false?0:bkNum(tc.rate);
+if(l.tax&&rate){ const tax=r2(amt*rate/(100+rate)); const net=r2(amt-tax); post(d,'jnl',l.acc,net,{desc:l.desc||d.ref,tax:l.tax,taxBase:net,taxAmt:tax,taxRate:rate,vside:amt>0?'in':'out'}); post(d,'jnl',C.vat,tax,{desc:'VAT on journal'}); }
 else post(d,'jnl',l.acc,amt,Object.assign({desc:l.desc||d.ref,tax:l.tax||'',bank:(B.banks.find(b=>b.acc===l.acc)||{}).id},bkJnlParty(B,l)?{contact:bkJnlParty(B,l).id,cside:bkJnlParty(B,l).side}:{})); }));
 (B.docs.adj||[]).filter(live).forEach(d=>(d.lines||[]).forEach((l,i)=>{ const it=itemBy(l.item); if(!it||it.type!=='stock') return; const v=cost['adj:'+d.id+':'+i]||0;
 post(d,'adj',it.invAcc||C.inventory,v,{desc:'Stock adjustment: '+it.code}); post(d,'adj',l.acc||C.stockAdj,-v,{desc:(l.reason||'Stock adjustment')+': '+it.code}); }));
@@ -1345,8 +1351,8 @@ function bkAging(items,asAt){ const buckets=['Current','1–30 days','31–60 da
 const res={}; items.forEach(i=>{ if(Math.abs(i.open)<0.005) return; const days=Math.floor((Date.parse(asAt)-Date.parse(i.due))/86400000); const b=days<=0?0:days<=30?1:days<=60?2:days<=90?3:4; const r=res[i.contact]||(res[i.contact]=[0,0,0,0,0,0]); r[b]=r2(r[b]+i.open); r[5]=r2(r[5]+i.open); });
 return {buckets,rows:res}; }
 function bkVatReport(S,L,from,to){
-const B=S.books; const by={}; L.lines.forEach(l=>{ if(!l.vside||!l.tax||l.date<from||l.date>to) return; if(bkTax(B,l.tax).kind==='none') return; const k=l.vside+':'+l.tax; const r=by[k]||(by[k]={side:l.vside,code:l.tax,base:0,tax:0}); r.base=r2(r.base+(l.vside==='out'?-l.taxBase:l.taxBase)); r.tax=r2(r.tax+(l.vside==='out'?-l.taxAmt:l.taxAmt)); });
-const rows=Object.values(by).sort((a,b)=>a.side<b.side?1:a.side>b.side?-1:a.code<b.code?-1:1);
+const B=S.books; const by={}; L.lines.forEach(l=>{ if(!l.vside||!l.tax||l.date<from||l.date>to) return; if(bkTax(B,l.tax).kind==='none') return; const rt=l.taxRate!==undefined?bkNum(l.taxRate):bkNum(bkTax(B,l.tax,l.date).rate); const k=l.vside+':'+l.tax+':'+rt; const r=by[k]||(by[k]={side:l.vside,code:l.tax,rate:rt,base:0,tax:0}); r.base=r2(r.base+(l.vside==='out'?-l.taxBase:l.taxBase)); r.tax=r2(r.tax+(l.vside==='out'?-l.taxAmt:l.taxAmt)); });
+const rows=Object.values(by).sort((a,b)=>a.side<b.side?1:a.side>b.side?-1:a.code<b.code?-1:a.code>b.code?1:a.rate-b.rate);
 const kind=c=>bkTax(B,c).kind;
 const out=rows.filter(r=>r.side==='out'), inp=rows.filter(r=>r.side==='in');
 const outputTax=r2(out.reduce((s,r)=>s+r.tax,0)), inputTax=r2(inp.reduce((s,r)=>s+r.tax,0));
@@ -1354,8 +1360,8 @@ let fields=null;
 if(B.country==='ZA'){ const sumO=(k,f)=>r2(out.filter(r=>kind(r.code)===k).reduce((s,r)=>s+f(r),0)); const sumI=(k,f)=>r2(inp.filter(r=>k.includes(kind(r.code))).reduce((s,r)=>s+f(r),0));
 fields=[['1','Standard-rated supplies (including VAT)',sumO('standard',r=>r.base+r.tax)],['4','Output tax on standard-rated supplies',sumO('standard',r=>r.tax)],['2','Zero-rated supplies (excluding exports)',sumO('zero',r=>r.base)],['2A','Exported goods (zero-rated)',sumO('export',r=>r.base)],['3','Exempt and non-supplies',sumO('exempt',r=>r.base)],['13','Total output tax',outputTax],['14','Input tax: capital goods and services',sumI(['capital'],r=>r.tax)],['15','Input tax: other goods and services (incl. imports)',sumI(['standard','import'],r=>r.tax)],['19','Total input tax',inputTax],['20','VAT payable / (refundable)',r2(outputTax-inputTax)]]; }
 else { const sumO=(ks,f)=>r2(out.filter(r=>ks.includes(kind(r.code))).reduce((s,r)=>s+f(r),0)); const sumI=(ks,f)=>r2(inp.filter(r=>ks.includes(kind(r.code))).reduce((s,r)=>s+f(r),0));
-const rates=[...new Set(out.filter(r=>kind(r.code)==='standard').map(r=>bkTax(B,r.code).rate))].sort((a,b)=>b-a);
-if(rates.length>1){ fields=rates.map((rt,i)=>[String.fromCharCode(65)+(i+1),'Sales at '+rt+'% (excluding VAT)',r2(out.filter(r=>kind(r.code)==='standard'&&bkTax(B,r.code).rate===rt).reduce((s,r)=>s+r.base,0))]).concat([['B','Output tax',outputTax],['C','Zero-rated sales (including exports)',sumO(['zero','export'],r=>r.base)],['D','Exempt sales',sumO(['exempt'],r=>r.base)],['E','Local purchases (excluding VAT)',sumI(['standard','capital'],r=>r.base)],['F','Imports (excluding VAT)',sumI(['import'],r=>r.base)],['G','Input tax claimable',inputTax],['H','VAT payable / (refundable)',r2(outputTax-inputTax)]]); }
+const rates=[...new Set(out.filter(r=>kind(r.code)==='standard').map(r=>r.rate))].sort((a,b)=>b-a);
+if(rates.length>1){ fields=rates.map((rt,i)=>[String.fromCharCode(65)+(i+1),'Sales at '+rt+'% (excluding VAT)',r2(out.filter(r=>kind(r.code)==='standard'&&r.rate===rt).reduce((s,r)=>s+r.base,0))]).concat([['B','Output tax',outputTax],['C','Zero-rated sales (including exports)',sumO(['zero','export'],r=>r.base)],['D','Exempt sales',sumO(['exempt'],r=>r.base)],['E','Local purchases (excluding VAT)',sumI(['standard','capital'],r=>r.base)],['F','Imports (excluding VAT)',sumI(['import'],r=>r.base)],['G','Input tax claimable',inputTax],['H','VAT payable / (refundable)',r2(outputTax-inputTax)]]); }
 else fields=[['A','Standard-rated sales (excluding VAT)',sumO(['standard'],r=>r.base)],['B','Output tax',outputTax],['C','Zero-rated sales',sumO(['zero','export'],r=>r.base)],['D','Exempt sales',sumO(['exempt'],r=>r.base)],['E','Local purchases (excluding VAT)',sumI(['standard','capital'],r=>r.base)],['F','Imports (excluding VAT)',sumI(['import'],r=>r.base)],['G','Input tax claimable',inputTax],['H','VAT payable / (refundable)',r2(outputTax-inputTax)]]; }
 return {rows,outputTax,inputTax,net:r2(outputTax-inputTax),fields};
 }
@@ -1441,15 +1447,17 @@ if(sb&&mfgKind(it)!=='raw'){ const s2=new Set(seen); s2.add(bom.item); sub=bkMfg
 return {item:c.item,code:it?it.code:'?',desc:it?it.desc:'(missing item)',qty:per,scrap:bkNum(c.scrap),unit:u,cost:per*u,sub:!!sub}; });
 const ops=(bom.ops||[]).map(o=>{ const wc=mfgCentre(S,o.centre)||{}; const hrs=(bkNum(o.setup)/60)/batch+bkNum(o.run)/60; const lr=o.labour!==''&&o.labour!=null&&!isNaN(parseFloat(o.labour))?bkNum(o.labour):bkNum(wc.labour); const orr=o.overhead!==''&&o.overhead!=null&&!isNaN(parseFloat(o.overhead))?bkNum(o.overhead):bkNum(wc.overhead);
 return {seq:o.seq,name:o.name,centre:o.centre,centreName:wc.name||'',hrs,lab:hrs*lr,oh:hrs*orr,labRate:lr,ohRate:orr}; });
-const mat=lines.reduce((s,l)=>s+l.cost,0), lab=ops.reduce((s,o)=>s+o.lab,0), oh=ops.reduce((s,o)=>s+o.oh,0)+bkNum(bom.extra)/batch;
-const hrs=ops.reduce((s,o)=>s+o.hrs,0);
-return {lines,ops,mat:mfgR4(mat),lab:mfgR4(lab),oh:mfgR4(oh),unit:mfgR4(mat+lab+oh),hrs:mfgR4(hrs)};
+const subs=(bom.subs||[]).filter(x=>x&&(x.name||bkNum(x.cost))).map(x=>({name:x.name||'',supp:x.supp||'',cost:bkNum(x.cost)})); const sub=subs.reduce((s,x)=>s+x.cost,0);
+const byp=(bom.byp||[]).filter(x=>x&&x.item&&x.item!==bom.item).map(x=>{ const it=B.items.find(i=>i.id===x.item); const per=bkNum(x.qty)/batch; const u=unitCost(it); return {item:x.item,qty:per,unit:u,value:per*u}; }); let bypv=byp.reduce((s,x)=>s+x.value,0);
+const mat=lines.reduce((s,l)=>s+l.cost,0), lab=ops.reduce((s,o)=>s+o.lab,0), oh=ops.reduce((s,o)=>s+o.oh,0)+bkNum(bom.extra)/batch+sub;
+const hrs=ops.reduce((s,o)=>s+o.hrs,0); if(bypv>mat+lab+oh) bypv=mat+lab+oh;
+return {lines,ops,subs,sub:mfgR4(sub),byp,bypv:mfgR4(bypv),mat:mfgR4(mat),lab:mfgR4(lab),oh:mfgR4(oh),unit:mfgR4(mat+lab+oh-bypv),hrs:mfgR4(hrs)};
 }
 function mfgR4(x){ return Math.round((+x||0)*10000)/10000; }
 function bkMfgUnitCost(S,L){ L=L||bkLedgerCached(S); return it=>{ if(!it) return 0; const s=L.stock[it.id]; if(s&&s.qty>1e-9) return s.value/s.qty; return bkNum(it.costPrice); }; }
 function bkMfgSnap(S,wo){ const bom=bkMfg(S).boms.find(b=>b.id===wo.bom)||mfgActiveBom(S,wo.item); if(!bom) return null;
-const st=bkMfgStd(S,bom,bkMfgUnitCost(S)); return {bom:bom.id,version:bom.version||'1',batch:bkNum(bom.batch)||1,comps:st.lines.map(l=>({item:l.item,qty:mfgR4(l.qty),unit:mfgR4(l.unit)})),ops:st.ops.map(o=>({seq:o.seq,name:o.name,centre:o.centre,hrs:mfgR4(o.hrs),labRate:o.labRate,ohRate:o.ohRate})),
-std:{mat:st.mat,lab:st.lab,oh:st.oh,unit:st.unit,hrs:st.hrs},at:todayISO()}; }
+const st=bkMfgStd(S,bom,bkMfgUnitCost(S)); return {bom:bom.id,version:bom.version||'1',batch:bkNum(bom.batch)||1,comps:st.lines.map(l=>({item:l.item,qty:mfgR4(l.qty),unit:mfgR4(l.unit)})),ops:st.ops.map(o=>({seq:o.seq,name:o.name,centre:o.centre,hrs:mfgR4(o.hrs),labRate:o.labRate,ohRate:o.ohRate})),subs:st.subs,byp:st.byp.map(x=>({item:x.item,qty:mfgR4(x.qty),unit:mfgR4(x.unit)})),
+std:{mat:st.mat,lab:st.lab,oh:st.oh,unit:st.unit,hrs:st.hrs,sub:st.sub,byp:st.bypv},at:todayISO()}; }
 function bkMfgBackflush(S,wo,qty){ const sn=wo.snap; if(!sn) return []; return sn.comps.map(c=>({item:c.item,qty:mfgR4(c.qty*qty)})).filter(c=>c.qty>0); }
 function bkMfgMoves(S,B,moves,live,itemBy){
 const wos=new Map((B.docs.wo||[]).map(w=>[w.id,w]));
@@ -1457,9 +1465,10 @@ const wos=new Map((B.docs.wo||[]).map(w=>[w.id,w]));
 (B.docs.prd||[]).filter(live).forEach(d=>{ const wo=wos.get(d.wo); if(!wo) return;
 (d.consume||[]).forEach((l,i)=>{ const it=itemBy(l.item); const q=bkNum(l.qty); if(!it||it.type!=='stock'||!q) return; moves.push({date:d.date,ord:'prdc',doc:d,i,item:it.id,qty:-q,value:null}); });
 const it=itemBy(wo.item); const good=bkNum(d.good); const unit=wo.snap?bkNum(wo.snap.std.unit):bkNum(it&&it.costPrice);
-if(it&&it.type==='stock'&&good) moves.push({date:d.date,ord:'prd',doc:d,i:0,item:it.id,qty:good,value:r2(good*unit)}); });
+if(it&&it.type==='stock'&&good) moves.push({date:d.date,ord:'prd',doc:d,i:0,item:it.id,qty:good,value:r2(good*unit)});
+(d.byp||[]).forEach((l,i)=>{ const bi=itemBy(l.item); const q=bkNum(l.qty); if(!bi||bi.type!=='stock'||!(q>0)) return; const sb=((wo.snap&&wo.snap.byp)||[]).find(x=>x.item===l.item); moves.push({date:d.date,ord:'prdb',doc:d,i,item:bi.id,qty:q,value:r2(q*(sb?bkNum(sb.unit):bkNum(bi.costPrice)))}); }); });
 }
-const MFG_ORDER={prd:3.2,mi:3.4,prdc:3.6};
+const MFG_ORDER={prd:3.2,prdb:3.3,mi:3.4,prdc:3.6};
 function bkMfgPost(S,B,C,cost,post,live,itemBy,out){
 const hasAny=['wo','mi','prd'].some(t=>(B.docs[t]||[]).some(live)); if(!hasAny) return;
 const WIP=bkMfgAcc(S,'wip'), LAB=bkMfgAcc(S,'labour'), OH=bkMfgAcc(S,'overhead'), VAR=bkMfgAcc(S,'variance');
@@ -1477,6 +1486,7 @@ post(d,'prd',WIP,lab,{desc:'Labour absorbed: '+woDesc(wo),k2:'a'}); post(d,'prd'
 post(d,'prd',WIP,oh,{desc:'Overheads absorbed: '+woDesc(wo),k2:'a'}); post(d,'prd',OH,-oh,{desc:'Overheads absorbed: '+woDesc(wo),k2:'a'});
 const fg=it&&it.type==='stock'?(cost['prd:'+d.id+':0']||0):0;
 post(d,'prd',it&&(it.invAcc||C.inventory),fg,{desc:'Made: '+(it?it.code:'')+' '+wo.no+(d.batch?' batch '+d.batch:''),k2:'f'}); post(d,'prd',WIP,-fg,{desc:'Finished: '+woDesc(wo),k2:'f'});
+(d.byp||[]).forEach((l,i)=>{ const bi=itemBy(l.item); const v=cost['prdb:'+d.id+':'+i]||0; if(!bi||bi.type!=='stock'||!v) return; post(d,'prd',bi.invAcc||C.inventory,v,{desc:'By-product: '+bi.code+' '+wo.no,k2:'b'+i}); post(d,'prd',WIP,-v,{desc:'By-product of '+woDesc(wo)+': '+bi.code,k2:'b'+i}); x.fg+=v; x.byp=(x.byp||0)+v; });
 x.lab+=lab; x.oh+=oh; x.fg+=fg; x.good+=bkNum(d.good); x.reject+=bkNum(d.reject); });
 (B.docs.wo||[]).filter(d=>d.status==='closed'&&d.closed).forEach(wo=>{ const x=w(wo.id); const bal=r2(x.mat+x.lab+x.oh-x.fg); x.var=bal;
 const pd=Object.assign({},wo,{date:wo.closed}); post(pd,'wo',VAR,bal,{desc:'Production variance: '+woDesc(wo)}); post(pd,'wo',WIP,-bal,{desc:'Work order closed: '+woDesc(wo)}); });
@@ -1498,11 +1508,12 @@ const supplyPO={}; (B.docs.po||[]).filter(p=>p.status!=='received'&&p.status!=='
 const demandSO={}, soRefs={}; (B.docs.so||[]).filter(d=>d.status==='open').forEach(d=>{ const dl=bkLinkedQty(B,'dn','so',d.id); (d.lines||[]).forEach((l,i)=>{ if(!l.item) return; const left=Math.max(0,bkNum(l.qty)-(dl[i]||0)); if(left>0){ demandSO[l.item]=(demandSO[l.item]||0)+left; (soRefs[l.item]=soRefs[l.item]||[]).push(d.no); } }); });
 const demandWO={}; openWO.forEach(w=>{ if(!w.snap) return; const done=(P[w.id]||{}); const left=Math.max(0,bkNum(w.qty)-(done.good||0)-(done.reject||0));
 if(left<=0) return; w.snap.comps.forEach(c=>{ const need=c.qty*bkNum(w.qty); const issued=((done.issued||{})[c.item])||0; const rest=Math.max(0,need-issued); if(rest>0) demandWO[c.item]=(demandWO[c.item]||0)+rest; }); });
-const rows={}; const row=it=>rows[it.id]||(rows[it.id]={item:it,kind:mfgKind(it),bom:mfgActiveBom(S,it.id),onHand:onHand(it.id),soDemand:demandSO[it.id]||0,woDemand:demandWO[it.id]||0,depDemand:0,supplyWO:supplyWO[it.id]||0,supplyPO:supplyPO[it.id]||0,min:bkNum(it.reorder),max:bkNum(it.maxStock),so:soRefs[it.id]||[]});
+const FC=typeof mfgDemandLeft==='function'?mfgDemandLeft(S):{qty:{},refs:{}};
+const rows={}; const row=it=>rows[it.id]||(rows[it.id]={item:it,kind:mfgKind(it),bom:mfgActiveBom(S,it.id),onHand:onHand(it.id),soDemand:demandSO[it.id]||0,woDemand:demandWO[it.id]||0,depDemand:0,fcDemand:FC.qty[it.id]||0,fc:FC.refs[it.id]||[],supplyWO:supplyWO[it.id]||0,supplyPO:supplyPO[it.id]||0,min:bkNum(it.reorder),max:bkNum(it.maxStock),so:soRefs[it.id]||[]});
 items.forEach(row);
 const order=[]; const seen=new Set(); const visit=(it,d)=>{ if(d>10||seen.has(it.id)) return; seen.add(it.id); order.push(it); };
 items.filter(i=>['finished','goods'].includes(mfgKind(i))).forEach(i=>visit(i,0)); items.forEach(i=>visit(i,0));
-const net=r=>r.onHand+r.supplyWO+r.supplyPO-r.soDemand-r.woDemand-r.depDemand;
+const net=r=>r.onHand+r.supplyWO+r.supplyPO-r.soDemand-r.woDemand-r.depDemand-r.fcDemand;
 let changed=true, guard=0; const planned={};
 while(changed&&guard++<12){ changed=false;
 order.forEach(it=>{ const r=row(it); const target=Math.max(r.min,0); const short=r2(target-net(r)); const already=planned[it.id]||0;
@@ -1510,11 +1521,11 @@ if(short>already+1e-9&&r.bom&&['finished','semi'].includes(r.kind)){ const add=s
 const st=r.bom; const batch=bkNum(st.batch)||1; (st.comps||[]).forEach(c=>{ const ci=B.items.find(x=>x.id===c.item); if(!ci) return; row(ci).depDemand+=add*bkNum(c.qty)/batch*(1+bkNum(c.scrap)/100); }); } }); }
 return Object.values(rows).map(r=>{ const n=r2(net(r)); const target=Math.max(r.min,0); let short=r2(Math.max(0,target-n)); if(short>0&&r.max>target) short=r2(r.max-n);
 const act=short>0?(r.bom&&['finished','semi'].includes(r.kind)?'make':'buy'):''; return Object.assign(r,{net:n,short,act}); })
-.filter(r=>o.all||r.soDemand||r.woDemand||r.depDemand||r.short>0||r.supplyWO||r.min>0);
+.filter(r=>o.all||r.soDemand||r.woDemand||r.depDemand||r.fcDemand||r.short>0||r.supplyWO||r.min>0);
 }
 function bkMfgItemMoves(B,id){ const out=[]; const live=d=>d.status!=='draft'&&d.status!=='void'; const wos=new Map((B.docs.wo||[]).map(w=>[w.id,w]));
 (B.docs.mi||[]).filter(live).forEach(d=>(d.lines||[]).forEach(l=>{ if(l.item===id) out.push({type:'mi',doc:d,qty:-bkNum(l.qty)}); }));
-(B.docs.prd||[]).filter(live).forEach(d=>{ (d.consume||[]).forEach(l=>{ if(l.item===id) out.push({type:'prd',doc:d,qty:-bkNum(l.qty)}); }); const wo=wos.get(d.wo); if(wo&&wo.item===id&&bkNum(d.good)) out.push({type:'prd',doc:d,qty:bkNum(d.good)}); });
+(B.docs.prd||[]).filter(live).forEach(d=>{ (d.consume||[]).forEach(l=>{ if(l.item===id) out.push({type:'prd',doc:d,qty:-bkNum(l.qty)}); }); const wo=wos.get(d.wo); if(wo&&wo.item===id&&bkNum(d.good)) out.push({type:'prd',doc:d,qty:bkNum(d.good)}); (d.byp||[]).forEach(l=>{ if(l.item===id&&bkNum(l.qty)>0) out.push({type:'prd',doc:d,qty:bkNum(l.qty)}); }); });
 return out; }
 const KEY='closingpack.v1';
 const DESKTOP=!!(window.desktop);
@@ -3171,7 +3182,7 @@ card.innerHTML=`<div class="card"><div class="hd"><h2>How this company works</h2
       <div class="field"><label for="bk-vatno">VAT number</label><input class="inp" id="bk-vatno" data-bind="books.vatNo" value="${esc(B.vatNo||'')}"></div>
       <div class="field"><label for="bk-vatp">VAT period</label><select class="inp" id="bk-vatp" data-bind="books.vatPeriod" data-num><option value="1"${+B.vatPeriod===1?' selected':''}>Monthly</option><option value="2"${+B.vatPeriod===2?' selected':''}>Every two months</option><option value="6"${+B.vatPeriod===6?' selected':''}>Every six months</option></select></div>
     </div></div></div>
-    <div class="card"><div class="hd"><h2>Tax codes</h2><button class="btn sm" data-act="tax-add">Add tax code</button></div><div class="bd"><div class="tblwrap"><table class="grid"><thead><tr><th>Code</th><th>Name</th><th class="n">Rate %</th><th>Type</th><th>Sales</th><th>Purchases</th></tr></thead><tbody>${B.taxCodes.map((t,i)=>`<tr><td><input class="inp" style="width:70px" data-bind="books.taxCodes.${i}.code" value="${esc(t.code)}"></td><td><input class="inp" data-bind="books.taxCodes.${i}.name" value="${esc(t.name)}"></td><td><input class="inp num" style="width:80px" data-num data-bind="books.taxCodes.${i}.rate" value="${esc(t.rate)}"></td><td><select class="inp" data-bind="books.taxCodes.${i}.kind">${['standard','zero','export','exempt','none','capital','import'].map(k=>`<option${t.kind===k?' selected':''}>${k}</option>`).join('')}</select></td><td><input type="checkbox" data-bind="books.taxCodes.${i}.sales" ${t.sales?'checked':''}></td><td><input type="checkbox" data-bind="books.taxCodes.${i}.purchases" ${t.purchases?'checked':''}></td></tr>`).join('')}</tbody></table></div></div></div>
+    <div class="card"><div class="hd"><h2>Tax codes</h2><button class="btn sm" data-act="tax-add">Add tax code</button></div><div class="bd"><div class="tblwrap"><table class="grid"><thead><tr><th>Code</th><th>Name</th><th class="n">Rate %</th><th>Type</th><th>Sales</th><th>Purchases</th></tr></thead><tbody>${B.taxCodes.map((t,i)=>`<tr><td><input class="inp" style="width:70px" data-bind="books.taxCodes.${i}.code" value="${esc(t.code)}"></td><td><input class="inp" data-bind="books.taxCodes.${i}.name" value="${esc(t.name)}"></td><td>${taxRateCell(t,i)}</td><td><select class="inp" data-bind="books.taxCodes.${i}.kind">${['standard','zero','export','exempt','none','capital','import'].map(k=>`<option${t.kind===k?' selected':''}>${k}</option>`).join('')}</select></td><td><input type="checkbox" data-bind="books.taxCodes.${i}.sales" ${t.sales?'checked':''}></td><td><input type="checkbox" data-bind="books.taxCodes.${i}.purchases" ${t.purchases?'checked':''}></td></tr>`).join('')}</tbody></table></div></div></div>
     <div class="card"><div class="hd"><h2>Documents</h2></div><div class="bd stack">
       <div class="form">
         <div class="field"><label>Logo (PNG or JPG, under 400 KB)</label><div class="tools">${safeImg(B.docTheme.logo)?'<'+'img src="'+esc(safeImg(B.docTheme.logo))+'" alt="Logo" style="height:40px;border:1px solid var(--rule);border-radius:4px;padding:2px;background:#fff">':''}<button class="btn sm" data-act="logo-up">${B.docTheme.logo?'Replace':'Upload logo'}</button>${B.docTheme.logo?'<button class="btn sm ghost" data-act="logo-rm">Remove</button>':''}</div></div>
@@ -3354,7 +3365,7 @@ return `<tr data-i="${i}"><td class="c-item">${cbx('item','dl.'+i+'.item',l.item
     <td class="c-q"><input class="inp num" inputmode="decimal" data-dl="${i}.qty" value="${esc(l.qty)}" ${ro}></td>
     <td class="c-p"><input class="inp num" inputmode="decimal" data-dl="${i}.price" value="${esc(l.price)}" ${ro}></td>
     ${cfg.disc?`<td class="c-d"><input class="inp num" inputmode="decimal" data-dl="${i}.disc" value="${esc(l.disc||'')}" placeholder="0" ${ro}></td>`:''}
-    <td class="c-t"><select class="inp" data-dl="${i}.tax" data-new="tax" ${ro}>${B.taxCodes.filter(t=>isPurch?t.purchases:t.sales).map(t=>`<option value="${esc(t.code)}"${t.code===l.tax?' selected':''}>${taxLabel(t)}</option>`).join('')}</select></td>
+    <td class="c-t"><select class="inp" data-dl="${i}.tax" data-new="tax" ${ro}>${B.taxCodes.filter(t=>isPurch?t.purchases:t.sales).map(t=>`<option value="${esc(t.code)}"${t.code===l.tax?' selected':''}>${taxLabel(bkTax(B,t.code,doc))}</option>`).join('')}</select></td>
     <td class="tot n" data-lt="${i}">${fmtM(doc.incl?lc.gross:lc.net)}</td><td>${locked?'':`<button class="btn sm ghost rm" data-act="dl-rm" data-i="${i}" aria-label="Remove line">✕</button>`}</td></tr>`; };
 const allocOnly=finalised&&!bkLocked(doc.date)&&doc.status!=='void'; const allocRo=allocOnly?'':ro;
 const allocRows=()=>{ if(!cfg.alloc) return ''; const oi=bkOpenItems(S,L_(),cfg.side).filter(i=>i.contact===doc[cfg.ck]&&i.sign>0&&(i.openFc>0.004||(doc.alloc||[]).some(a=>a.doc===i.doc.id))&&i.doc.id!==doc.id);
@@ -3649,9 +3660,9 @@ const fe=k=>E[k]?`<span class="fielderr">${esc(E[k])}</span>`:'';
 let meta='', lines='', totals='';
 const dateF=`<div class="field"><label for="sf-date">Date</label><input class="inp" type="date" id="sf-date" data-sf="date" value="${esc(doc.date)}" ${ro}>${fe('date')}</div>`;
 const refF=l=>`<div class="field"><label for="sf-ref">${l}</label><input class="inp" id="sf-ref" data-sf="ref" value="${esc(doc.ref||'')}" ${ro}></div>`;
-if(type==='bank'){ const t=bkDocTotals(B,{incl:true,lines:doc.lines.map(l=>({qty:1,price:l.amount,tax:l.tax}))});
+if(type==='bank'){ const t=bkDocTotals(B,{id:doc.id,date:doc.date,incl:true,lines:doc.lines.map(l=>({qty:1,price:l.amount,tax:l.tax}))});
 meta=`<div class="field"><label>Direction</label><div class="seg"><button class="${doc.dir==='out'?'on':''}" data-act="sf-dir" data-v="out" ${ro}>Money out</button><button class="${doc.dir==='in'?'on':''}" data-act="sf-dir" data-v="in" ${ro}>Money in</button></div></div><div class="field"><label>Bank account</label>${cbx('bank','sf.bank',doc.bank)}${fe('bank')}</div>${dateF}<div class="field"><label for="sf-payee">${doc.dir==='in'?'Received from':'Paid to'}</label><input class="inp" id="sf-payee" data-sf="payee" value="${esc(doc.payee||'')}" ${ro}></div>${refF('Reference')}`;
-lines=`<table class="lines"><thead><tr><th>Account</th><th>Description</th><th>VAT</th><th class="n">Amount incl. VAT</th><th class="n">VAT</th><th></th></tr></thead><tbody>${doc.lines.map((l,i)=>`<tr><td class="c-acc">${cbx('accj','sl.'+i+'.acc',l.acc,{aria:'Account'})}</td><td class="c-desc"><input class="inp" data-sl="${i}.desc" value="${esc(l.desc||'')}" ${ro}></td><td class="c-t"><select class="inp" data-sl="${i}.party" ${ro} aria-label="Customer or supplier"><option value="">None</option>${B.customers.filter(x=>x.active!==false||l.party==='c:'+x.id).map(x=>`<option value="c:${esc(x.id)}"${l.party==='c:'+x.id?' selected':''}>Customer: ${esc(x.name||x.id)}</option>`).join('')}${B.suppliers.filter(x=>x.active!==false||l.party==='s:'+x.id).map(x=>`<option value="s:${esc(x.id)}"${l.party==='s:'+x.id?' selected':''}>Supplier: ${esc(x.name||x.id)}</option>`).join('')}</select></td><td class="c-t"><select class="inp" data-sl="${i}.tax" data-new="tax" ${ro}>${B.taxCodes.filter(x=>doc.dir==='in'?x.sales:x.purchases).map(x=>`<option value="${esc(x.code)}"${x.code===l.tax?' selected':''}>${taxLabel(x)}</option>`).join('')}</select></td><td class="c-p"><input class="inp num" inputmode="decimal" data-sl="${i}.amount" value="${esc(l.amount||'')}" ${ro}></td><td class="tot n" data-lt="${i}">${fmtM(t.lines[i].tax)}</td><td>${ro?'':`<button class="btn sm ghost rm" data-act="sl-rm" data-i="${i}">✕</button>`}</td></tr>`).join('')}</tbody></table>`;
+lines=`<table class="lines"><thead><tr><th>Account</th><th>Description</th><th>VAT</th><th class="n">Amount incl. VAT</th><th class="n">VAT</th><th></th></tr></thead><tbody>${doc.lines.map((l,i)=>`<tr><td class="c-acc">${cbx('accj','sl.'+i+'.acc',l.acc,{aria:'Account'})}</td><td class="c-desc"><input class="inp" data-sl="${i}.desc" value="${esc(l.desc||'')}" ${ro}></td><td class="c-t"><select class="inp" data-sl="${i}.party" ${ro} aria-label="Customer or supplier"><option value="">None</option>${B.customers.filter(x=>x.active!==false||l.party==='c:'+x.id).map(x=>`<option value="c:${esc(x.id)}"${l.party==='c:'+x.id?' selected':''}>Customer: ${esc(x.name||x.id)}</option>`).join('')}${B.suppliers.filter(x=>x.active!==false||l.party==='s:'+x.id).map(x=>`<option value="s:${esc(x.id)}"${l.party==='s:'+x.id?' selected':''}>Supplier: ${esc(x.name||x.id)}</option>`).join('')}</select></td><td class="c-t"><select class="inp" data-sl="${i}.tax" data-new="tax" ${ro}>${B.taxCodes.filter(x=>doc.dir==='in'?x.sales:x.purchases).map(x=>`<option value="${esc(x.code)}"${x.code===l.tax?' selected':''}>${taxLabel(bkTax(B,x.code,doc))}</option>`).join('')}</select></td><td class="c-p"><input class="inp num" inputmode="decimal" data-sl="${i}.amount" value="${esc(l.amount||'')}" ${ro}></td><td class="tot n" data-lt="${i}">${fmtM(t.lines[i].tax)}</td><td>${ro?'':`<button class="btn sm ghost rm" data-act="sl-rm" data-i="${i}">✕</button>`}</td></tr>`).join('')}</tbody></table>`;
 totals=`<div class="sub"><span>Excl. VAT</span><span>${fmtM(t.net)}</span></div><div class="sub"><span>VAT</span><span>${fmtM(t.tax)}</span></div><div class="grand"><span>Total</span><span>${esc(cur$())}${fmtM(t.gross)}</span></div>`; }
 if(type==='trf'){ meta=`<div class="field"><label>From</label>${cbx('bank','sf.from',doc.from)}</div><div class="field"><label>To</label>${cbx('bank','sf.to',doc.to)}${fe('to')}</div>${dateF}<div class="field"><label for="sf-amt">Amount sent</label><input class="inp num" id="sf-amt" data-sf="amount" value="${esc(doc.amount||'')}" ${ro}>${fe('amount')}</div><div class="field"><label for="sf-recv">Amount received <span class="muted">if different</span></label><input class="inp num" id="sf-recv" data-sf="recv" value="${esc(doc.recv??'')}" placeholder="Same as sent" ${ro}><span class="hint">For a fee taken off on the way, or an account in another currency.</span></div>${trfDiff(doc)?`<div class="field"><label>Difference of ${fmtM(trfDiff(doc))} to</label>${cbx('accj','sf.diffAcc',doc.diffAcc||trfDiffAcc(),{ph:'Choose account',aria:'Difference account'})}${fe('diffAcc')}<span class="hint">Usually bank charges, or exchange differences for another currency.</span></div>`:''}${refF('Reference')}`;
 totals=trfDiff(doc)?`<div class="sub"><span>Sent</span><span>${fmtM(doc.amount)}</span></div><div class="sub"><span>Received</span><span>${fmtM(doc.recv)}</span></div><div class="grand"><span>Difference</span><span>${esc(cur$())}${fmtM(trfDiff(doc))}</span></div>`:`<div class="grand"><span>Transfer</span><span>${esc(cur$())}${fmtM(doc.amount)}</span></div>`; }
@@ -3668,10 +3679,10 @@ main.innerHTML=`<div class="pagehead" style="margin-bottom:12px"><div><div class
   <div class="actionbar"><div class="left">${!SFORM.isNew&&!locked?'<button class="btn ghost danger" data-act="sf-void">Void</button>':''}</div><a class="btn" href="#${type}">Cancel</a>${locked?'':`<button class="btn pri" data-act="sf-save">${SFORM.isNew?'Post':'Save changes'}</button>`}</div></div>`;
 }
 function sRefresh(){ const {type,doc}=SFORM; if(type==='jnl'){ const dr=doc.lines.reduce((s,l)=>s+num(l.dr),0), cr=doc.lines.reduce((s,l)=>s+num(l.cr),0); const a=$('#jdr'),b=$('#jcr'),c=$('#jdf'); if(a){ a.textContent=fmtM(dr); b.textContent=fmtM(cr); c.textContent=fmtM(dr-cr); c.className=Math.abs(dr-cr)>0.004?'adv':''; } }
-if(type==='bank'){ const t=bkDocTotals(BKS(),{incl:true,lines:doc.lines.map(l=>({qty:1,price:l.amount,tax:l.tax}))}); const el=$('#stotals'); if(el) el.innerHTML=`<div class="sub"><span>Excl. VAT</span><span>${fmtM(t.net)}</span></div><div class="sub"><span>VAT</span><span>${fmtM(t.tax)}</span></div><div class="grand"><span>Total</span><span>${esc(cur$())}${fmtM(t.gross)}</span></div>`; t.lines.forEach((l,i)=>{ const c=$(`[data-lt="${i}"]`); if(c) c.textContent=fmtM(l.tax); }); }
+if(type==='bank'){ const t=bkDocTotals(BKS(),{id:doc.id,date:doc.date,incl:true,lines:doc.lines.map(l=>({qty:1,price:l.amount,tax:l.tax}))}); const el=$('#stotals'); if(el) el.innerHTML=`<div class="sub"><span>Excl. VAT</span><span>${fmtM(t.net)}</span></div><div class="sub"><span>VAT</span><span>${fmtM(t.tax)}</span></div><div class="grand"><span>Total</span><span>${esc(cur$())}${fmtM(t.gross)}</span></div>`; t.lines.forEach((l,i)=>{ const c=$(`[data-lt="${i}"]`); if(c) c.textContent=fmtM(l.tax); }); }
 if(type==='trf'){ const el=$('#stotals'); if(el) el.innerHTML=trfDiff(doc)?`<div class="sub"><span>Sent</span><span>${fmtM(doc.amount)}</span></div><div class="sub"><span>Received</span><span>${fmtM(num(doc.recv))}</span></div><div class="grand"><span>Difference</span><span>${esc(cur$())}${fmtM(trfDiff(doc))}</span></div>`:`<div class="grand"><span>Transfer</span><span>${esc(cur$())}${fmtM(doc.amount)}</span></div>`; } }
 document.addEventListener('input',e=>{ const el=e.target; if(!SFORM) return; if(el.dataset.sf){ SFORM.doc[el.dataset.sf]=el.dataset.sf==='amount'?num(el.value):el.value; sRefresh(); } if(el.dataset.sl){ const [i,k]=el.dataset.sl.split('.'); SFORM.doc.lines[+i][k]=el.value; if(k==='dr'&&num(el.value)) { SFORM.doc.lines[+i].cr=0; } if(k==='cr'&&num(el.value)) SFORM.doc.lines[+i].dr=0; sRefresh(); } });
-document.addEventListener('change',e=>{ if(SFORM&&e.target.dataset.sl&&/\.(tax|dr|cr)$/.test(e.target.dataset.sl)) drawSForm(); });
+document.addEventListener('change',e=>{ if(SFORM&&e.target.dataset.sl&&/\.(tax|dr|cr)$/.test(e.target.dataset.sl)) drawSForm(); else if(SFORM&&e.target.dataset.sf==='date'&&(BKS().taxCodes||[]).some(t=>(t.rates||[]).length>1)) drawSForm(); });
 document.addEventListener('cbx',e=>{ if(!SFORM) return; const n=e.detail.name, v=e.detail.value; const m=/^sl\.(\d+)\.(\w+)$/.exec(n); if(m){ SFORM.doc.lines[+m[1]][m[2]]=v; if(m[2]==='item') drawSForm(); return; } const h=/^sf\.(\w+)$/.exec(n); if(h) SFORM.doc[h[1]]=v; });
 ACTS['sf-dir']=a=>{ SFORM.doc.dir=a.dataset.v; drawSForm(); };
 ACTS['sl-add']=()=>{ const t=SFORM.type, B=BKS(); SFORM.doc.lines.push(t==='bank'?{acc:'',desc:'',tax:B.vatRegistered?'S':'N',amount:0}:t==='jnl'?{acc:'',desc:'',dr:0,cr:0,tax:''}:{item:'',qty:0,value:'',unitCost:'',acc:B.controls.stockAdj,reason:''}); drawSForm(); };
@@ -4334,7 +4345,7 @@ if(String(x.period).slice(0,4)===yr&&x.period<=d.period) o.priorBonus+=bkNum(l.c
 return o; }
 function runIsSupp(d){ if(d.grat) return true; return docsOf('payrun').some(x=>x.id!==d.id&&x.period===d.period&&x.status!=='draft'&&!x.supp); }
 function runCalc(d){ const B=BKS(); if(d.status==='draft'||!d.status){ d.supp=runIsSupp(d)||undefined;
-d.lines.forEach(l=>{ const e=B.employees.find(x=>x.id===l.emp); if(e) l.calc=bkPayCalc(PT(),e,Object.assign({},l.inp||{},d.supp?{supp:true}:{},runPrior(d,l.emp)),d.period); }); } return d; }
+d.lines.forEach(l=>{ const e=B.employees.find(x=>x.id===l.emp); if(e) l.calc=bkPayCalc(ptAt(B,d.period),e,Object.assign({},l.inp||{},d.supp?{supp:true}:{},runPrior(d,l.emp)),d.period); }); } return d; }
 function periodLabel(p){ if(!p) return ''; return MONTHS[+p.slice(5,7)-1]+' '+p.slice(0,4); }
 PAGES.payrun=(main,arg)=>{ if(arg) return payrunForm(main,arg); const B=BKS();
 const rows=docsOf('payrun').slice().sort((a,b)=>a.period<b.period?1:-1);
@@ -4562,7 +4573,7 @@ main.innerHTML=bkHead('Accounting',cty.vatReturn+' – VAT returns',`${esc(cty.t
    <div class="twocol even"><div class="card"><div class="hd"><h2>${esc(cty.vatReturn)}</h2><span class="muted small">${fmtD(P.from)} – ${fmtD(P.to)}</span></div><div class="bd"><table class="rep vatret"><tbody>${r.fields.map(([f,l,v],i)=>`<tr class="${i===r.fields.length-1?'grand':(/total/i.test(l)?'sub':'')}"><td><span class="code fbox">${esc(f)}</span> ${esc(l)}</td><td>${fmtM(v)}</td></tr>`).join('')}</tbody></table>
      <div class="tools" style="margin-top:14px">${sub?`<button class="btn ghost" data-act="vat-unsub">Mark as not submitted</button>`:`<button class="btn" data-act="vat-sub">Mark as submitted</button>`}<button class="btn pri" data-act="vat-pay">${r.net>=0?'Record payment to '+esc(cty.taxAuthority):'Record refund received'}</button></div>
      <p class="hint">VAT control account (${esc(B.controls.vat)}) at ${fmtD(P.to)}: ${fmtM(-ctl)} ${-ctl>=0?'payable':'refundable'}${paid?` · payments recorded after the period: ${fmtM(paid)}`:''}. Submitting locks nothing automatically; set a lock date in Company settings once the return is filed.</p></div></div>
-   <div class="card"><div class="hd"><h2>By VAT code</h2></div><div class="bd"><table class="rep"><thead><tr><th>Code</th><th>Excl. VAT</th><th>VAT</th></tr></thead><tbody>${['out','in'].map(sd=>`<tr class="head"><td colspan="3">${sd==='out'?'Sales (output tax)':'Purchases (input tax)'}</td></tr>`+r.rows.filter(x=>x.side===sd).map(x=>{ const t=bkTax(B,x.code); return `<tr><td>${esc(x.code)} · ${esc(t.name||'')} ${t.rate?`(${t.rate}%)`:''}</td><td>${fmtM(x.base)}</td><td>${fmtM(x.tax)}</td></tr>`; }).join('')).join('')}<tr class="total"><td>Net VAT</td><td></td><td>${fmtM(r.net)}</td></tr></tbody></table><p class="hint"><a href="#reports.vatdetail" data-act="vat-detail">View every transaction in this period</a></p></div></div></div>`;
+   <div class="card"><div class="hd"><h2>By VAT code</h2></div><div class="bd"><table class="rep"><thead><tr><th>Code</th><th>Excl. VAT</th><th>VAT</th></tr></thead><tbody>${['out','in'].map(sd=>`<tr class="head"><td colspan="3">${sd==='out'?'Sales (output tax)':'Purchases (input tax)'}</td></tr>`+r.rows.filter(x=>x.side===sd).map(x=>{ const t=bkTax(B,x.code); return `<tr><td>${esc(x.code)} · ${esc(t.name||'')} ${x.rate?`(${x.rate}%)`:''}</td><td>${fmtM(x.base)}</td><td>${fmtM(x.tax)}</td></tr>`; }).join('')).join('')}<tr class="total"><td>Net VAT</td><td></td><td>${fmtM(r.net)}</td></tr></tbody></table><p class="hint"><a href="#reports.vatdetail" data-act="vat-detail">View every transaction in this period</a></p></div></div></div>`;
 $('#vat-p').addEventListener('change',e=>{ VATP=e.target.value; rerender(); });
 const o=$('#vat-off'); if(o) o.addEventListener('change',e=>{ B.vatOffset=+e.target.value; VATP=null; dirty(); rerender(); });
 };
@@ -6004,10 +6015,10 @@ return plan; }
 function isoAddMonths(iso,n){ const p=parseISO(iso); let y=p.y, m=p.m-1+n; y+=Math.floor(m/12); m=((m%12)+12)%12; const last=+monthEnd(y,m+1).slice(8,10); return `${y}-${String(m+1).padStart(2,'0')}-${String(Math.min(p.d,last)).padStart(2,'0')}`; }
 function bankPlanDoc(k,date,dir,bank,payee,ref,lines){ return {type:'bank',k,date,ref,doc:{dir,bank,payee,ref,lines}}; }
 function leasePayPlan(S,upTo){ const B=S.books; const I=bkIfrs(S); const out=[]; const to=upTo||I.upTo;
-I.leases.forEach(l=>{ if(!l.autoPay||!B.banks.some(b=>b.id===l.autoPay)||!l.start||!bkNum(l.payment)) return; const liab=leaseAccounts(S,l).liab; const code=l.vat&&B.vatRegistered!==false?'S':'N'; const rate=code==='S'?bkNum(bkTax(B,'S').rate):0;
+I.leases.forEach(l=>{ if(!l.autoPay||!B.banks.some(b=>b.id===l.autoPay)||!l.start||!bkNum(l.payment)) return; const liab=leaseAccounts(S,l).liab; const code=l.vat&&B.vatRegistered!==false?'S':'N'; const rateOn=iso=>code==='S'?bkNum(bkTax(B,'S',iso).rate):0;
 const payee=l.lessor?((B.suppliers.find(x=>x.id===l.lessor)||{}).name||l.name):l.name;
 leaseCashflows(l).forEach((c,i)=>{ const date=l.timing==='arrears'?addDays(isoAddMonths(l.start,c.mo),-1):isoAddMonths(l.start,c.mo); if(date<B.startDate||date>to) return;
-out.push(bankPlanDoc('p'+i+'-'+l.id,date,'out',l.autoPay,payee,'Lease payment: '+l.name,[{acc:liab,desc:'Lease payment '+l.name+' ('+(i+1)+' of '+leaseCashflows(l).length+')',tax:code,amount:r2(c.amount*(1+rate/100))}])); }); });
+out.push(bankPlanDoc('p'+i+'-'+l.id,date,'out',l.autoPay,payee,'Lease payment: '+l.name,[{acc:liab,desc:'Lease payment '+l.name+' ('+(i+1)+' of '+leaseCashflows(l).length+')',tax:code,amount:r2(c.amount*(1+rateOn(date)/100))}])); }); });
 return out; }
 function loanPayPlan(S,upTo){ const B=S.books; const I=bkIfrs(S); const out=[]; const to=upTo||I.upTo;
 I.loans.forEach(o=>{ if(!o.autoPay||!B.banks.some(b=>b.id===o.autoPay)||!o.start||!o.acc||!bkNum(o.principal)) return; const rec=o.kind==='receivable'; const net=r2(bkNum(o.principal)-bkNum(o.fees)*(rec?-1:1));
@@ -10095,8 +10106,8 @@ else plan.push({k,date:ymEnd(ym),ref:'Leases: interest and depreciation '+ym+' (
 return plan; }; }
 { const _pp=leasePayPlan; leasePayPlan=function(S,upTo){ const I=bkIfrs(S); const ex=I.leases.filter(isEx); if(!ex.length) return _pp(S,upTo); const keep=I.leases; I.leases=keep.filter(l=>!isEx(l)); let out; try{ out=_pp(S,upTo); } finally { I.leases=keep; }
 const B=S.books; const to=upTo||I.upTo;
-ex.forEach(l=>{ if(!l.autoPay||!B.banks.some(b=>b.id===l.autoPay)) return; const liab=leaseAccounts(S,l).liab; const code=l.vat&&B.vatRegistered!==false?'S':'N'; const rate=code==='S'?bkNum(bkTax(B,'S').rate):0; const payee=l.lessor?((B.suppliers.find(x=>x.id===l.lessor)||{}).name||l.name):l.name; const cf=exLeaseSchedule(l).cf.filter(c=>c.date);
-cf.forEach((c,i)=>{ if(c.date<B.startDate||c.date>to) return; out.push(bankPlanDoc('xp'+i+'-'+l.id,c.date,'out',l.autoPay,payee,'Lease payment: '+l.name,[{acc:liab,desc:'Lease payment '+l.name+' ('+(i+1)+' of '+cf.length+' remaining)',tax:code,amount:r2(c.amount*(1+rate/100))}])); }); });
+ex.forEach(l=>{ if(!l.autoPay||!B.banks.some(b=>b.id===l.autoPay)) return; const liab=leaseAccounts(S,l).liab; const code=l.vat&&B.vatRegistered!==false?'S':'N'; const rateOn=iso=>code==='S'?bkNum(bkTax(B,'S',iso).rate):0; const payee=l.lessor?((B.suppliers.find(x=>x.id===l.lessor)||{}).name||l.name):l.name; const cf=exLeaseSchedule(l).cf.filter(c=>c.date);
+cf.forEach((c,i)=>{ if(c.date<B.startDate||c.date>to) return; out.push(bankPlanDoc('xp'+i+'-'+l.id,c.date,'out',l.autoPay,payee,'Lease payment: '+l.name,[{acc:liab,desc:'Lease payment '+l.name+' ('+(i+1)+' of '+cf.length+' remaining)',tax:code,amount:r2(c.amount*(1+rateOn(c.date)/100))}])); }); });
 return out; }; }
 function exLoanCF(o){ const bs=ymOf(exBS()); if(!o.nextPay) return []; const out=[];
 if(o.kind2==='bullet'){ const face=bkNum(o.face)||bkNum(o.openBal); const i=bkNum(o.rate)/1200; const n=o.maturity?Math.max(1,ymDiff(ymOf(o.nextPay),ymOf(o.maturity))+1):0; for(let k=0;k<n;k++){ const date=isoAddMonths(o.nextPay,k); out.push({mo:ymDiff(bs,ymOf(date)),date,amount:r2(face*i+(k===n-1?face:0))}); } return out; }
@@ -11053,11 +11064,11 @@ function dtsRate(S0){ return taxRateAt(S0||S); }
 /* Income tax rates by financial year (supp.taxRates: {financial year end: rate %}). Every tax figure takes the rate of the financial year it falls in. */
 const taxSet=v=>v!==undefined&&v!==null&&String(v).trim()!=='';
 function taxCountryRate(S0){ const c=dtsCountry(S0); if(taxSet(DTS_RATE[c])) return num(DTS_RATE[c]); return taxSet(IFRS_TAX_RATE[c])?num(IFRS_TAX_RATE[c]):''; }
-function taxDefaultRate(S0){ const d=(S0.supp&&S0.supp.dts)||{}; if(taxSet(d.rate)) return num(d.rate); const I=S0.books&&S0.books.ifrs; if(I&&I.dtax&&taxSet(I.dtax.rate)&&num(I.dtax.rate)) return num(I.dtax.rate); return taxCountryRate(S0); }
+function taxDefaultRate(S0){ const d=(S0.supp&&S0.supp.dts)||{}; if(taxSet(d.rate)) return num(d.rate); const I=S0.books&&S0.books.ifrs; const cr=taxCountryRate(S0); /* 27 in an unused deferred tax setting is an old placeholder, not the company's rate */ if(I&&I.dtax&&taxSet(I.dtax.rate)&&num(I.dtax.rate)&&!(num(I.dtax.rate)===27&&!I.dtax.on&&cr!==''&&cr!==27)) return num(I.dtax.rate); return cr; }
 function taxRateMap(S0){ const m=S0&&S0.supp&&S0.supp.taxRates; if(m&&typeof m==='object'&&!Array.isArray(m)) return m; const g=typeof S!=='undefined'&&S&&S.supp&&S.supp.taxRates; return g&&typeof g==='object'&&S0&&S0.company&&S.company&&S0.company.yearEnd===S.company.yearEnd?g:{}; }
 function taxLegacyCol(S0,fe){ const st=S0.supp&&S0.supp.taxRate; if(!Array.isArray(st)) return undefined; const y=dtsEnds(S0).indexOf(fe); if(y<0||!taxSet(st[y])||!num(st[y])) return undefined; const cr=taxCountryRate(S0); if(st.every(x=>num(x)===27)&&cr!==''&&cr!==27) return undefined; return num(st[y]); }
 function taxRateAt(S0,iso){ S0=S0||S; const fe=fyOf(S0,iso||dtsEnds(S0)[0]).end; const m=taxRateMap(S0); if(taxSet(m[fe])) return num(m[fe]); const used=Object.keys(m).some(k=>taxSet(m[k])); const l=used?undefined:taxLegacyCol(S0,fe); if(l!==undefined) return l;   /* the old per-column rates count only until the rates by year are used */
-  const prev=Object.keys(m).filter(k=>k<fe&&taxSet(m[k])).sort().pop(); if(prev) return num(m[prev]);   /* a rate carries forward until it is changed */ const d=taxDefaultRate(S0); return d===''?0:d; }
+  const prev=Object.keys(m).filter(k=>k<fe&&taxSet(m[k])).sort().pop(); const base=prev?num(m[prev]):taxDefaultRate(S0);   /* a rate carries forward until it is changed, by the company or by law */ return taxFollow(S0,base===''?0:base,fe); }
 function taxRateYears(S0){ S0=S0||S; const set=new Set(); dtsEnds(S0).forEach(e=>set.add(fyOf(S0,e).end)); const B=S0.books;
   if(B&&B.enabled&&B.startDate){ const last=[dtsEnds(S0)[0],new Date().toISOString().slice(0,10)].map(d=>fyOf(S0,d).end).sort().pop(); let fe=fyOf(S0,B.startDate).end, n=0; while(fe<=last&&n<60){ set.add(fe); const q=parseISO(fe); fe=monthEnd(q.y+1,q.m); n++; } }
   Object.keys(taxRateMap(S0)).forEach(k=>{ if(/^\d{4}-\d{2}-\d{2}$/.test(k)) set.add(k); }); return [...set].sort().reverse(); }
@@ -12690,10 +12701,16 @@ main.innerHTML=`<div class="pagehead" style="margin-bottom:12px"><div><div class
       ${(b.ops||[]).map((o,i)=>{ const x=st.ops[i]||{}; return `<tr><td class="c-q"><input class="inp num" data-bo="${i}.seq" value="${esc(String(o.seq||''))}"></td><td><input class="inp" data-bo="${i}.name" value="${esc(o.name||'')}" placeholder="e.g. Mix"></td><td><select class="inp" data-bo="${i}.centre" data-new="wc"><option value="">—</option>${M.centres.map(c=>`<option value="${esc(c.id)}"${o.centre===c.id?' selected':''}>${esc(c.code+' · '+c.name)}</option>`).join('')}</select></td>
         <td class="c-q"><input class="inp num" data-bo="${i}.setup" value="${esc(String(o.setup||0))}"></td><td class="c-q"><input class="inp num" data-bo="${i}.run" value="${esc(String(o.run||0))}"></td><td class="c-q"><input class="inp num" data-bo="${i}.labour" value="${esc(o.labour==null?'':String(o.labour))}" placeholder="${esc(fmtM(x.labRate||0))}"></td><td class="c-q"><input class="inp num" data-bo="${i}.overhead" value="${esc(o.overhead==null?'':String(o.overhead))}" placeholder="${esc(fmtM(x.ohRate||0))}"></td><td class="n">${fmtM((x.lab||0)+(x.oh||0))}</td><td><button class="btn sm ghost rm" data-act="bo-rm" data-i="${i}" aria-label="Remove">✕</button></td></tr>`; }).join('')}</tbody></table>
       <div style="padding:10px 0"><button class="btn sm" data-act="bo-add">+ Add operation</button>${M.centres.length?'':' <span class="small muted">Add work centres first (Manufacturing › Work centres) to cost labour and overheads.</span>'}</div></div></div></div>
+    <div class="card"><div class="hd"><h2>Work sent out (subcontract)</h2><span class="small muted">Cost for each unit made.</span></div><div class="bd"><div class="linewrap"><table class="lines"><thead><tr><th>Work done outside</th><th>Supplier</th><th class="n">Cost per unit made</th><th></th></tr></thead><tbody>
+      ${(b.subs||[]).map((x,i)=>`<tr><td><input class="inp" data-bs="${i}.name" value="${esc(x.name||'')}" placeholder="e.g. Powder coating" aria-label="Work done outside"></td><td><select class="inp" data-bs="${i}.supp" aria-label="Supplier"><option value="">—</option>${BKS().suppliers.filter(z=>z.active!==false||z.id===x.supp).map(z=>`<option value="${esc(z.id)}"${x.supp===z.id?' selected':''}>${esc(z.name)}</option>`).join('')}</select></td><td class="c-q"><input class="inp num" data-bs="${i}.cost" value="${esc(String(x.cost==null?'':x.cost))}" aria-label="Cost per unit made"></td><td><button class="btn sm ghost rm" data-act="bs-rm" data-i="${i}" aria-label="Remove">✕</button></td></tr>`).join('')}</tbody></table>
+      <div style="padding:10px 0"><button class="btn sm" data-act="bs-add">+ Add subcontract work</button></div></div><p class="hint">The cost is part of the overheads in the standard cost. A released work order can make the purchase order for the supplier.</p></div></div>
+    <div class="card"><div class="hd"><h2>By-products from one batch</h2><span class="small muted">Other stock items the batch also gives.</span></div><div class="bd"><div class="linewrap"><table class="lines"><thead><tr><th>By-product</th><th class="n">Quantity</th><th>Unit</th><th class="n">Value per unit made</th><th></th></tr></thead><tbody>
+      ${(b.byp||[]).map((x,i)=>{ const y=(st.byp||[]).find(z=>z.item===x.item); return `<tr><td class="c-item">${cbx('itemstock','bb.'+i,x.item,{ph:'A stock item',aria:'By-product '+(i+1)})}</td><td class="c-q"><input class="inp num" data-bb="${i}" value="${esc(String(x.qty))}" aria-label="Quantity"></td><td class="small muted">${esc(mfgUom(x.item))}</td><td class="n">${y?fmtM(y.value):'–'}</td><td><button class="btn sm ghost rm" data-act="bb-rm" data-i="${i}" aria-label="Remove">✕</button></td></tr>`; }).join('')}</tbody></table>
+      <div style="padding:10px 0"><button class="btn sm" data-act="bb-add">+ Add by-product</button></div></div><p class="hint">When output is recorded, the by-product goes into stock at its stock cost and that value is taken off the cost of the product.</p></div></div>
     <div class="card"><div class="bd"><div class="field"><label for="bm-notes">Notes (method, quality points)</label><textarea class="inp" id="bm-notes" rows="3" data-bm="notes">${esc(b.notes||'')}</textarea></div></div></div>
   </div><div class="stack">
     <div class="card"><div class="hd"><h2>Standard cost per ${esc(mfgUom(b.item)||'unit')}</h2></div><div class="bd"><table class="rep slip"><tbody>
-      <tr><td>Materials</td><td class="n">${fmtM(st.mat)}</td></tr><tr><td>Labour (${mfgQ(st.hrs)} h)</td><td class="n">${fmtM(st.lab)}</td></tr><tr><td>Overheads</td><td class="n">${fmtM(st.oh)}</td></tr>
+      <tr><td>Materials</td><td class="n">${fmtM(st.mat)}</td></tr><tr><td>Labour (${mfgQ(st.hrs)} h)</td><td class="n">${fmtM(st.lab)}</td></tr><tr><td>Overheads${st.sub?' (incl. work sent out '+fmtM(st.sub)+')':''}</td><td class="n">${fmtM(st.oh)}</td></tr>${st.bypv?`<tr><td>Less by-products</td><td class="n">${fmtM(-st.bypv)}</td></tr>`:''}
       <tr class="total"><td><b>Standard cost</b></td><td class="n"><b>${fmtM(st.unit)}</b></td></tr><tr><td>Selling price</td><td class="n">${price?fmtM(price):'–'}</td></tr><tr><td>Gross margin</td><td class="n">${price?fmtM(price-st.unit)+' · '+fmtPct((price-st.unit)/price*100):'–'}</td></tr>
       <tr><td>A batch of ${mfgQ(b.batch||1)}</td><td class="n">${fmtM(st.unit*(bkNum(b.batch)||1))}</td></tr></tbody></table>
       <p class="hint">Materials at today's average stock cost (or the item's cost price if none are in stock). A work order keeps the cost as it was when released.</p></div></div>
@@ -12703,10 +12720,15 @@ main.innerHTML=`<div class="pagehead" style="margin-bottom:12px"><div><div class
 document.addEventListener('input',e=>{ const el=e.target; if(!BF||cur!=='bom') return;
 if(el.dataset.bm){ const k=el.dataset.bm; BF.b[k]=['batch','extra'].includes(k)?el.value:el.value; if(k==='status') return; }
 else if(el.dataset.bc){ const [i,k]=el.dataset.bc.split('.'); BF.b.comps[+i][k]=el.value; }
-else if(el.dataset.bo){ const [i,k]=el.dataset.bo.split('.'); BF.b.ops[+i][k]=el.value===''&&['labour','overhead'].includes(k)?null:el.value; } else return;
-clearTimeout(BF.t); BF.t=setTimeout(()=>{ const a=document.activeElement; const sel=a&&a.dataset?(a.dataset.bm?'[data-bm="'+a.dataset.bm+'"]':a.dataset.bc?'[data-bc="'+a.dataset.bc+'"]':a.dataset.bo?'[data-bo="'+a.dataset.bo+'"]':''):''; const pos=a&&a.selectionStart; drawBom(); if(sel){ const n=$(sel); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(err){} } } },500); });
+else if(el.dataset.bo){ const [i,k]=el.dataset.bo.split('.'); BF.b.ops[+i][k]=el.value===''&&['labour','overhead'].includes(k)?null:el.value; }
+else if(el.dataset.bs){ const [i,k]=el.dataset.bs.split('.'); if(BF.b.subs&&BF.b.subs[+i]) BF.b.subs[+i][k]=el.value; if(k==='supp') return; } else if(el.dataset.bb!==undefined){ if(BF.b.byp&&BF.b.byp[+el.dataset.bb]) BF.b.byp[+el.dataset.bb].qty=el.value; } else return;
+clearTimeout(BF.t); BF.t=setTimeout(()=>{ const a=document.activeElement; const sel=a&&a.dataset?(a.dataset.bm?'[data-bm="'+a.dataset.bm+'"]':a.dataset.bc?'[data-bc="'+a.dataset.bc+'"]':a.dataset.bo?'[data-bo="'+a.dataset.bo+'"]':a.dataset.bs?'[data-bs="'+a.dataset.bs+'"]':a.dataset.bb!==undefined?'[data-bb="'+a.dataset.bb+'"]':''):''; const pos=a&&a.selectionStart; drawBom(); if(sel){ const n=$(sel); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(err){} } } },500); });
 document.addEventListener('change',e=>{ const el=e.target; if(!BF||cur!=='bom') return; if(el.dataset.bm==='status'||(el.dataset.bo&&/centre$/.test(el.dataset.bo))){ if(el.dataset.bm) BF.b.status=el.value; else { const [i]=el.dataset.bo.split('.'); BF.b.ops[+i].centre=el.value; } drawBom(); } });
-document.addEventListener('cbx',e=>{ if(!BF||cur!=='bom') return; const n=e.detail.name; if(n==='bom.item'){ BF.b.item=e.detail.value; drawBom(); } const m=/^bc\.(\d+)$/.exec(n); if(m){ BF.b.comps[+m[1]].item=e.detail.value; drawBom(); } });
+document.addEventListener('cbx',e=>{ if(!BF||cur!=='bom') return; const n=e.detail.name; if(n==='bom.item'){ BF.b.item=e.detail.value; drawBom(); } const m=/^bc\.(\d+)$/.exec(n); if(m){ BF.b.comps[+m[1]].item=e.detail.value; drawBom(); } const m2=/^bb\.(\d+)$/.exec(n); if(m2&&BF.b.byp&&BF.b.byp[+m2[1]]){ BF.b.byp[+m2[1]].item=e.detail.value; drawBom(); } });
+ACTS['bs-add']=()=>{ (BF.b.subs=BF.b.subs||[]).push({name:'',supp:'',cost:''}); drawBom(); };
+ACTS['bs-rm']=a=>{ BF.b.subs.splice(+a.dataset.i,1); drawBom(); };
+ACTS['bb-add']=()=>{ (BF.b.byp=BF.b.byp||[]).push({item:'',qty:1}); drawBom(); };
+ACTS['bb-rm']=a=>{ BF.b.byp.splice(+a.dataset.i,1); drawBom(); };
 ACTS['bc-add']=()=>{ BF.b.comps.push({item:'',qty:1,scrap:0}); drawBom(); };
 ACTS['bc-rm']=a=>{ BF.b.comps.splice(+a.dataset.i,1); drawBom(); };
 ACTS['bo-add']=()=>{ const n=BF.b.ops.length; BF.b.ops.push({seq:(n+1)*10,name:'',centre:(bkMfg(S).centres[0]||{}).id||'',setup:0,run:0,labour:null,overhead:null}); drawBom(); };
@@ -12715,6 +12737,8 @@ ACTS['bom-save']=()=>{ const M=bkMfg(S), b=BF.b; const it=mfgItem(b.item);
 if(!it) return toast('Choose the product this bill makes.'); if(it.type!=='stock'||mfgKind(it)==='raw') return toast('The product must be a finished or semi-finished stock item (Inventory › Items: kind of stock).');
 b.comps=(b.comps||[]).filter(c=>c.item); if(!b.comps.length) return toast('Add at least one component.'); if(b.comps.some(c=>c.item===b.item)) return toast('A product cannot be one of its own components.');
 if(mfgBomLoop(b)) return toast('This would make a loop: a component is made from this product.');
+b.subs=(b.subs||[]).filter(x=>String(x.name||'').trim()||bkNum(x.cost)).map(x=>({name:String(x.name||'').trim(),supp:x.supp||'',cost:bkNum(x.cost)})); if(b.subs.some(x=>!x.name||!(x.cost>0))) return toast('Each line of work sent out needs a description and a cost above zero.');
+b.byp=(b.byp||[]).filter(x=>x.item).map(x=>({item:x.item,qty:bkNum(x.qty)})); if(b.byp.some(x=>x.item===b.item)) return toast('A by-product cannot be the product itself.'); if(b.byp.some(x=>!(x.qty>0))) return toast('Each by-product needs a quantity above zero.'); if(b.byp.some(x=>b.comps.some(c=>c.item===x.item))) return toast('An item cannot be both a component and a by-product of the same bill.');
 b.comps.forEach(c=>{ c.qty=bkNum(c.qty); c.scrap=bkNum(c.scrap); }); b.ops=(b.ops||[]).filter(o=>o.name||o.centre).map(o=>Object.assign(o,{seq:bkNum(o.seq),setup:bkNum(o.setup),run:bkNum(o.run),labour:o.labour===null||o.labour===''?null:bkNum(o.labour),overhead:o.overhead===null||o.overhead===''?null:bkNum(o.overhead)})).sort((x,y)=>x.seq-y.seq);
 b.batch=bkNum(b.batch)||1; b.extra=bkNum(b.extra);
 if(b.status==='active') M.boms.forEach(x=>{ if(x.item===b.item&&x.id!==b.id&&x.status==='active') x.status='obsolete'; });
@@ -12849,6 +12873,7 @@ emptyTitle:'No output recorded yet',emptyBody:'Record what a work order has made
 function prdForm(main,arg){ if(!PF||PF.key!==arg){ const ex=arg==='new'?null:docBy('prd',arg); if(arg!=='new'&&!ex){ main.innerHTML=emptyState('Not found','','<a class="btn" href="#prd">Back</a>'); return; }
 const B=BKS(); const d=todayISO()<B.startDate?B.startDate:todayISO(); PF={key:arg,isNew:!ex,d:ex?clone(ex):Object.assign({id:bkNewId('prd'),no:'',date:d,wo:'',good:0,reject:0,batch:'',expiry:'',qc:'pending',hours:'',notes:'',status:'posted'},PREFILL||{})}; PREFILL=null;
 if(PF.isNew&&PF.d.wo) prdDefaults(); } drawPRD(main); }
+function prdBypHTML(d,w,ro){ const list=ro?(d.byp||[]):((w&&w.snap&&w.snap.byp)||[]).map(x=>({item:x.item,qty:mfgR4(x.qty*bkNum(d.good))})).filter(x=>x.qty>0); if(!list.length) return ''; return `<div class="card"><div class="hd"><h2>By-products ${ro?'put':'that go'} into stock</h2></div><div class="bd"><table class="rep"><thead><tr><th>By-product</th><th class="n">Quantity</th></tr></thead><tbody>${list.map(c=>`<tr><td>${mfgItemLbl(c.item)}</td><td class="n">${mfgQ(c.qty)} ${esc(mfgUom(c.item))}</td></tr>`).join('')}</tbody></table></div></div>`; }
 function prdDefaults(){ const w=docBy('wo',PF.d.wo); if(!w) return; if(w.wh){ PF.d.wh=w.wh; PF.d.bin=w.bin||''; } const p=mfgProg(w); PF.d.good=mfgR4(Math.max(0,bkNum(w.qty)-p.good-p.reject)); if(!PF.d.batch) PF.d.batch=w.no+'-'+PF.d.date.replace(/-/g,'').slice(2); }
 function drawPRD(main){ main=main||$('#main'); const d=PF.d; const ro=!PF.isNew; const w=docBy('wo',d.wo); const open=mfgWOs().filter(x=>['released','started'].includes(x.status)||x.id===d.wo); const L=L_();
 const made=bkNum(d.good)+bkNum(d.reject); const use=ro?(d.consume||[]):(w&&w.backflush?bkMfgBackflush(S,w,made):[]); const std=w&&w.snap?w.snap.std:null;
@@ -12863,7 +12888,7 @@ main.innerHTML=`${bkHead('Production output',PF.isNew?'Record output':'Productio
      <div class="field"><label for="pd-hrs">Actual labour hours (optional)</label><input class="inp num" id="pd-hrs" data-pd="hours" value="${esc(String(d.hours||''))}" ${ro?'disabled':''} placeholder="${w&&std?mfgQ(std.hrs*made):''}"></div>
      <div class="field"><label for="pd-qc">Quality check</label><select class="inp" id="pd-qc" data-pd="qc">${[['pending','Waiting for QC'],['passed','Passed'],['failed','Failed']].map(([k,l])=>`<option value="${k}"${d.qc===k?' selected':''}>${l}</option>`).join('')}</select></div>
      <div class="field wide"><label for="pd-notes">Notes</label><textarea class="inp" id="pd-notes" rows="2" data-pd="notes">${esc(d.notes||'')}</textarea></div></div></div></div>
-     <div id="prd-use">${use.length?`<div class="card"><div class="hd"><h2>Components ${ro?'used':'to be used'} (automatic issue)</h2></div><div class="bd"><table class="rep"><thead><tr><th>Component</th><th class="n">Quantity</th><th class="n">On hand</th></tr></thead><tbody>${use.map(c=>`<tr><td>${mfgItemLbl(c.item)}</td><td class="n">${mfgQ(c.qty)} ${esc(mfgUom(c.item))}</td><td class="n">${mfgQ((L.stock[c.item]||{qty:0}).qty)}</td></tr>`).join('')}</tbody></table></div></div>`:''}</div>
+     <div id="prd-use">${use.length?`<div class="card"><div class="hd"><h2>Components ${ro?'used':'to be used'} (automatic issue)</h2></div><div class="bd"><table class="rep"><thead><tr><th>Component</th><th class="n">Quantity</th><th class="n">On hand</th></tr></thead><tbody>${use.map(c=>`<tr><td>${mfgItemLbl(c.item)}</td><td class="n">${mfgQ(c.qty)} ${esc(mfgUom(c.item))}</td><td class="n">${mfgQ((L.stock[c.item]||{qty:0}).qty)}</td></tr>`).join('')}</tbody></table></div></div>`:''}${prdBypHTML(d,w,ro)}</div>
    </div><div class="stack"><div class="card" id="prd-val"><div class="hd"><h2>Value</h2></div><div class="bd"><table class="rep slip"><tbody>
      <tr><td>Standard cost per unit</td><td class="n">${std?fmtM(std.unit):'–'}</td></tr><tr><td>Into finished goods</td><td class="n">${std?fmtM(std.unit*bkNum(d.good)):'–'}</td></tr><tr><td>Labour absorbed</td><td class="n">${std?fmtM(std.lab*made):'–'}</td></tr><tr><td>Overheads absorbed</td><td class="n">${std?fmtM(std.oh*made):'–'}</td></tr></tbody></table>
      <p class="hint">Rejected units use materials and time but add nothing to stock, so they show as a variance when the order closes.</p></div></div>
@@ -12873,7 +12898,7 @@ document.addEventListener('input',e=>{ const el=e.target; if(!PF||cur!=='prd'||!
 document.addEventListener('change',e=>{ const el=e.target; if(!PF||cur!=='prd'||!el.dataset.pd) return; if(el.dataset.pd==='wo'){ PF.d.wo=el.value; PF.d.batch=''; prdDefaults(); } if(el.dataset.pd==='wh'){ PF.d.bin=''; mfgRedraw(()=>drawPRD()); } else if(el.dataset.pd==='wo') mfgRedraw(()=>drawPRD()); else if(['good','reject'].includes(el.dataset.pd)) mfgPatch(t=>drawPRD(t),['prd-use','prd-val']); });
 ACTS['prd-post']=()=>{ const d=PF.d; const w=docBy('wo',d.wo); if(!w) return toast('Choose the work order.'); if(!['released','started'].includes(w.status)) return toast('Only a released or started work order can record output.');
 d.good=bkNum(d.good); d.reject=bkNum(d.reject); if(d.good<0||d.reject<0||d.good+d.reject<=0) return toast('Enter the good (and any rejected) quantity.'); if(bkLocked(d.date)) return toast('That date is locked.');
-d.hours=d.hours===''?'':bkNum(d.hours); d.consume=w.backflush?bkMfgBackflush(S,w,d.good+d.reject):[]; d.no=bkTakeNo('prd'); d.status='posted'; docsOf('prd').push(clone(d));
+d.hours=d.hours===''?'':bkNum(d.hours); d.consume=w.backflush?bkMfgBackflush(S,w,d.good+d.reject):[]; d.byp=((w.snap&&w.snap.byp)||[]).map(x=>({item:x.item,qty:mfgR4(x.qty*d.good)})).filter(x=>x.qty>0); d.no=bkTakeNo('prd'); d.status='posted'; docsOf('prd').push(clone(d));
 if(w.status==='released'){ w.status='started'; w.started=w.started||d.date; } const p=mfgProg(w); bkAudit('create','prd',d); dirty(); bkInvalidate();
 const done=mfgProg(w).good>=bkNum(w.qty)-1e-9; toast('Output '+d.no+' posted: '+mfgQ(d.good)+' '+mfgUom(w.item)+' into stock.'+(done?' The order quantity is made: complete and close it to cost it.':'')); PF=null; WF=null; location.hash='wo.'+w.id; };
 ACTS['prd-save']=()=>{ const d=docBy('prd',PF.d.id); if(!d) return; d.qc=PF.d.qc; d.notes=PF.d.notes; bkAudit('edit','prd',d); dirty(); toast('Saved.'); rerender(); };
@@ -12916,17 +12941,17 @@ const arr=docsOf('ncr'); if(!d.no) d.no=bkTakeNo('ncr'); const i=arr.findIndex(x
 ACTS['ncr-del']=()=>{ const arr=docsOf('ncr'); const i=arr.findIndex(x=>x.id===NF.d.id); if(i>=0) arr.splice(i,1); dirty(); NF=null; location.hash='ncr'; };
 let MPLAN_SEL=new Set();
 PAGES.mplan=main=>{ const rows=bkMfgPlan(S); const make=rows.filter(r=>r.act==='make'), buy=rows.filter(r=>r.act==='buy');
-main.innerHTML=bkHead('Manufacturing','Planning','What your confirmed sales orders, open work orders and minimum stock levels need, worked down through the bills of materials. Shortages become work orders (things you make) or purchase orders (things you buy).',
+main.innerHTML=bkHead('Manufacturing','Planning','What your confirmed sales orders, sales forecasts, stock builds, open work orders and minimum stock levels need, worked down through the bills of materials. Shortages become work orders (things you make) or purchase orders (things you buy).',
 `<button class="btn" data-act="mp-make" ${make.length?'':'disabled'}>Make work orders</button><button class="btn pri" data-act="mp-buy" ${buy.length?'':'disabled'}>Make purchase orders</button>`)+
 `<div class="bkpis"><div><small>To make</small><b>${make.length}</b></div><div><small>To buy</small><b>${buy.length}</b></div><div><small>Open sales orders</small><b>${docsOf('so').filter(d=>d.status==='open').length}</b></div><div><small>Open work orders</small><b>${mfgWOs().filter(w=>['draft','released','started'].includes(w.status)).length}</b></div></div>
-   <div class="card"><div class="bd">${rows.length?`<div class="tblwrap"><table class="grid list" data-list="plan" data-ph="Search items"><thead><tr><th data-t="x"><input type="checkbox" id="mp-all" aria-label="All shortages" checked></th><th>Item</th><th>Kind</th><th class="n">On hand</th><th class="n">Sales orders</th><th class="n">Work orders need</th><th class="n">Needed for other products</th><th class="n">Being made</th><th class="n">On order</th><th class="n">Minimum</th><th class="n">Available after</th><th class="n">Shortage</th><th>Action</th></tr></thead><tbody>
-     ${rows.map(r=>`<tr><td>${r.act?`<input type="checkbox" data-mp="${esc(r.item.id)}" checked aria-label="Plan ${esc(r.item.code)}">`:''}</td><td><a href="#items.${esc(r.item.id)}">${mfgItemLbl(r.item.id)}</a>${r.so.length?`<div class="small muted">${esc([...new Set(r.so)].join(', '))}</div>`:''}</td><td>${esc(mfgKindLbl(r.item))}</td><td class="n">${mfgQ(r.onHand)}</td><td class="n">${mfgQ(r.soDemand)}</td><td class="n">${mfgQ(r.woDemand)}</td><td class="n">${mfgQ(r.depDemand)}</td><td class="n">${mfgQ(r.supplyWO)}</td><td class="n">${mfgQ(r.supplyPO)}</td><td class="n">${mfgQ(r.min)}</td><td class="n">${mfgQ(r.net)}</td><td class="n">${r.short?'<b>'+mfgQ(r.short)+'</b>':'–'}</td><td>${r.act==='make'?pill('open','Make'):r.act==='buy'?pill('overdue','Buy'):pill('posted','Covered')}</td></tr>`).join('')}</tbody></table></div>
+   <div class="card"><div class="bd">${rows.length?`<div class="tblwrap"><table class="grid list" data-list="plan" data-ph="Search items"><thead><tr><th data-t="x"><input type="checkbox" id="mp-all" aria-label="All shortages" checked></th><th>Item</th><th>Kind</th><th class="n">On hand</th><th class="n">Sales orders</th><th class="n">Forecasts and stock builds</th><th class="n">Work orders need</th><th class="n">Needed for other products</th><th class="n">Being made</th><th class="n">On order</th><th class="n">Minimum</th><th class="n">Available after</th><th class="n">Shortage</th><th>Action</th></tr></thead><tbody>
+     ${rows.map(r=>`<tr><td>${r.act?`<input type="checkbox" data-mp="${esc(r.item.id)}" checked aria-label="Plan ${esc(r.item.code)}">`:''}</td><td><a href="#items.${esc(r.item.id)}">${mfgItemLbl(r.item.id)}</a>${r.so.length?`<div class="small muted">${esc([...new Set(r.so)].join(', '))}</div>`:''}</td><td>${esc(mfgKindLbl(r.item))}</td><td class="n">${mfgQ(r.onHand)}</td><td class="n">${mfgQ(r.soDemand)}</td><td class="n">${mfgQ(r.fcDemand)}</td><td class="n">${mfgQ(r.woDemand)}</td><td class="n">${mfgQ(r.depDemand)}</td><td class="n">${mfgQ(r.supplyWO)}</td><td class="n">${mfgQ(r.supplyPO)}</td><td class="n">${mfgQ(r.min)}</td><td class="n">${mfgQ(r.net)}</td><td class="n">${r.short?'<b>'+mfgQ(r.short)+'</b>':'–'}</td><td>${r.act==='make'?pill('open','Make'):r.act==='buy'?pill('overdue','Buy'):pill('posted','Covered')}</td></tr>`).join('')}</tbody></table></div>
      <p class="hint">"Available after" = on hand + being made + on order − what orders and other products need. Made items with a bill of materials are planned level by level, so a product's shortage also raises its components. Buying suggestions go to each item's usual supplier (the last supplier invoice for it).</p>`
-:emptyState('Nothing to plan','There are no open sales orders, open work orders or minimum stock levels yet. Confirm a sales order, or set minimum stock on your items.','<a class="btn pri" href="#so.new">New sales order</a>')}</div></div>`;
+:emptyState('Nothing to plan','There are no open sales orders, open work orders or minimum stock levels yet. Confirm a sales order, enter a forecast, or set minimum stock on your items.','<a class="btn pri" href="#so.new">New sales order</a><a class="btn" href="#mdemand">Forecasts and stock builds</a>')}</div></div>`;
 const all=$('#mp-all'); if(all) all.addEventListener('change',()=>$$('[data-mp]').forEach(c=>c.checked=all.checked)); };
 const mpPicked=()=>new Set($$('[data-mp]').filter(c=>c.checked).map(c=>c.dataset.mp));
 ACTS['mp-make']=()=>{ const pick=mpPicked(); const rows=bkMfgPlan(S).filter(r=>r.act==='make'&&pick.has(r.item.id)); if(!rows.length) return toast('Tick the items to make.');
-const so=docsOf('so'); rows.forEach(r=>{ const due=so.filter(d=>d.status==='open'&&(d.lines||[]).some(l=>l.item===r.item.id)).map(d=>d.reqd||d.date).sort()[0]||addDays(todayISO(),14); const b=mfgActiveBom(S,r.item.id); const batch=bkNum(b.batch)||1; const qty=r2(Math.ceil(r.short/batch-1e-9)*batch);
+const so=docsOf('so'); rows.forEach(r=>{ const due=so.filter(d=>d.status==='open'&&(d.lines||[]).some(l=>l.item===r.item.id)).map(d=>d.reqd||d.date).concat((r.fc||[]).map(x=>x.by)).filter(Boolean).sort()[0]||addDays(todayISO(),14); const b=mfgActiveBom(S,r.item.id); const batch=bkNum(b.batch)||1; const qty=r2(Math.ceil(r.short/batch-1e-9)*batch);
 const w=mfgNewWO({item:r.item.id,qty,due,start:addDays(due,-7)<todayISO()?todayISO():addDays(due,-7),notes:'Planned: shortage of '+mfgQ(r.short)}); w.no=bkTakeNo('wo'); docsOf('wo').push(w); bkAudit('create','wo',w); });
 dirty(); toast(rows.length+' draft work order'+(rows.length===1?'':'s')+' made (rounded up to whole batches). Review and release them.'); location.hash='wo'; };
 ACTS['mp-buy']=()=>{ const pick=mpPicked(); const rows=bkMfgPlan(S).filter(r=>r.act==='buy'&&pick.has(r.item.id)); if(!rows.length) return toast('Tick the items to buy.'); const B=BKS();
@@ -13391,10 +13416,10 @@ if(closed&&['monthly','annual'].includes(t.rule)){ const cap=t.carryMax===''||t.
 else carried=bal;
 years.push(y); first=false; if(!closed) break; fy=fyOf(S2,addDays(fy.end,1)); }
 return {type:t,years}; }
-function lvBalance(S2,e,key,iso){ const L=lvLedger(S2,e,key,iso); const y=L.years[L.years.length-1]; if(!y) return {entitlement:lvEnt(S2,e,L.type),opening:0,accrued:0,taken:0,balance:0};
+function lvBalance(S2,e,key,iso){ const L=lvLedger(S2,e,key,iso); const y=L.years[L.years.length-1]; if(!y) return {entitlement:lvEnt(S2,e,L.type,iso||todayISO()),opening:0,accrued:0,taken:0,balance:0};
 if(L.type.rule==='cycle'&&y.cycle) return {entitlement:y.cycle.days,opening:0,accrued:y.cycle.days,taken:y.cycle.taken,balance:y.cycle.left,cycle:y.cycle};
 const acc=r2(y.rows.reduce((s,r)=>s+r.earned,0)), tk=r2(y.rows.reduce((s,r)=>s+r.taken,0)), ex=r2(y.rows.reduce((s,r)=>s+r.expired,0));
-return {entitlement:lvEnt(S2,e,L.type),opening:y.open,accrued:acc,taken:tk,expired:ex,balance:L.type.rule==='none'?-tk:r2(y.open+acc-tk-ex)}; }
+return {entitlement:lvEnt(S2,e,L.type,iso||todayISO()),opening:y.open,accrued:acc,taken:tk,expired:ex,balance:L.type.rule==='none'?-tk:r2(y.open+acc-tk-ex)}; }
 leaveBalance=function(S2,e,iso){ return lvBalance(S2,e,'annual',iso); };
 { const _rc=runCalc; runCalc=function(d){ const I=ifrsI(); const hide=I.leave.filter(x=>!lvApproved(x)); const unpaidTypes=lvTypes().filter(t=>t.paid===false&&t.key!=='unpaid').map(t=>t.key);
 const saved=I.leave.slice(); I.leave=I.leave.filter(lvApproved).map(x=>unpaidTypes.includes(x.type)?Object.assign({},x,{type:'unpaid'}):x);
@@ -14030,7 +14055,7 @@ a.forEach(p=>{ if(p&&typeof p==='object'&&!seen.has(String(p.id||''))&&!ok(areaO
 y[t]=out; } }
 else if(k==='ifrs'||k==='pos'){ if(!y||typeof y!=='object'){ if(!ok(k==='pos'?'pos':'accounting')) put(nb,k,x); continue; }
 for(const s of accKeys(x,y)){ const area=k==='pos'?'pos':(['emp','leave'].includes(s)?'payroll':'accounting'); if(!accSame((x||{})[s],y[s])&&!ok(area)) put(y,s,(x||{})[s]); } }
-else if(!ok(ACC_BOOKS_AREA[k]||'settings')) put(nb,k,x);
+else if(k==='taxCodes'){ /* dated rates published by BizFin may be saved by anyone; the server checks them */ } else if(!ok(ACC_BOOKS_AREA[k]||'settings')) put(nb,k,x);
 }
 return sent;
 }
@@ -15434,7 +15459,7 @@ if(c&&withUnbilled) pmUnbilled(PM.data,c.id).forEach(x=>{ doc.lines.push({desc:x
 if(!doc.lines.length) doc.lines.push({desc:'',qty:1,price:0,tax:vt});
 PMI={doc,vt}; pmDocDraw(); }
 function pmDocDraw(){ const {doc,vt}=PMI; const B=PMB.st.books; const c=pmClient(doc.clientId); const isQ=doc.type==='quote';
-const tot=bkDocTotals(B,{lines:doc.lines.map(l=>({qty:num(l.qty),price:num(l.price),disc:0,tax:l.tax,acc:B.controls.sales})),incl:doc.incl});
+const tot=bkDocTotals(B,{date:doc.date,lines:doc.lines.map(l=>({qty:num(l.qty),price:num(l.price),disc:0,tax:l.tax,acc:B.controls.sales})),incl:doc.incl});
 const taxes=B.vatRegistered?B.taxCodes.filter(x=>x.sales):[];
 const unb=c?pmUnbilled(PM.data,c.id).filter(x=>!doc.lines.some(l=>l.src&&l.src.job===x.job.id&&(x.kind==='fee'?!l.src.time:l.src.time===x.time.id))):[];
 const svcs=PM.data.services.filter(s=>s.on!==false&&+s.price>0);
@@ -15454,7 +15479,7 @@ bg.addEventListener('input',e=>{ const p=e.target.dataset.pl, q=e.target.dataset
 bg.addEventListener('change',e=>{ const p=e.target.dataset.pl, q=e.target.dataset.pi; if(p){ const [i,k]=p.split('.'); PMI.doc.lines[+i][k]=e.target.value; pmDocKeep(); } if(q){ PMI.doc[q]=e.target.value; if(q==='clientId'||q==='date'){ const cc=pmClient(PMI.doc.clientId); PMI.doc.due=addDays(PMI.doc.date,cc&&+cc.terms||+PM.data.settings.terms||30); PMI.doc.expiry=addDays(PMI.doc.date,30); pmDocKeep(); } } });
 PMI.unb=unb; }
 function pmDocKeep(){ const y=$('#modal .bd')?$('#modal .bd').scrollTop:0; pmDocDraw(); const b=$('#modal .bd'); if(b) b.scrollTop=y; }
-function pmDocTotalsOnly(){ const B=PMB.st.books; const tot=bkDocTotals(B,{lines:PMI.doc.lines.map(l=>({qty:num(l.qty),price:num(l.price),disc:0,tax:l.tax,acc:B.controls.sales})),incl:false});
+function pmDocTotalsOnly(){ const B=PMB.st.books; const tot=bkDocTotals(B,{date:PMI.doc.date,lines:PMI.doc.lines.map(l=>({qty:num(l.qty),price:num(l.price),disc:0,tax:l.tax,acc:B.controls.sales})),incl:false});
 $$('#modal .pm-lines tbody tr').forEach((tr,i)=>{ const c=tr.querySelector('.tot'); if(c) c.textContent=fmtM((tot.lines[i]||{}).gross||0); }); const g=$$('#modal .pm-tot dd'); if(g.length){ const v=g.length===3?[tot.net,tot.tax,tot.gross]:[tot.gross]; g.forEach((x,i)=>x.textContent=i===g.length-1?pmMoney(v[i]):fmtM(v[i])); } }
 ACTS['pi-add']=()=>{ PMI.doc.lines.push({desc:'',qty:1,price:0,tax:PMI.vt}); pmDocKeep(); };
 ACTS['pi-rm']=a=>{ PMI.doc.lines.splice(+a.dataset.i,1); if(!PMI.doc.lines.length) PMI.doc.lines.push({desc:'',qty:1,price:0,tax:PMI.vt}); pmDocKeep(); };
@@ -18854,7 +18879,7 @@ function statOvW(){ const st=S.settings||(S.settings={}); if(!st.statOv||typeof 
 function statPubOf(c,k,date){ date=date||todayISO(); return (STAT_PUB.items[c+'|'+k]||[]).filter(x=>!x.from||x.from<=date).sort((a,b)=>String(a.from||'').localeCompare(String(b.from||''))||(a.at||0)-(b.at||0)).pop()||null; }
 function statNext(c,k,date){ date=date||todayISO(); return (STAT_PUB.items[c+'|'+k]||[]).filter(x=>x.from&&x.from>date).sort((a,b)=>a.from.localeCompare(b.from))[0]||null; }
 function statBuilt(c,k,date){ const d=statSpec(c,k); if(!d) return undefined; date=date||todayISO(); const vs=(d.versions||[]).filter(x=>x.from<=date).sort((a,b)=>a.from.localeCompare(b.from)).pop(); return vs?vs.v:d.v; }
-function statSrc(c,k,date,noCo){ const o=!noCo&&statCoCountry()===c?statOv()[k]:null; if(o&&o.v!==undefined) return {src:'co',v:o.v,at:o.at,by:o.by};
+function statSrc(c,k,date,noCo){ let o=!noCo&&statCoCountry()===c?statOv()[k]:null; if(o&&o.v!==undefined&&o.from){ const on=date||todayISO(); o=[o].concat(o.hist||[]).filter(x=>(x.from||'')<=on).sort((a,b)=>(a.from||'')<(b.from||'')?-1:1).pop()||null; } if(o&&o.v!==undefined) return {src:'co',v:o.v,at:o.at,by:o.by};
 const p=statPubOf(c,k,date); if(p) return {src:'pub',v:p.v,from:p.from,at:p.at,source:p.source,note:p.note}; return {src:'built',v:statBuilt(c,k,date)}; }
 function ST(c,k,date){ if(!statSpec(c,k)) c=statSpec('OTHER',k)?'OTHER':c; return statSrc(c,k,date).v; }
 const STA=(c,k,date)=>statSrc(c,k,date,true).v;
@@ -19018,9 +19043,10 @@ function ptTake(B){ const own=B.payroll.tables||{}; const pub=statClone(ptPublis
 { const _pt=bkPayrollTables; bkPayrollTables=function(country){ const d=statSpec(country,'payroll.tables'); if(d){ const s=statSrc(country,'payroll.tables',null,true); if(s.src==='pub') return statClone(s.v); } return _pt.apply(this,arguments); }; }
 ACTS['pt-take']=()=>{ const B=BKS(); ptTake(B); dirty(); rerender(); toast('Payroll tables updated. Draft pay runs use them; finalised pay runs keep their figures.'); };
 ACTS['pt-publish']=async a=>{ const B=BKS(); const t=statClone(B.payroll.tables); PT_KEEP.forEach(k=>delete t[k]);
-modal('Publish these payroll tables',`<p>Every ${esc(BK_COUNTRIES[B.country].name)} company will be told that new tables are available (“${esc(t.label||'')}”) and can take them with one click. New companies start with them.</p><div class="form"><div class="field"><label for="ptp-from">Takes effect from</label><input class="inp" type="date" id="ptp-from" value="${esc(t.from||todayISO())}"></div><div class="field wide"><label for="ptp-src">Source</label><input class="inp" id="ptp-src" value="${esc(t.source||'')}"></div></div>`,
+modal('Publish these payroll tables',`<p>Every ${esc(BK_COUNTRIES[B.country].name)} company will be told that new tables are available (“${esc(t.label||'')}”). Companies on the standard tables use them for pay periods that end on or after the date below; earlier periods keep the earlier tables. Companies with their own tables are asked first.</p><div class="form"><div class="field"><label for="ptp-from">Takes effect from</label><input class="inp" type="date" id="ptp-from" value="${esc(t.from||todayISO())}"></div><div class="field wide"><label for="ptp-src">Source</label><input class="inp" id="ptp-src" value="${esc(t.source||'')}"></div></div>`,
 `<button class="btn" data-act="close-modal">Cancel</button><button class="btn pri" data-act="pt-publish-go">Publish</button>`); };
 ACTS['pt-publish-go']=async a=>{ const B=BKS(); const t=statClone(B.payroll.tables); PT_KEEP.forEach(k=>delete t[k]); const source=$('#ptp-src').value.trim(); if(!source){ toast('Enter the source.'); return; }
+if(!$('#ptp-from').value){ toast('Enter the date they take effect.'); return; }
 a.disabled=true; try{ await api('POST','admin/stat',{c:B.country,key:'payroll.tables',v:t,from:$('#ptp-from').value,source,note:''}); closeModal(); toast('Published to every '+BK_COUNTRIES[B.country].name+' company.'); statFetch(); }catch(e){ toast(e.message); a.disabled=false; } };
 function ptBanner(){ const B=BKS(); if(!B||!B.payroll||!statSpec(B.country,'payroll.tables')||!ptDiffers(B)) return ''; const p=ptPublished(B.country)||{}; const can=typeof licEditable!=='function'||licEditable();
 return `<div class="issue info pt-new"><span><b>Updated payroll tables are available:</b> ${esc(p.label||'')}${p.source?` <span class="muted">(${esc(p.source)})</span>`:''}. Your company still uses ${esc((B.payroll.tables||{}).label||'its own tables')}.</span>${can?'<button class="btn sm pri" data-act="pt-take">Use the updated tables</button>':''}</div>`; }
@@ -19219,7 +19245,7 @@ ACTS['lc-void-go']=()=>{ const B=BKS(); const x=B.lcv.find(y=>y.id===LCF.d.id); 
 const bkMatchCfg=B=>Object.assign({on:false,qtyTol:0,priceTol:0,amtTol:0,needGrn:false,from:''},(B&&B.match)||{});
 const bkCanApprove=()=>!CLOUD||DEMO||!CO||(ROLE_RANK_C[CO.role]||0)>=3;
 function bkMatchCheck(B,d){ const cfg=bkMatchCfg(B); const live=x=>x&&x.status!=='draft'&&x.status!=='void'; const issues=[]; let applies=false;
-const f=x=>x&&x.ccy?(bkNum(x.rate)||1):1; const unitOf=(doc,l)=>{ const q=bkNum(l.qty===undefined?1:l.qty); return q?bkLineCalc(B,l,doc.incl).net*f(doc)/q:0; };
+const f=x=>x&&x.ccy?(bkNum(x.rate)||1):1; const unitOf=(doc,l)=>{ const q=bkNum(l.qty===undefined?1:l.qty); return q?bkLineCalc(B,l,doc.incl,doc).net*f(doc)/q:0; };
 (d.lines||[]).forEach((l,i)=>{ const it=(B.items||[]).find(x=>x.id===l.item); const q=bkNum(l.qty===undefined?1:l.qty); if(!q) return; const code=it?it.code:(l.desc||'line '+(i+1)); const inv=unitOf(d,l);
  const g=l.grn&&(B.docs.grn||[]).find(x=>x.id===l.grn); const gl=live(g)&&(g.lines||[])[+l.grnI];
  if(it&&it.type==='stock'&&!gl){ if(!cfg.needGrn) return; applies=true; issues.push({i,kind:'norec',msg:code+': not on any goods received note',amt:r2(inv*q)}); return; }
