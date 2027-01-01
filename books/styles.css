@@ -2666,7 +2666,8 @@ body.as-open .as-panel{display:flex}
 .as-hd{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--rule);background:var(--surface-2)}
 .as-hd b{display:block;font-size:14.5px}.as-hd small{display:block;color:var(--muted);font-size:12px;line-height:1.3}
 .as-av{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:var(--accent);color:var(--accent-ink)}
-.as-x{margin-left:auto;flex:none;width:30px;height:30px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
+.as-clr{margin-left:auto;flex:none;height:30px;padding:0 10px;border:1px solid var(--rule);border-radius:8px;background:none;color:var(--muted);font-size:12.5px;cursor:pointer}.as-clr:hover{background:var(--sunk);color:var(--ink)}
+.as-x{margin-left:6px;flex:none;width:30px;height:30px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
 .as-x:hover{background:var(--sunk);color:var(--ink)}
 .as-log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin}
 .as-m{display:flex}.as-m.u{justify-content:flex-end}
@@ -2697,3 +2698,8 @@ body.as-open .as-panel{display:flex}
 @media print{ .as-fab,.as-panel{display:none!important} }
 .as-ok{color:var(--good)}
 .as-raw{max-height:220px;overflow:auto;margin:4px 0 0;padding:8px;border-radius:8px;background:var(--surface);border:1px solid var(--rule);font:12px/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* the round help button steps aside: the Assistant sits to its left, and the help button hides while the Assistant is open */
+body:has(.sup-fab) .as-fab{right:82px}
+body.as-open .sup-fab{display:none}
+@media (max-width:759px){ body:has(.sup-fab) .as-fab{right:76px;bottom:76px} .sup-fab{bottom:76px} }

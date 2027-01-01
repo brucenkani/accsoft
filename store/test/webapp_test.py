@@ -70,6 +70,13 @@ try:
         pg.click('[data-open]'); pg.wait_for_function("typeof S!=='undefined'&&S&&S.company&&!S.isSample", timeout=60000); pg.wait_for_timeout(1200)
         pg.click('#web-strip [data-a]'); pg.wait_for_selector('#f-a'); ok('Add a company' in pg.inner_text('h1'), 'Add a company in the bar opens the add-a-company screen directly')
         pg.click('#b-b'); pg.wait_for_selector('[data-open]'); pg.click('[data-open]'); pg.wait_for_function("typeof S!=='undefined'&&S&&S.company&&!S.isSample", timeout=60000); pg.wait_for_timeout(1200)
+        pg.evaluate("document.body.insertAdjacentHTML('beforeend','<div id=sup-fab class=sup-fab><button class=sup-btn style=width:48px;height:48px>?</button></div>')")
+        ov = pg.evaluate("""()=>{const a=document.getElementById('as-fab'),h=document.querySelector('.sup-fab');if(!a||!h)return 'missing '+!!a+' '+!!h;const x=a.getBoundingClientRect(),y=h.getBoundingClientRect();return x.right>y.left&&x.left<y.right&&x.bottom>y.top&&x.top<y.bottom?'overlap':'ok'}""")
+        ok(ov == 'ok', 'the Assistant button does not sit under the help button: ' + ov)
+        pg.click('#as-fab'); pg.wait_for_timeout(400); ok(pg.evaluate("getComputedStyle(document.getElementById('sup-fab')).display") == 'none', 'the help button steps aside while the Assistant is open')
+        pg.fill('#as-q', 'journal'); pg.press('#as-q', 'Enter'); pg.wait_for_timeout(1500); al = pg.inner_text('#as-log'); ok('Here is what the system has for' in al, 'a single word gets the plainer wording')
+        pg.click('[data-act=as-clear]'); pg.wait_for_timeout(300); ok('Ask how to do something' in pg.inner_text('#as-log'), 'Clear empties the conversation')
+        pg.click('#as-panel .as-x'); pg.wait_for_timeout(300); pg.evaluate("document.getElementById('sup-fab').remove()")
         # Connected apps and Automations work in the web version, against the real service
         pg.evaluate("location.hash='#connect'"); pg.wait_for_timeout(2500); ct = pg.inner_text('#main')
         ok('New key' in ct, 'Connected apps opens in the web version with its keys section')

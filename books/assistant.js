@@ -52,7 +52,7 @@
     const sc=G.map(e=>{ let s=0, got=0, gw=0, inT=0; terms.forEach(t=>{ let b=0, tt=false; t.alts.forEach((a,i)=>{ const k=i?0.75:1; if(e.nt.includes(' '+a+' ')){ b=Math.max(b,7*k); tt=true; } else if(a.length>=5&&e.nt.includes(' '+a)){ b=Math.max(b,3.5*k); } else if(e.nw.includes(' '+a+' ')) b=Math.max(b,1.5*k); }); if(b){ s+=b*t.k; gw+=t.k; if(t.k===1){ got++; if(tt) inT++; } } });
       if(got<Math.min(need,need>2?2:1)) return [0,e]; s*=gw/wsum; const tw=e.nt.trim().split(' ').filter(x=>x.length>2&&!QSTOP.has(x)).length||1; s*=1+0.5*Math.min(1,inT/tw); if(inT===need) s*=1.4; if(e.s.length) s*=1.12; if(/^(plans|troubleshooting)/i.test(e.c)) s*=0.8; if(/practices for accounting firms/i.test(e.p2+' '+e.t)) s*=0.75; return [s,e]; }).filter(x=>x[0]>2.4).sort((a,b)=>b[0]-a[0]);
     const out=sc.slice(0,5).map(x=>x[1]); const tp=TOPICS.find(t=>t[0].test(lc(q))); const te=tp&&G.find(e=>e.a===tp[1]); if(te) return [te].concat(out.filter(e=>e!==te)).slice(0,4); return out.slice(0,4); }
-  const guideUrl=a=>'https://accsoft.store/learn.html';
+  const guideUrl=a=>'https://accsoft.store/guide.html'+(a?'#'+encodeURIComponent(a):'');
   function pathPage(p){ const L=labels(), last=norm(String(p).split('›').pop()); const k=Object.keys(L).find(k=>norm(L[k])===last); return k||''; }
   function guideCard(e,more){ const pg=(e.m||[]).map(pathPage).find(Boolean);
     return `<div class="as-g"><b>${esc(e.t)}</b><span class="as-src">User guide · ${esc(e.c)}${e.p2?' · '+esc(e.p2):''}</span>${e.x?`<p>${esc(e.x.length>420?e.x.slice(0,420).replace(/\s\S*$/,'')+'…':e.x)}</p>`:''}${e.s.length?`<ol>${e.s.slice(0,8).map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}
@@ -388,7 +388,7 @@
     const near=[]; if(!how&&!hits.length) norm(t).split(' ').filter(w=>w.length>2&&!QSTOP.has(w)&&!WEAK.has(w)&&!/^(something|anything|thing|stuff|about)$/.test(w)).forEach(w=>searchAll(w).slice(0,4).forEach(h=>{ if(!near.some(x=>x[2]===h[2])) near.push(h); }));
     if(near.some(h=>h[0]!=='Page')||(near.length&&!(g&&g.length))) return foundHtml(t,near,'That is not an instruction the Assistant knows. Did you mean one of these?')+(g&&g.length?`<p class="small muted">In the guide: ${g.slice(0,3).map(e=>`<a href="${esc(guideUrl(e.a))}" target="_blank" rel="noopener">${esc(e.t)}</a>`).join(' · ')}</p>`:'');
     if(g&&g.length&&(how||!hits.length)) return guideCard(g[0],g.slice(1));
-    if(hits.length) return foundHtml(t,hits,'That is not an instruction the Assistant knows, but this was found in the system:')+(g&&g.length?`<p class="small muted">In the guide: ${g.slice(0,3).map(e=>`<a href="${esc(guideUrl(e.a))}" target="_blank" rel="noopener">${esc(e.t)}</a>`).join(' · ')}</p>`:'');
+    if(hits.length) return foundHtml(t,hits,'Here is what the system has for \u2018'+esc(t.length>40?t.slice(0,40)+'…':t)+'\u2019:')+(g&&g.length?`<p class="small muted">In the guide: ${g.slice(0,3).map(e=>`<a href="${esc(guideUrl(e.a))}" target="_blank" rel="noopener">${esc(e.t)}</a>`).join(' · ')}</p>`:'');
     const nv2=navAsk(t,true); if(nv2){ return `<p>There is a page called ${link(nv2.go,labels()[nv2.go]||nv2.go)}.</p>`; }
     if(g===null) return `<p>The guide could not be loaded on this device just now. It is at <a href="${esc(guideUrl(''))}" target="_blank" rel="noopener">the user guide</a>.</p>`;
     return `<p>That was not understood. The Assistant follows plain instructions; it does not hold a conversation.</p>${HELP()}`; }
@@ -400,7 +400,7 @@
   const closeOnPhone=()=>{ if(window.innerWidth<760) toggle(false); };
   const chips=()=>books()?['Who owes us?','Sales this month','How do I record a credit note?','What can you do?']:['How do I import a trial balance?','What can you do?'];
   function ensure(){ let p=document.getElementById('as-panel'); if(p) return p; p=document.createElement('aside'); p.id='as-panel'; p.className='as-panel'; p.setAttribute('aria-label','Assistant');
-    p.innerHTML=`<header class="as-hd"><span class="as-av">${icon('megaphone','ic sm')}</span><div><b>Assistant</b><small>Built in. Works from the guide and this company's books.</small></div><button class="as-x" type="button" data-act="as-toggle" aria-label="Close the Assistant">×</button></header>
+    p.innerHTML=`<header class="as-hd"><span class="as-av">${icon('megaphone','ic sm')}</span><div><b>Assistant</b><small>Built in. Works from the guide and this company's books.</small></div><button class="as-clr" type="button" data-act="as-clear" aria-label="Clear the conversation">Clear</button><button class="as-x" type="button" data-act="as-toggle" aria-label="Close the Assistant">×</button></header>
       <div class="as-log" id="as-log" aria-live="polite"></div><div class="as-chips" id="as-chips"></div>
       <form class="as-in" id="as-form"><button class="as-att" type="button" data-act="as-attach" title="Attach a file: Excel, CSV, PDF, Word, a photo or a bank statement" aria-label="Attach a file">${icon('upload','ic sm')}</button><input id="as-q" type="text" autocomplete="off" placeholder="Ask, or say what to do" aria-label="Ask the Assistant"><button class="btn pri sm" type="submit">Send</button></form><div class="as-drop">Drop the file here</div>`;
     document.body.appendChild(p);
@@ -415,6 +415,7 @@
   function fab(){ let b=document.getElementById('as-fab'); const want=inCo()&&!(typeof cur!=='undefined'&&cur==='pos');
     if(!want){ if(b) b.remove(); document.body.classList.remove('as-open'); return; }
     if(!b){ b=document.createElement('button'); b.id='as-fab'; b.type='button'; b.className='as-fab'; b.dataset.act='as-toggle'; b.setAttribute('aria-label','Open the Assistant'); b.innerHTML=`${icon('megaphone','ic')}<span>Assistant</span>`; document.body.appendChild(b); try{ if(sessionStorage.getItem(A_KEY)==='1') toggle(true); }catch(e){} } }
+  ACTS['as-clear']=()=>{ LOG.length=0; try{ if(typeof DOERS!=='undefined') DOERS.length=0; }catch(e){} draw(); };
   ACTS['as-toggle']=()=>toggle(); ACTS['as-do']=a=>{ const f=DOERS[+a.dataset.i]; if(typeof f==='function'){ try{ f(); }catch(e){ console.error(e); toast(e.message||'That could not be done.'); } } };
   ACTS['as-chip']=a=>ask(a.textContent); ACTS['as-attach']=()=>{ const i=document.createElement('input'); i.type='file'; i.accept='.xlsx,.xls,.csv,.txt,.ofx,.qfx,.pdf,.docx,image/*'; i.onchange=()=>{ if(i.files[0]) fileIn(i.files[0]); }; i.click(); };
   document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('#as-panel .as-b a[href^="#"]'); if(a) closeOnPhone(); });

@@ -684,6 +684,12 @@ def checkout():
     script = '<script>window.STORE_PRODUCTS=' + json.dumps(data) + ';window.STORE_SUITE=' + json.dumps(suite_data()) + ';window.STORE_CUR=' + json.dumps({'code': ST['currency'], 'symbol': ST['symbol']}) + ';window.STORE_RENT=' + json.dumps({'price': RT['price'], 'list': RT['list'], 'by': RT.get('by', {})}) + ';</script><script src="store.js"></script>'
     return page('Checkout · ' + ST['name'], 'Checkout page of Accounting Software. The buyer enters the name the licence is for and an email address, then pays once, or starts a monthly rental, with Paystack and receives a download link and licence key.', body, script=script)
 
+def guide_page():
+    import guide_ai
+    t = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'guide_src', 'new_sections.html'), encoding='utf-8').read()
+    for a, b in guide_ai.NEUTRAL: t = t.replace(a, b)
+    css = '<style>article.post{max-width:820px;margin:auto}article.post h2{margin-top:38px}article.post table{border-collapse:collapse;width:100%;margin:12px 0}article.post td,article.post th{border:1px solid var(--line,#dfe6e2);padding:7px 10px;text-align:left;vertical-align:top}.ui{font-weight:700}.path{font-style:italic}</style>'
+    return page('User guide: the Assistant, Automations, Connected apps and CRM | ' + ST['name'], 'How to use the Assistant, Automations, Connected apps and the CRM in the web version of Accounting Software.', css + '<section class="blk"><div class="wrap"><article class="post"><h1 style="font-size:clamp(2rem,4vw,3rem)">User guide</h1>' + t + '</article></div></section>')
 def developers_page():
     import developers
     return page(developers.TITLE + ' | ' + ST['name'], developers.DESC, developers.BODY)
@@ -1257,6 +1263,7 @@ def main(out, shots=None):
     w('store.js', STORE_JS); w('track.js', TRACK_JS); w('prices.js', PRICES_JS); w('reports.js', open(os.path.join(HERE, 'web', 'reports.js')).read()); w('index.html', index2()); w('online.html', web_online()); w('about-web.html', web_about()); w('sample-reports.html', sample_reports()); shutil.copytree(os.path.join(HERE, 'web', 'real'), os.path.join(out, 'real'), dirs_exist_ok=True); [os.remove(os.path.join(out, 'real', x)) for x in ('pages.json',) if os.path.exists(os.path.join(out, 'real', x))]; shutil.copy(os.path.join(HERE, 'web', 'sample-reports.pdf'), out) if os.path.exists(os.path.join(HERE, 'web', 'sample-reports.pdf')) else None; w('learn.html', learn_index()); [w('learn/' + a['slug'] + '.html', learn_article(a)) for a in __import__('learn').ARTICLES]; w('shop.html', shop()); w('find.html', find()); w('finder.js', open(os.path.join(HERE, 'web', 'finder.js'), encoding='utf-8').read()); w('features.html', features()); w('checkout.html', checkout()); w('licence.html', licence()); w('exclude.html', exclude_page()); w('home-classic.html', index()); w('support.html', support()); w('portal.html', portal())
     for k, _ in LG.PAGES: w(k + '.html', legal_page(k))
     w('developers.html', developers_page())
+    w('guide.html', guide_page())
     fd = os.path.join(out, 'fonts'); shutil.rmtree(fd, ignore_errors=True); shutil.copytree(os.path.join(HERE, 'web', 'fonts'), fd)
     w(AP['index'], guide_index()); os.makedirs(os.path.join(out, AP['dir']), exist_ok=True)
     for t in IF.TOPICS: w(AP['dir'] + '/' + t['slug'] + '.html', guide_topic(t))
