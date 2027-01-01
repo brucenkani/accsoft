@@ -8332,7 +8332,7 @@ function authShell(main,title,sub,form,foot){
 main.innerHTML=`<div class="auth"><div class="auth-side">${afsLogo('afs-logo lg')}<h2>Biz<b>Manager</b></h2><p>Your books, tax and payroll, run by ${typeof FIRM_NAME!=='undefined'?FIRM_NAME:'your accountants'}. Sign in to see where your business stands today.</p>
     <ul class="lp-list light"><li>Live figures, reports and documents in one place</li><li>Send receipts and bank statements from your phone</li><li>Only you and your accountants can see your books</li></ul></div>
     <div class="auth-main"><div class="auth-card"><h1>${title}</h1>${sub?`<p class="muted">${sub}</p>`:''}<form class="auth-form" novalidate>${form}</form>${foot?`<div class="auth-foot">${foot}</div>`:''}</div></div></div>`;
-const f=main.querySelector('form'); const first=f.querySelector('input:not([type=hidden]):not([readonly])'); if(first) setTimeout(()=>first.focus(),30);
+const f=main.querySelector('form'); const first=f.querySelector('input:not([type=hidden]):not([readonly])'); if(first) setTimeout(()=>{ if(!f.contains(document.activeElement)) first.focus(); },30);
 return f;
 }
 const afield=(name,label,type,o)=>{ o=o||{}; return `<label class="af"><span>${label}</span><input class="inp" name="${name}" type="${type||'text'}" ${o.ac?`autocomplete="${o.ac}"`:''} ${o.req!==false?'required':''} ${o.value?`value="${esc(o.value)}"`:''} ${o.ro?'readonly':''} ${o.ph?`placeholder="${esc(o.ph)}"`:''} ${o.min?`minlength="${o.min}"`:''}>${o.hint?`<small class="hint">${o.hint}</small>`:''}</label>`; };
@@ -13518,7 +13518,7 @@ const daSide=`<div class="auth-side">${typeof afsLogo==='function'?afsLogo('afs-
   <ul class="lp-list light"><li>Works without internet once you have signed in here</li><li>Forgot your password? A code by email, or your recovery key</li><li>Locks itself when you step away</li></ul></div>`;
 function daScreen(box,title,sub,form,foot){
 box.innerHTML=`<div class="auth">${daSide}<div class="auth-main"><div class="auth-card"><h1>${title}</h1>${sub?`<p class="muted">${sub}</p>`:''}<form class="auth-form" novalidate>${form}</form>${foot?`<div class="auth-foot">${foot}</div>`:''}</div></div></div>`;
-const f=box.querySelector('form'); const ins=[...f.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([readonly])')]; const first=ins.find(i=>!i.value)||ins[0]; if(first) setTimeout(()=>first.focus(),30); return f; }
+const f=box.querySelector('form'); const ins=[...f.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([readonly])')]; const first=ins.find(i=>!i.value)||ins[0]; if(first) setTimeout(()=>{ if(!f.contains(document.activeElement)) first.focus(); },30); return f; }
 const daPw=(name,label,o)=>afield(name,label,'password',Object.assign({ac:'new-password',min:10},o||{}));
 function daSame(v){ return v.password===v.password2?null:'The two passwords are not the same.'; }
 function daGate(st,msg){

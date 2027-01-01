@@ -925,6 +925,8 @@ html:not([data-lay=one]) .lay-one{display:none!important}
  .mnav:not([hidden]){display:flex;flex-direction:column;position:absolute;left:0;right:0;top:100%;background:var(--paper);border-bottom:1px solid var(--rule);box-shadow:0 12px 24px rgba(0,0,0,.12);padding:6px 16px 14px;z-index:50}
  .mnav a{padding:14px 4px;border-bottom:1px solid var(--rule);color:var(--ink);text-decoration:none;font-weight:600;font-size:1.05rem}
  .mnav a:last-child{border-bottom:0}
+ .h2s .mnav{background:#FAFAF6;border-bottom-color:rgba(77,112,76,.24)}
+ .h2s .mnav a{color:#17202A;border-bottom-color:rgba(77,112,76,.24)}
  html[data-lay=one] .mnav a.lay-all{display:none}
  html:not([data-lay=one]) .mnav a.lay-one{display:none}
 }
